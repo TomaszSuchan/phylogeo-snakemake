@@ -163,21 +163,38 @@ rule generate_pixy_popmap:
     script:
         "../scripts/generate_pixy_popmap_from_indpopdata.py"
 
-rule pixy_pi:
+_PIXY_DIVERSITY_STATS = ("pi", "watterson_theta", "tajima_d")
+
+
+def _pixy_stat_summary_input(wildcards):
+    stat = wildcards.stat
+    return rules.pixy_stat.output.stat_table.format(
+        project=wildcards.project,
+        grouping=wildcards.grouping,
+        stat=stat,
+    )
+
+
+rule pixy_stat:
     input:
         vcf = allsites_analysis_vcf,
         vcf_index = allsites_analysis_index,
         popmap = rules.generate_pixy_popmap.output.popmap
     output:
-        pi = "results/{project}/pixy/{project}.{grouping}.pixy_pi.txt"
+        stat_table = "results/{project}/pixy/{project}.{grouping}.pixy_{stat}.txt"
+    wildcard_constraints:
+        stat = "|".join(_PIXY_DIVERSITY_STATS)
     log:
-        "logs/{project}/pixy_pi.{grouping}.log"
+        "logs/{project}/pixy_{stat}.{grouping}.log"
     benchmark:
-        "benchmarks/{project}/pixy_pi.{grouping}.txt"
+        "benchmarks/{project}/pixy_{stat}.{grouping}.txt"
     params:
         window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pixy", {}).get("window_size", 10000),
         output_folder = "results/{project}/pixy/",
-        output_prefix = "{project}.{grouping}.pixy"
+        output_prefix = "{project}.{grouping}.pixy",
+        tajima_components = lambda wildcards: (
+            "--tajima_components" if wildcards.stat == "tajima_d" else ""
+        ),
     conda:
         "../envs/pixy.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["threads"]
@@ -187,7 +204,7 @@ rule pixy_pi:
     shell:
         """
         mkdir -p {params.output_folder}
-        pixy --stats pi --vcf {input.vcf} --populations {input.popmap} \
+        pixy --stats {wildcards.stat} {params.tajima_components} --vcf {input.vcf} --populations {input.popmap} \
              --n_cores {threads} --window_size {params.window_size} \
              --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         """
@@ -280,77 +297,19 @@ rule pixy_dxy:
         """
 
 
-rule pixy_watterson_theta:
+rule pixy_stat_summary:
     input:
-        vcf = allsites_analysis_vcf,
-        vcf_index = allsites_analysis_index,
-        popmap = rules.generate_pixy_popmap.output.popmap
+        stat_table = _pixy_stat_summary_input,
     output:
-        watterson_theta = "results/{project}/pixy/{project}.{grouping}.pixy_watterson_theta.txt"
+        summary = "results/{project}/pixy/{project}.{grouping}.pixy_{stat}-summary.txt",
+    wildcard_constraints:
+        stat = "|".join(_PIXY_DIVERSITY_STATS),
     log:
-        "logs/{project}/pixy_watterson_theta.{grouping}.log"
+        "logs/{project}/pixy_{stat}_summary.{grouping}.log",
     benchmark:
-        "benchmarks/{project}/pixy_watterson_theta.{grouping}.txt"
+        "benchmarks/{project}/pixy_{stat}_summary.{grouping}.txt",
     params:
-        window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pixy", {}).get("window_size", 10000),
-        output_folder = "results/{project}/pixy/",
-        output_prefix = "{project}.{grouping}.pixy"
-    conda:
-        "../envs/pixy.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["runtime"]
-    shell:
-        """
-        mkdir -p {params.output_folder}
-        pixy --stats watterson_theta --vcf {input.vcf} --populations {input.popmap} \
-             --n_cores {threads} --window_size {params.window_size} \
-             --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
-        """
-
-
-rule pixy_tajima_d:
-    input:
-        vcf = allsites_analysis_vcf,
-        vcf_index = allsites_analysis_index,
-        popmap = rules.generate_pixy_popmap.output.popmap
-    output:
-        tajima_d = "results/{project}/pixy/{project}.{grouping}.pixy_tajima_d.txt"
-    log:
-        "logs/{project}/pixy_tajima_d.{grouping}.log"
-    benchmark:
-        "benchmarks/{project}/pixy_tajima_d.{grouping}.txt"
-    params:
-        window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pixy", {}).get("window_size", 10000),
-        output_folder = "results/{project}/pixy/",
-        output_prefix = "{project}.{grouping}.pixy"
-    conda:
-        "../envs/pixy.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["runtime"]
-    shell:
-        """
-        mkdir -p {params.output_folder}
-        pixy --stats tajima_d --tajima_components --vcf {input.vcf} --populations {input.popmap} \
-             --n_cores {threads} --window_size {params.window_size} \
-             --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
-        """
-
-
-rule pixy_pi_summary:
-    input:
-        pi = rules.pixy_pi.output.pi
-    output:
-        pi = "results/{project}/pixy/{project}.{grouping}.pixy_pi-summary.txt",
-    log:
-        "logs/{project}/pixy_pi_summary.{grouping}.log"
-    benchmark:
-        "benchmarks/{project}/pixy_pi_summary.{grouping}.txt"
-    params:
-        stat = "pi",
+        stat = lambda wildcards: wildcards.stat,
         bootstrap_replicates = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pixy", {}).get("bootstrap_replicates", 1000)
     conda:
         "../envs/python.yaml"
@@ -408,49 +367,6 @@ rule pixy_dxy_summary:
         "../scripts/pixy_summary.py"
 
 
-rule pixy_watterson_theta_summary:
-    input:
-        watterson_theta = rules.pixy_watterson_theta.output.watterson_theta
-    output:
-        watterson_theta = "results/{project}/pixy/{project}.{grouping}.pixy_watterson_theta-summary.txt"
-    log:
-        "logs/{project}/pixy_watterson_theta_summary.{grouping}.log"
-    benchmark:
-        "benchmarks/{project}/pixy_watterson_theta_summary.{grouping}.txt"
-    params:
-        stat = "watterson_theta",
-        bootstrap_replicates = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pixy", {}).get("bootstrap_replicates", 1000)
-    conda:
-        "../envs/python.yaml"
-    threads: 1
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy_summary"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy_summary"]["runtime"]
-    script:
-        "../scripts/pixy_summary.py"
-
-
-rule pixy_tajima_d_summary:
-    input:
-        tajima_d = rules.pixy_tajima_d.output.tajima_d
-    output:
-        tajima_d = "results/{project}/pixy/{project}.{grouping}.pixy_tajima_d-summary.txt"
-    log:
-        "logs/{project}/pixy_tajima_d_summary.{grouping}.log"
-    benchmark:
-        "benchmarks/{project}/pixy_tajima_d_summary.{grouping}.txt"
-    params:
-        stat = "tajima_d",
-        bootstrap_replicates = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pixy", {}).get("bootstrap_replicates", 1000)
-    conda:
-        "../envs/python.yaml"
-    threads: 1
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy_summary"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy_summary"]["runtime"]
-    script:
-        "../scripts/pixy_summary.py"
-
 # Rule to plot FST heatmap with dendrogram
 rule plot_pixy_fst_heatmap:
     input:
@@ -504,88 +420,20 @@ rule plot_pixy_dxy_heatmap:
     script:
         "../scripts/plot_pixy_dxy_heatmap.R"
 
-# Rule to plot Pi barplot with confidence intervals (one plot per group_by column)
-rule plot_pixy_pi_barplot:
+# Rule to plot diversity-stat barplots with confidence intervals (one plot per group_by column)
+rule plot_pixy_stat_barplot:
     input:
-        summary = "results/{project}/pixy/{project}.{grouping}.pixy_pi-summary.txt",
+        summary = "results/{project}/pixy/{project}.{grouping}.pixy_{stat}-summary.txt",
         popdata = rules.generate_popdata.output.indpopdata
     output:
-        pdf = "results/{project}/pixy/plots/{project}.{grouping}.pixy_pi.pdf",
-        rds = "results/{project}/pixy/plots/{project}.{grouping}.pixy_pi.rds"
+        pdf = "results/{project}/pixy/plots/{project}.{grouping}.pixy_{stat}.pdf",
+        rds = "results/{project}/pixy/plots/{project}.{grouping}.pixy_{stat}.rds"
+    wildcard_constraints:
+        stat = "|".join(_PIXY_DIVERSITY_STATS)
     log:
-        "logs/{project}/plot_pixy_pi_barplot_{grouping}.log"
+        "logs/{project}/plot_pixy_{stat}_barplot_{grouping}.log"
     params:
-        stat = "pi",
-        grouping = lambda wildcards: wildcards.grouping,
-        group_colors = lambda wildcards: _pixy_group_setting(
-            wildcards.project, wildcards.grouping, "colors"
-        ),
-        sort_order = lambda wildcards: _pixy_group_setting(
-            wildcards.project, wildcards.grouping, "sort_order"
-        ),
-        population_sort_by = lambda wildcards: _pixy_group_setting(
-            wildcards.project, wildcards.grouping, "sort_by"
-        ),
-        width = lambda wildcards: _pixy_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _pixy_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_text_size"],
-    conda:
-        "../envs/r-plot.yaml"
-    threads: 1
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_pixy_summary_barplot.R"
-
-
-rule plot_pixy_watterson_theta_barplot:
-    input:
-        summary = "results/{project}/pixy/{project}.{grouping}.pixy_watterson_theta-summary.txt",
-        popdata = rules.generate_popdata.output.indpopdata
-    output:
-        pdf = "results/{project}/pixy/plots/{project}.{grouping}.pixy_watterson_theta.pdf",
-        rds = "results/{project}/pixy/plots/{project}.{grouping}.pixy_watterson_theta.rds"
-    log:
-        "logs/{project}/plot_pixy_watterson_theta_barplot_{grouping}.log"
-    params:
-        stat = "watterson_theta",
-        grouping = lambda wildcards: wildcards.grouping,
-        group_colors = lambda wildcards: _pixy_group_setting(
-            wildcards.project, wildcards.grouping, "colors"
-        ),
-        sort_order = lambda wildcards: _pixy_group_setting(
-            wildcards.project, wildcards.grouping, "sort_order"
-        ),
-        population_sort_by = lambda wildcards: _pixy_group_setting(
-            wildcards.project, wildcards.grouping, "sort_by"
-        ),
-        width = lambda wildcards: _pixy_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _pixy_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_text_size"],
-    conda:
-        "../envs/r-plot.yaml"
-    threads: 1
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_pixy_summary_barplot.R"
-
-
-rule plot_pixy_tajima_d_barplot:
-    input:
-        summary = "results/{project}/pixy/{project}.{grouping}.pixy_tajima_d-summary.txt",
-        popdata = rules.generate_popdata.output.indpopdata
-    output:
-        pdf = "results/{project}/pixy/plots/{project}.{grouping}.pixy_tajima_d.pdf",
-        rds = "results/{project}/pixy/plots/{project}.{grouping}.pixy_tajima_d.rds"
-    log:
-        "logs/{project}/plot_pixy_tajima_d_barplot_{grouping}.log"
-    params:
-        stat = "tajima_d",
+        stat = lambda wildcards: wildcards.stat,
         grouping = lambda wildcards: wildcards.grouping,
         group_colors = lambda wildcards: _pixy_group_setting(
             wildcards.project, wildcards.grouping, "colors"

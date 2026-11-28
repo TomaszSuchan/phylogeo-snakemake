@@ -285,112 +285,61 @@ rule related_coancestry_summary:
         "../scripts/relatedness_collect_results.py"
 
 
-rule plot_genome_network:
-    input:
-        pairwise=rules.relatedness_genome_summary.output.summary,
-        indpopdata=rules.generate_popdata.output.indpopdata,
-    output:
-        pdf="results/{project}/relatedness_by_pop/plots/{project}.genome_network-{color_by}.pdf",
-        rds="results/{project}/relatedness_by_pop/plots/{project}.genome_network-{color_by}.rds",
-    log:
-        "logs/{project}/plot_genome_network-{color_by}.log",
-    params:
-        color_by=lambda wildcards: wildcards.color_by,
-        group_colors=lambda wildcards: _relatedness_plot_group_colors(
+_RELATEDNESS_NETWORK_ESTIMATORS = ("genome", "relatedness", "relatedness2", "coancestry")
+
+_RELATEDNESS_NETWORK_SUMMARY_RULE = {
+    "genome": rules.relatedness_genome_summary,
+    "relatedness": rules.relatedness_summary,
+    "relatedness2": rules.relatedness2_summary,
+    "coancestry": rules.related_coancestry_summary,
+}
+
+_RELATEDNESS_NETWORK_PLOT_PARAMS = {
+    "genome": {"threshold_profile": "pihat", "weight_column": "PI_HAT"},
+    "relatedness": {"threshold_profile": "ajk", "weight_column": "RELATEDNESS_AJK"},
+    "relatedness2": {"threshold_profile": "manichaikul", "weight_column": "RELATEDNESS_PHI"},
+    "coancestry": {"threshold_profile": "manichaikul", "weight_column": ""},
+}
+
+
+def _relatedness_network_pairwise(wildcards):
+    summary_rule = _RELATEDNESS_NETWORK_SUMMARY_RULE[wildcards.rel_estimator]
+    return summary_rule.output.summary.format(project=wildcards.project)
+
+
+def _relatedness_network_plot_params(wildcards):
+    base = _RELATEDNESS_NETWORK_PLOT_PARAMS[wildcards.rel_estimator]
+    return {
+        "color_by": wildcards.color_by,
+        "group_colors": _relatedness_plot_group_colors(
             wildcards.project, wildcards.color_by
         ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
-        threshold_profile="pihat",
-        weight_column="PI_HAT",
-    conda:
-        "../envs/r-plot.yaml",
-    threads: 1,
-    resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
-    script:
-        "../scripts/plot_related_network.R"
+        "plot_all": config["projects"][wildcards.project]["parameters"]
+        .get("relatedness_plot", {})
+        .get("plot_all", False),
+        "width": _project_param_inches(
+            wildcards.project, ("relatedness_plot", "width"), 30.48
+        ),
+        "height": _project_param_inches(
+            wildcards.project, ("relatedness_plot", "height"), 25.4
+        ),
+        **base,
+    }
 
 
 rule plot_relatedness_network:
     input:
-        pairwise=rules.relatedness_summary.output.summary,
+        pairwise=_relatedness_network_pairwise,
         indpopdata=rules.generate_popdata.output.indpopdata,
     output:
-        pdf="results/{project}/relatedness_by_pop/plots/{project}.relatedness_network-{color_by}.pdf",
-        rds="results/{project}/relatedness_by_pop/plots/{project}.relatedness_network-{color_by}.rds",
+        pdf="results/{project}/relatedness_by_pop/plots/{project}.{rel_estimator}_network-{color_by}.pdf",
+        rds="results/{project}/relatedness_by_pop/plots/{project}.{rel_estimator}_network-{color_by}.rds",
+    wildcard_constraints:
+        rel_estimator="|".join(_RELATEDNESS_NETWORK_ESTIMATORS),
     log:
-        "logs/{project}/plot_relatedness_network-{color_by}.log",
+        "logs/{project}/plot_{rel_estimator}_network-{color_by}.log",
     params:
-        color_by=lambda wildcards: wildcards.color_by,
-        group_colors=lambda wildcards: _relatedness_plot_group_colors(
-            wildcards.project, wildcards.color_by
-        ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
-        threshold_profile="ajk",
-        weight_column="RELATEDNESS_AJK",
-    conda:
-        "../envs/r-plot.yaml",
-    threads: 1,
-    resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
-    script:
-        "../scripts/plot_related_network.R"
-
-
-rule plot_relatedness2_network:
-    input:
-        pairwise=rules.relatedness2_summary.output.summary,
-        indpopdata=rules.generate_popdata.output.indpopdata,
-    output:
-        pdf="results/{project}/relatedness_by_pop/plots/{project}.relatedness2_network-{color_by}.pdf",
-        rds="results/{project}/relatedness_by_pop/plots/{project}.relatedness2_network-{color_by}.rds",
-    log:
-        "logs/{project}/plot_relatedness2_network-{color_by}.log",
-    params:
-        color_by=lambda wildcards: wildcards.color_by,
-        group_colors=lambda wildcards: _relatedness_plot_group_colors(
-            wildcards.project, wildcards.color_by
-        ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
-        threshold_profile="manichaikul",
-        weight_column="RELATEDNESS_PHI",
-    conda:
-        "../envs/r-plot.yaml",
-    threads: 1,
-    resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
-    script:
-        "../scripts/plot_related_network.R"
-
-
-rule plot_coancestry_network:
-    input:
-        pairwise=rules.related_coancestry_summary.output.summary,
-        indpopdata=rules.generate_popdata.output.indpopdata,
-    output:
-        pdf="results/{project}/relatedness_by_pop/plots/{project}.coancestry_network-{color_by}.pdf",
-        rds="results/{project}/relatedness_by_pop/plots/{project}.coancestry_network-{color_by}.rds",
-    log:
-        "logs/{project}/plot_coancestry_network-{color_by}.log",
-    params:
-        color_by=lambda wildcards: wildcards.color_by,
-        group_colors=lambda wildcards: _relatedness_plot_group_colors(
-            wildcards.project, wildcards.color_by
-        ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
-        threshold_profile="manichaikul",
-        weight_column="",
+        lambda wildcards: _relatedness_network_plot_params(wildcards),
     conda:
         "../envs/r-plot.yaml",
     threads: 1,

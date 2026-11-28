@@ -10,16 +10,36 @@ Plots: Histograms for imiss and lmiss (original, filtered and thinned datasets).
 Also calculates VCF statistics: chromosomes, RAD fragments, and variants.
 """
 
-# Missingness from original VCF (after user sample subset, before relatedness filtering)
-rule calculate_missing_indv_original:
+
+def _missing_indv_input(wildcards):
+    _qc_assert_tag(wildcards)
+    return rules.calculate_missing_indv.output.imiss.format(
+        project=wildcards.project,
+        stage=wildcards.stage,
+        qc_tag=wildcards.qc_tag,
+    )
+
+
+def _missing_loci_input(wildcards):
+    _qc_assert_tag(wildcards)
+    return rules.calculate_missing_loci.output.lmiss.format(
+        project=wildcards.project,
+        stage=wildcards.stage,
+        qc_tag=wildcards.qc_tag,
+    )
+
+
+rule calculate_missing_indv:
     input:
-        vcf = rules.subset_vcf.output.vcf
+        vcf = _qc_vcf,
     output:
-        imiss = "results/{project}/stats_vcf/original/{project}.subset.imiss"
+        imiss = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.imiss",
+    wildcard_constraints:
+        **_QC_WILDCARD_CONSTRAINTS,
     log:
-        "logs/{project}/calculate_missing_indv_original.log"
+        "logs/{project}/calculate_missing_indv_{stage}_{qc_tag}.log",
     params:
-        out_prefix = lambda wildcards: f"results/{wildcards.project}/stats_vcf/original/{wildcards.project}.subset"
+        out_prefix = _qc_out_prefix,
     conda:
         "../envs/vcftools.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
@@ -33,15 +53,18 @@ rule calculate_missing_indv_original:
                  --out {params.out_prefix} &> {log}
         """
 
-rule calculate_missing_loci_original:
+
+rule calculate_missing_loci:
     input:
-        vcf = rules.subset_vcf.output.vcf
+        vcf = _qc_vcf,
     output:
-        lmiss = "results/{project}/stats_vcf/original/{project}.subset.lmiss"
+        lmiss = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.lmiss",
+    wildcard_constraints:
+        **_QC_WILDCARD_CONSTRAINTS_NO_BIALLELIC,
     log:
-        "logs/{project}/calculate_missing_loci_original.log"
+        "logs/{project}/calculate_missing_loci_{stage}_{qc_tag}.log",
     params:
-        out_prefix = lambda wildcards: f"results/{wildcards.project}/stats_vcf/original/{wildcards.project}.subset"
+        out_prefix = _qc_out_prefix,
     conda:
         "../envs/vcftools.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
@@ -55,129 +78,18 @@ rule calculate_missing_loci_original:
                  --out {params.out_prefix} &> {log}
         """
 
-# Missingness from filtered VCF (before thinning)
-rule calculate_missing_indv_filtered:
-    input:
-        vcf = rules.subset_vcf_after_relatedness.output.vcf
-    output:
-        imiss = "results/{project}/stats_vcf/filtered/{project}.filtered.imiss"
-    log:
-        "logs/{project}/calculate_missing_indv_filtered.log"
-    params:
-        out_prefix = lambda wildcards: f"results/{wildcards.project}/stats_vcf/filtered/{wildcards.project}.filtered"
-    conda:
-        "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    shell:
-        """
-        vcftools --gzvcf {input.vcf} \
-                 --missing-indv \
-                 --out {params.out_prefix} &> {log}
-        """
 
-# Per-individual missingness from the un-thinned biallelic SNP VCF (for methods summary)
-rule calculate_missing_indv_biallelic:
+rule plot_imiss_histogram:
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf
+        imiss = _missing_indv_input,
     output:
-        imiss = "results/{project}/stats_vcf/biallelic/{project}.biallelic_snps.imiss"
+        pdf = "results/{project}/stats_vcf/{stage}/plots/{project}.{qc_tag}.imiss_histogram.pdf",
+        rds = "results/{project}/stats_vcf/{stage}/plots/{project}.{qc_tag}.imiss_histogram.rds",
+        summary = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.imiss_summary.txt",
+    wildcard_constraints:
+        **_QC_WILDCARD_CONSTRAINTS_NO_BIALLELIC,
     log:
-        "logs/{project}/calculate_missing_indv_biallelic.log"
-    params:
-        out_prefix = lambda wildcards: f"results/{wildcards.project}/stats_vcf/biallelic/{wildcards.project}.biallelic_snps"
-    conda:
-        "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    shell:
-        """
-        vcftools --gzvcf {input.vcf} \
-                 --missing-indv \
-                 --out {params.out_prefix} &> {log}
-        """
-
-rule calculate_missing_loci_filtered:
-    input:
-        vcf = rules.subset_vcf_after_relatedness.output.vcf
-    output:
-        lmiss = "results/{project}/stats_vcf/filtered/{project}.filtered.lmiss"
-    log:
-        "logs/{project}/calculate_missing_loci_filtered.log"
-    params:
-        out_prefix = lambda wildcards: f"results/{wildcards.project}/stats_vcf/filtered/{wildcards.project}.filtered"
-    conda:
-        "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    shell:
-        """
-        vcftools --gzvcf {input.vcf} \
-                 --missing-site \
-                 --out {params.out_prefix} &> {log}
-        """
-
-# Missingness from thinned VCF (after thinning)
-rule calculate_missing_indv_thinned:
-    input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards)
-    output:
-        imiss = "results/{project}/stats_vcf/thinned/{project}.biallelic_snps.imiss"
-    log:
-        "logs/{project}/calculate_missing_indv_thinned.log"
-    params:
-        out_prefix = "results/{project}/stats_vcf/thinned/{project}.biallelic_snps"
-    conda:
-        "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    shell:
-        """
-        vcftools --gzvcf {input.vcf} \
-                 --missing-indv \
-                 --out {params.out_prefix} &> {log}
-        """
-
-rule calculate_missing_loci_thinned:
-    input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards)
-    output:
-        lmiss = "results/{project}/stats_vcf/thinned/{project}.biallelic_snps.lmiss"
-    log:
-        "logs/{project}/calculate_missing_loci_thinned.log"
-    params:
-        out_prefix = "results/{project}/stats_vcf/thinned/{project}.biallelic_snps"
-    conda:
-        "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    shell:
-        """
-        vcftools --gzvcf {input.vcf} \
-                 --missing-site \
-                 --out {params.out_prefix} &> {log}
-        """
-
-# Plot imiss histogram - original dataset
-rule plot_imiss_histogram_original:
-    input:
-        imiss = rules.calculate_missing_indv_original.output.imiss
-    output:
-        pdf = "results/{project}/stats_vcf/original/plots/{project}.subset.imiss_histogram.pdf",
-        rds = "results/{project}/stats_vcf/original/plots/{project}.subset.imiss_histogram.rds",
-        summary = "results/{project}/stats_vcf/original/{project}.subset.imiss_summary.txt"
-    log:
-        "logs/{project}/plot_imiss_histogram_original.log"
+        "logs/{project}/plot_imiss_histogram_{stage}_{qc_tag}.log",
     params:
         width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
         height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
@@ -190,104 +102,18 @@ rule plot_imiss_histogram_original:
     script:
         "../scripts/plot_missingness_histogram.R"
 
-# Plot imiss histogram - filtered dataset
-rule plot_imiss_histogram_filtered:
-    input:
-        imiss = rules.calculate_missing_indv_filtered.output.imiss
-    output:
-        pdf = "results/{project}/stats_vcf/filtered/plots/{project}.filtered.imiss_histogram.pdf",
-        rds = "results/{project}/stats_vcf/filtered/plots/{project}.filtered.imiss_histogram.rds",
-        summary = "results/{project}/stats_vcf/filtered/{project}.filtered.imiss_summary.txt"
-    log:
-        "logs/{project}/plot_imiss_histogram_filtered.log"
-    params:
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
-    conda:
-        "../envs/r-plot.yaml"
-    threads: 1
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_missingness_histogram.R"
 
-# Plot imiss histogram - thinned dataset
-rule plot_imiss_histogram_thinned:
+rule plot_lmiss_histogram:
     input:
-        imiss = rules.calculate_missing_indv_thinned.output.imiss
+        lmiss = _missing_loci_input,
     output:
-        pdf = "results/{project}/stats_vcf/thinned/plots/{project}.biallelic_snps.imiss_histogram.pdf",
-        rds = "results/{project}/stats_vcf/thinned/plots/{project}.biallelic_snps.imiss_histogram.rds",
-        summary = "results/{project}/stats_vcf/thinned/{project}.biallelic_snps.imiss_summary.txt"
+        pdf = "results/{project}/stats_vcf/{stage}/plots/{project}.{qc_tag}.lmiss_histogram.pdf",
+        rds = "results/{project}/stats_vcf/{stage}/plots/{project}.{qc_tag}.lmiss_histogram.rds",
+        summary = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.lmiss_summary.txt",
+    wildcard_constraints:
+        **_QC_WILDCARD_CONSTRAINTS_NO_BIALLELIC,
     log:
-        "logs/{project}/plot_imiss_histogram_thinned.log"
-    params:
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
-    conda:
-        "../envs/r-plot.yaml"
-    threads: 1
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_missingness_histogram.R"
-
-# Plot lmiss histogram - original dataset
-rule plot_lmiss_histogram_original:
-    input:
-        lmiss = rules.calculate_missing_loci_original.output.lmiss
-    output:
-        pdf = "results/{project}/stats_vcf/original/plots/{project}.subset.lmiss_histogram.pdf",
-        rds = "results/{project}/stats_vcf/original/plots/{project}.subset.lmiss_histogram.rds",
-        summary = "results/{project}/stats_vcf/original/{project}.subset.lmiss_summary.txt"
-    log:
-        "logs/{project}/plot_lmiss_histogram_original.log"
-    params:
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
-    conda:
-        "../envs/r-plot.yaml"
-    threads: 1
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_missingness_histogram.R"
-
-# Plot lmiss histogram - filtered dataset
-rule plot_lmiss_histogram_filtered:
-    input:
-        lmiss = rules.calculate_missing_loci_filtered.output.lmiss
-    output:
-        pdf = "results/{project}/stats_vcf/filtered/plots/{project}.filtered.lmiss_histogram.pdf",
-        rds = "results/{project}/stats_vcf/filtered/plots/{project}.filtered.lmiss_histogram.rds",
-        summary = "results/{project}/stats_vcf/filtered/{project}.filtered.lmiss_summary.txt"
-    log:
-        "logs/{project}/plot_lmiss_histogram_filtered.log"
-    params:
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
-    conda:
-        "../envs/r-plot.yaml"
-    threads: 1
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_missingness_histogram.R"
-
-# Plot lmiss histogram - thinned dataset
-rule plot_lmiss_histogram_thinned:
-    input:
-        lmiss = rules.calculate_missing_loci_thinned.output.lmiss
-    output:
-        pdf = "results/{project}/stats_vcf/thinned/plots/{project}.biallelic_snps.lmiss_histogram.pdf",
-        rds = "results/{project}/stats_vcf/thinned/plots/{project}.biallelic_snps.lmiss_histogram.rds",
-        summary = "results/{project}/stats_vcf/thinned/{project}.biallelic_snps.lmiss_summary.txt"
-    log:
-        "logs/{project}/plot_lmiss_histogram_thinned.log"
+        "logs/{project}/plot_lmiss_histogram_{stage}_{qc_tag}.log",
     params:
         width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
         height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),

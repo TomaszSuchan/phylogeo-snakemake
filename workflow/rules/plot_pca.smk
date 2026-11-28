@@ -53,7 +53,9 @@ def _plot_pca_indmiss(wildcards):
     project = wildcards.project
     if miss is not None:
         return rules.calculate_missing_indv_miss.output.imiss.format(project=project, miss=miss)
-    return rules.calculate_missing_indv_thinned.output.imiss.format(project=project)
+    return rules.calculate_missing_indv.output.imiss.format(
+        project=project, stage="thinned", qc_tag="biallelic_snps"
+    )
 
 
 def _plot_pca_style_plot_type(wildcards):

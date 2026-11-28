@@ -384,8 +384,16 @@ try:
             "params.stat is required; add params: "
             "stat = 'pi'|'fst'|'dxy'|'watterson_theta'|'tajima_d' to the rule"
         )
-    infile = getattr(snakemake.input, stat)
-    outfile = getattr(snakemake.output, stat)
+    infile = getattr(snakemake.input, stat, None)
+    if infile is None and hasattr(snakemake.input, "stat_table"):
+        infile = snakemake.input.stat_table
+    if infile is None:
+        raise ValueError(f"No pixy stat input for {stat}")
+    outfile = getattr(snakemake.output, stat, None)
+    if outfile is None and hasattr(snakemake.output, "summary"):
+        outfile = snakemake.output.summary
+    if outfile is None:
+        raise ValueError(f"No pixy summary output for {stat}")
 
     if stat == "pi":
         process_pi(infile, outfile, bootstrap_replicates)

@@ -47,7 +47,9 @@ rule alstructure_genotypes:
     benchmark:
         "benchmarks/{project}/alstructure_genotypes.txt"
     params:
-        ploidy = lambda wildcards: _alstructure_params(wildcards).get("ploidy", 2)
+        ploidy = lambda wildcards: _alstructure_params(wildcards).get("ploidy", 2),
+        method_label = "ALStructure",
+        ploidy_param = "alstructure",
     conda:
         "../envs/alstructure.yaml"
     threads: 1
@@ -55,7 +57,7 @@ rule alstructure_genotypes:
         mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["mem_mb"],
         runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["runtime"]
     script:
-        "../scripts/alstructure_genotypes.R"
+        "../scripts/vcf_genotype_dosage_matrix.R"
 
 
 rule alstructure_estimate_d:

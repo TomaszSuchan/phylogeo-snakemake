@@ -61,78 +61,90 @@ rule install_evaladmix:
         fi
         """
 
-rule evaladmix_admixture:
-    """
-    Run evalAdmix for ADMIXTURE results.
-    """
-    input:
-        bed = rules.vcf_to_plink.output.bed,
-        bim = rules.vcf_to_plink.output.bim,
-        fam = rules.vcf_to_plink.output.fam,
-        qfile = rules.admixture.output.Q,
-        pfile = rules.admixture.output.P,
-        install = rules.install_evaladmix.output
-    output:
-        corres = "results/{project}/admixture/evaladmix/{project}.admixture.K{k}.corres"
-    log:
-        "logs/{project}/evaladmix_admixture.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/evaladmix_admixture.K{k}.txt"
-    params:
-        plink_prefix = "results/{project}/filtered_data/{project}.biallelic_snps_thinned",
-        output_prefix = lambda wildcards, output: str(output.corres)
-    conda:
-        "../envs/evaladmix.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    shell:
-        """
-        evalAdmix \
-            -plink {params.plink_prefix} \
-            -fname {input.pfile} \
-            -qname {input.qfile} \
-            -o {params.output_prefix} \
-            -P {threads} \
-            > {log} 2>&1
-        """
+_EVALADMIX_METHODS = ("admixture", "faststructure", "structure")
 
-rule evaladmix_faststructure:
+
+def _evaladmix_inputs(wildcards):
+    method = wildcards.method
+    inputs = {
+        "bed": rules.vcf_to_plink.output.bed,
+        "bim": rules.vcf_to_plink.output.bim,
+        "fam": rules.vcf_to_plink.output.fam,
+        "install": rules.install_evaladmix.output,
+    }
+    project = wildcards.project
+    k = wildcards.k
+    if method == "admixture":
+        inputs["qfile"] = rules.admixture.output.Q.format(project=project, k=k)
+        inputs["pfile"] = rules.admixture.output.P.format(project=project, k=k)
+    elif method == "faststructure":
+        inputs["qfile"] = rules.faststructure.output.meanQ.format(project=project, k=k)
+        inputs["pfile"] = rules.faststructure.output.meanP.format(project=project, k=k)
+    elif method == "structure":
+        inputs["qfile"] = rules.structure_summarize_pophelper.output.qmatrix.format(
+            project=project, k=k
+        )
+        inputs["pfile"] = rules.structure_extract_pfile.output.pfile.format(project=project, k=k)
+    else:
+        raise ValueError(f"Unknown evalAdmix method {method!r}")
+    return inputs
+
+
+rule evaladmix:
     """
-    Run evalAdmix for fastStructure results.
+    Run evalAdmix for ADMIXTURE, fastStructure, or STRUCTURE results.
     """
     input:
-        bed = rules.vcf_to_plink.output.bed,
-        bim = rules.vcf_to_plink.output.bim,
-        fam = rules.vcf_to_plink.output.fam,
-        qfile = rules.faststructure.output.meanQ,
-        pfile = rules.faststructure.output.meanP,
-        install = rules.install_evaladmix.output
+        unpack(_evaladmix_inputs),
     output:
-        corres = "results/{project}/faststructure/evaladmix/{project}.faststructure.K{k}.corres"
+        corres = "results/{project}/{method}/evaladmix/{project}.{method}.K{k}.corres",
+    wildcard_constraints:
+        method = "|".join(_EVALADMIX_METHODS),
     log:
-        "logs/{project}/evaladmix_faststructure.K{k}.log"
+        "logs/{project}/evaladmix_{method}.K{k}.log",
     benchmark:
-        "benchmarks/{project}/evaladmix_faststructure.K{k}.txt"
+        "benchmarks/{project}/evaladmix_{method}.K{k}.txt",
     params:
         plink_prefix = "results/{project}/filtered_data/{project}.biallelic_snps_thinned",
-        output_prefix = lambda wildcards, output: str(output.corres)
+        output_prefix = lambda wildcards, output: str(output.corres),
     conda:
-        "../envs/evaladmix.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+        "../envs/evaladmix.yaml",
+    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
     resources:
         mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
     shell:
         """
-        evalAdmix \
-            -plink {params.plink_prefix} \
-            -fname {input.pfile} \
-            -qname {input.qfile} \
-            -o {params.output_prefix} \
-            -P {threads} \
-            > {log} 2>&1
+        if [ "{wildcards.method}" = "structure" ]; then
+            set -e
+            mkdir -p $(dirname {output.corres})
+            tr '\t' ' ' < {input.qfile} > results/{wildcards.project}/structure/evaladmix/{wildcards.project}.structure.K{wildcards.k}.Q.tmp
+            evalAdmix \
+                -plink {params.plink_prefix} \
+                -fname {input.pfile} \
+                -qname results/{wildcards.project}/structure/evaladmix/{wildcards.project}.structure.K{wildcards.k}.Q.tmp \
+                -o {params.output_prefix} \
+                -P {threads} \
+                > {log} 2>&1
+            rm -f results/{wildcards.project}/structure/evaladmix/{wildcards.project}.structure.K{wildcards.k}.Q.tmp
+            if [ ! -f {params.output_prefix}.txt ] && [ ! -f {output.corres} ]; then
+                echo "ERROR: evalAdmix did not create output file" >&2
+                echo "Expected: {output.corres} or {params.output_prefix}.txt" >&2
+                ls -la $(dirname {output.corres})/ || true
+                exit 1
+            fi
+            if [ -f {params.output_prefix}.txt ] && [ ! -f {output.corres} ]; then
+                mv {params.output_prefix}.txt {output.corres}
+            fi
+        else
+            evalAdmix \
+                -plink {params.plink_prefix} \
+                -fname {input.pfile} \
+                -qname {input.qfile} \
+                -o {params.output_prefix} \
+                -P {threads} \
+                > {log} 2>&1
+        fi
         """
 
 rule structure_extract_pfile:
@@ -163,150 +175,63 @@ rule structure_extract_pfile:
     script:
         "../scripts/extract_structure_pfile.R"
 
-rule evaladmix_structure:
-    """
-    Run evalAdmix for STRUCTURE results.
-    Note: This requires extracting P file from STRUCTURE output, which is complex.
-    The current implementation uses a simplified approach.
-    """
-    input:
-        bed = rules.vcf_to_plink.output.bed,
-        bim = rules.vcf_to_plink.output.bim,
-        fam = rules.vcf_to_plink.output.fam,
-        qfile = rules.structure_summarize_pophelper.output.qmatrix,
-        pfile = rules.structure_extract_pfile.output.pfile,
-        install = rules.install_evaladmix.output
-    output:
-        corres = "results/{project}/structure/evaladmix/{project}.structure.K{k}.corres"
-    log:
-        "logs/{project}/evaladmix_structure.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/evaladmix_structure.K{k}.txt"
-    params:
-        plink_prefix = "results/{project}/filtered_data/{project}.biallelic_snps_thinned",
-        output_prefix = lambda wildcards, output: str(output.corres)
-    conda:
-        "../envs/evaladmix.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    shell:
-        """
-        set -e  # Exit on error
-        mkdir -p $(dirname {output.corres})
-        # Convert Q matrix from tab-delimited to space-delimited for evalAdmix
-        tr '\t' ' ' < {input.qfile} > results/{wildcards.project}/structure/evaladmix/{wildcards.project}.structure.K{wildcards.k}.Q.tmp
-        
-        evalAdmix \
-            -plink {params.plink_prefix} \
-            -fname {input.pfile} \
-            -qname results/{wildcards.project}/structure/evaladmix/{wildcards.project}.structure.K{wildcards.k}.Q.tmp \
-            -o {params.output_prefix} \
-            -P {threads} \
-            > {log} 2>&1
-        rm -f results/{wildcards.project}/structure/evaladmix/{wildcards.project}.structure.K{wildcards.k}.Q.tmp
-        
-        # Check if output file was created (evalAdmix appends .txt to the -o prefix)
-        if [ ! -f {params.output_prefix}.txt ] && [ ! -f {output.corres} ]; then
-            echo "ERROR: evalAdmix did not create output file" >&2
-            echo "Expected: {output.corres} or {params.output_prefix}.txt" >&2
-            ls -la $(dirname {output.corres})/ || true
-            exit 1
-        fi
-        # If evalAdmix created .txt file, rename it to .corres
-        if [ -f {params.output_prefix}.txt ] && [ ! -f {output.corres} ]; then
-            mv {params.output_prefix}.txt {output.corres}
-        fi
-        """
+_EVALADMIX_PLOT_LABELS = {
+    "admixture": "ADMIXTURE",
+    "faststructure": "fastStructure",
+    "structure": "STRUCTURE",
+}
 
-rule plot_evaladmix_admixture:
+
+def _evaladmix_plot_inputs(wildcards):
+    method = wildcards.method
+    project = wildcards.project
+    k = wildcards.k
+    inputs = {
+        "corres": rules.evaladmix.output.corres.format(
+            project=project, method=method, k=k
+        ),
+        "indpopdata": rules.generate_popdata.output.indpopdata,
+        "visfuns": "workflow/scripts/visFuns.R",
+    }
+    if method == "admixture":
+        inputs["qfile"] = rules.admixture.output.Q.format(project=project, k=k)
+    elif method == "faststructure":
+        inputs["qfile"] = rules.faststructure.output.meanQ.format(project=project, k=k)
+    elif method == "structure":
+        inputs["qfile"] = rules.structure_summarize_pophelper.output.qmatrix.format(
+            project=project, k=k
+        )
+    else:
+        raise ValueError(f"Unknown evalAdmix method {method!r}")
+    return inputs
+
+
+rule plot_evaladmix:
     """
-    Plot evalAdmix correlation matrix for ADMIXTURE.
+    Plot evalAdmix correlation matrix for an ancestry method.
     """
     input:
-        corres = rules.evaladmix_admixture.output.corres,
-        indpopdata = rules.generate_popdata.output.indpopdata,
-        qfile = rules.admixture.output.Q,
-        visfuns = "workflow/scripts/visFuns.R"
+        unpack(_evaladmix_plot_inputs),
     output:
-        pdf = "results/{project}/admixture/evaladmix/plots/{project}.admixture.K{k}.evaladmix.pdf",
-        rds = "results/{project}/admixture/evaladmix/plots/{project}.admixture.K{k}.evaladmix.rds"
+        pdf = "results/{project}/{method}/evaladmix/plots/{project}.{method}.K{k}.evaladmix.pdf",
+        rds = "results/{project}/{method}/evaladmix/plots/{project}.{method}.K{k}.evaladmix.rds",
+    wildcard_constraints:
+        method = "|".join(_EVALADMIX_METHODS),
     log:
-        "logs/{project}/plot_evaladmix_admixture.K{k}.log"
+        "logs/{project}/plot_evaladmix_{method}.K{k}.log",
     benchmark:
-        "benchmarks/{project}/plot_evaladmix_admixture.K{k}.txt"
+        "benchmarks/{project}/plot_evaladmix_{method}.K{k}.txt",
     params:
-        method = "ADMIXTURE",
+        method = lambda wildcards: _EVALADMIX_PLOT_LABELS[wildcards.method],
         k = lambda wildcards: wildcards.k,
         width = lambda wildcards: _project_param_inches(wildcards.project, ("evaladmix", "width"), 25.4),
         height = lambda wildcards: _project_param_inches(wildcards.project, ("evaladmix", "height"), 22.86),
     conda:
-        "../envs/r-plot.yaml"
+        "../envs/r-plot.yaml",
     threads: 1
     resources:
         mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_evaladmix.R"
-
-rule plot_evaladmix_faststructure:
-    """
-    Plot evalAdmix correlation matrix for fastStructure.
-    """
-    input:
-        corres = rules.evaladmix_faststructure.output.corres,
-        indpopdata = rules.generate_popdata.output.indpopdata,
-        qfile = rules.faststructure.output.meanQ,
-        visfuns = "workflow/scripts/visFuns.R"
-    output:
-        pdf = "results/{project}/faststructure/evaladmix/plots/{project}.faststructure.K{k}.evaladmix.pdf",
-        rds = "results/{project}/faststructure/evaladmix/plots/{project}.faststructure.K{k}.evaladmix.rds"
-    log:
-        "logs/{project}/plot_evaladmix_faststructure.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/plot_evaladmix_faststructure.K{k}.txt"
-    params:
-        method = "fastStructure",
-        k = lambda wildcards: wildcards.k,
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("evaladmix", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("evaladmix", "height"), 22.86),
-    conda:
-        "../envs/r-plot.yaml"
-    threads: 1
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_evaladmix.R"
-
-rule plot_evaladmix_structure:
-    """
-    Plot evalAdmix correlation matrix for STRUCTURE.
-    """
-    input:
-        corres = rules.evaladmix_structure.output.corres,
-        indpopdata = rules.generate_popdata.output.indpopdata,
-        qfile = rules.structure_summarize_pophelper.output.qmatrix,
-        visfuns = "workflow/scripts/visFuns.R"
-    output:
-        pdf = "results/{project}/structure/evaladmix/plots/{project}.structure.K{k}.evaladmix.pdf",
-        rds = "results/{project}/structure/evaladmix/plots/{project}.structure.K{k}.evaladmix.rds"
-    log:
-        "logs/{project}/plot_evaladmix_structure.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/plot_evaladmix_structure.K{k}.txt"
-    params:
-        method = "STRUCTURE",
-        k = lambda wildcards: wildcards.k,
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("evaladmix", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("evaladmix", "height"), 22.86),
-    conda:
-        "../envs/r-plot.yaml"
-    threads: 1
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
     script:
         "../scripts/plot_evaladmix.R"
 

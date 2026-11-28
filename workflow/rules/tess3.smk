@@ -40,7 +40,9 @@ rule tess3_genotypes:
     benchmark:
         "benchmarks/{project}/tess3_genotypes.txt"
     params:
-        ploidy = lambda wildcards: _tess3_params(wildcards).get("ploidy", 2)
+        ploidy = lambda wildcards: _tess3_params(wildcards).get("ploidy", 2),
+        method_label = "tess3r",
+        ploidy_param = "tess3",
     conda:
         "../envs/tess3.yaml"
     threads: 1
@@ -48,7 +50,7 @@ rule tess3_genotypes:
         mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["mem_mb"],
         runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["runtime"]
     script:
-        "../scripts/tess3_genotypes.R"
+        "../scripts/vcf_genotype_dosage_matrix.R"
 
 
 rule tess3_choose_k:
