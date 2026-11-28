@@ -86,6 +86,7 @@ parameters: &global_params
   # construct: Spatial population structure model with conStruct.
   # dapc: Discriminant analysis of principal components clustering.
   # spca: Spatial PCA combining genetic variance and spatial autocorrelation.
+  # winpca: Windowed PCA along chromosomes (reference-mapped data only).
   # pcaone: Fast PCA from the final PLINK SNP dataset.
   # emupca: Standalone EMU PCA for low-coverage or uncertain genotypes.
   # pcaone_emu: PCAone EMU mode for PCA with missing genotype modelling.
@@ -418,6 +419,23 @@ parameters: &global_params
     scatter_height: 15.24        # 6 in
     loading_width: 30.48         # 12 in
     loading_height: 15.24        # 6 in
+
+  ## WinPCA parameters
+  # Windowed PCA along chromosomes (WinPCA 1.3). Requires a reference-mapped assembly
+  # with chromosome-scale contigs. Uses the unthinned biallelic SNP VCF and indpopdata.txt.
+  # Plots are self-contained HTML only (no PDF/SVG export).
+  winpca:
+    chromosomes: []          # empty = auto-select by min_snps; else explicit list
+    min_snps: 1000
+    window_size: 1000000
+    increment: 100000
+    min_maf: 0.01
+    polarize: global
+    snp_windows: false
+    color_by: Region
+    numeric: false
+    colors: {}
+
   spca_map:
     # Repo-style maps of retained sPCA scores on the same basemap used by STRUCTURE/ADMIXTURE maps.
     # Each retained global/local axis gets a separate map; points are individual samples colored by score.
@@ -896,6 +914,14 @@ parameters: &global_params
       threads: 4
       mem_mb: 16000
       runtime: 120
+    winpca:
+      threads: 1
+      mem_mb: 2000
+      runtime: 15
+    winpca_plot:
+      threads: 1
+      mem_mb: 2000
+      runtime: 10
     amova:
       threads: 1
       mem_mb: 16000
@@ -986,6 +1012,7 @@ projects:
       construct: false        # Spatial population structure model with conStruct.
       dapc: false             # Discriminant analysis of principal components clustering.
       spca: false              # Spatial PCA combining genetic variance and spatial autocorrelation.
+      winpca: false            # Windowed PCA along chromosomes (reference-mapped data only).
       gone2: false             # Historical Ne trajectories from linkage disequilibrium (GONE2).
       currentne2: false        # Contemporary Ne from linkage disequilibrium (currentNe2).
       stairwayplot2: false     # Nonparametric Ne(t) from folded SFS (Stairway Plot 2).
@@ -1021,6 +1048,7 @@ projects:
   #     construct: false        # Spatial population structure model with conStruct.
   #     dapc: true              # Discriminant analysis of principal components clustering.
   #     spca: false             # Spatial PCA combining genetic variance and spatial autocorrelation.
+  #     winpca: false             # Windowed PCA along chromosomes (reference-mapped data only).
   #
   #     # Ordination and distance-based summaries.
   #     pcaone: true            # Fast PCA from the final PLINK SNP dataset.

@@ -11,6 +11,7 @@ ANALYSES = [
     "pixy", "popgenstats", "relatedness", "roh", "amova", "genome_scan",
     "iqtree", "iqtree_trimal", "iqtree_robust", "njtree", "rapidnj_snp",
     "fineradstructure", "treemix", "gone2", "currentne2", "stairwayplot2",
+    "winpca",
 ]
 
 # Flags that warn when enabled instead of failing validation.
@@ -1570,6 +1571,7 @@ include: "rules/tess3.smk"
 include: "rules/snmf.smk"
 include: "rules/alstructure.smk"
 include: "rules/spca.smk"
+include: "rules/winpca.smk"
 include: "rules/evaladmix.smk"
 include: "rules/genome_scan.smk"
 include: "rules/amova.smk"
@@ -2892,6 +2894,43 @@ def get_all_targets():
                         score_type=["local"],
                         axis=list(range(1, n_spca_local_axes + 1)),
                     )
+                )
+
+        # WinPCA targets (reference-mapped assemblies only)
+        if analyses.get("winpca", False) and _is_reference_assembly(project):
+            wp = params.get("winpca", {})
+            chroms = wp.get("chromosomes") or []
+            if chroms:
+                targets.extend(
+                    expand(
+                        "results/{project}/winpca/{project}.{chrom}.pc_1.html",
+                        project=project,
+                        chrom=chroms,
+                    )
+                )
+                targets.extend(
+                    expand(
+                        "results/{project}/winpca/{project}.{chrom}.pc_2.html",
+                        project=project,
+                        chrom=chroms,
+                    )
+                )
+                targets.extend(
+                    expand(
+                        "results/{project}/winpca/{project}.{chrom}.hetp.html",
+                        project=project,
+                        chrom=chroms,
+                    )
+                )
+                if len(chroms) >= 2:
+                    targets.extend([
+                        f"results/{project}/winpca/genomeplot.pc_1.html",
+                        f"results/{project}/winpca/genomeplot.pc_2.html",
+                        f"results/{project}/winpca/genomeplot.hetp.html",
+                    ])
+            else:
+                targets.append(
+                    f"results/{project}/winpca/{project}.winpca_plots.done"
                 )
 
         # DAPC targets

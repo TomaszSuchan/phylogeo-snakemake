@@ -929,6 +929,29 @@ if analyses.get("pcaone_emu", False):
         f"components.{compare_clause}"
     )
 
+if analyses.get("winpca", False):
+    wp = p.get("winpca", {})
+    window = wp.get("window_size", 1000000)
+    increment = wp.get("increment", 100000)
+    snp_win = wp.get("snp_windows", False)
+    win_mode = (
+        f"SNP-count windows (--x) of {window} SNPs stepped by {increment} SNPs"
+        if snp_win
+        else f"base-pair windows of {window:,} bp stepped by {increment:,} bp"
+    )
+    pca_parts.append(
+        f"To summarise how principal components vary along chromosomes, windowed PCA "
+        f"was performed with WinPCA {vn(versions,'winpca')} on the unthinned "
+        f"{dataset_label} ({n_snps} SNPs, {n_samples} individuals). Contigs with "
+        f"at least {wp.get('min_snps', 1000)} SNPs and sufficient span for "
+        f"multiple windows were analysed using {win_mode}, with MAF ≥ "
+        f"{wp.get('min_maf', 0.01)} and polarisation "
+        f"\"{wp.get('polarize', 'global')}\". Interactive HTML plots of windowed "
+        f"PC1, PC2, and heterozygosity along each selected contig were produced; "
+        f"when at least two contigs passed selection, genome-wide HTML summaries "
+        f"combining chromosomes were also generated."
+    )
+
 if analyses.get("emupca", False):
     emu_p  = p.get("EMU", {})
     eig    = emu_p.get("eig", 2)
@@ -1752,6 +1775,12 @@ if analyses.get("treemix", False):
         "Fitak, R.R. (2021). OptM: estimating the optimal number of migration edges "
         "on population trees using Treemix. *Biology Methods and Protocols*, "
         "6(1), bpab017. https://doi.org/10.1093/biomethods/bpab017"
+    )
+
+if analyses.get("winpca", False):
+    refs["winpca"] = (
+        "WinPCA: windowed principal component analysis along chromosomes "
+        "(bioconda package winpca 1.3; https://anaconda.org/bioconda/winpca)."
     )
 
 if analyses.get("pcaone", False) or analyses.get("pcaone_emu", False):
