@@ -1,4 +1,8 @@
-syn_ind_01	popA
-syn_ind_02	popA
-syn_ind_03	popB
-syn_ind_04	popB
+Doc_BAR-01	Doc_BAR
+Doc_BAR-02	Doc_BAR
+Doc_BBR-04	Doc_BBR
+Doc_BBR-05	Doc_BBR
+Doc_CHL-01	Doc_CHL
+Doc_CHL-02	Doc_CHL
+Doc_SMO-04	Doc_SMO
+Doc_SMO-07	Doc_SMO

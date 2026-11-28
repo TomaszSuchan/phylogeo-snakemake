@@ -18,16 +18,12 @@ jobs:
       - name: Set up Micromamba
         uses: mamba-org/setup-micromamba@v2
         with:
-          micromamba-version: "1.5.10"
+          micromamba-version: "2.3.3-0"
           environment-name: ci
-          create-env-file: false
+          create-args: >-
+            -c conda-forge -c bioconda snakemake>=8
           init-shell: bash
           cache-environment: true
-
-      - name: Install Snakemake
-        shell: bash -l {0}
-        run: |
-          micromamba install -y -n ci -c conda-forge -c bioconda "snakemake>=8"
 
       - name: Lint workflow
         shell: bash -l {0}

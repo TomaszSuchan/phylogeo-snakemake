@@ -1,6 +1,6 @@
 projects:
   test:
-    ipyrad_prefix: ".test/data/test"
+    ipyrad_prefix: ".test/data/Doc_WestCarp"
     analyses:
       structure: false
       faststructure: false
@@ -38,6 +38,7 @@ projects:
       currentne2: false
       stairwayplot2: false
     parameters:
+      popseparator: "-"
       popmap: ".test/data/popmap.txt"
       popdata: ".test/data/popdata.txt"
       relatedness_filtering:
