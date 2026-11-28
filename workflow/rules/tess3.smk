@@ -11,17 +11,19 @@ rule install_tess3:
     tess3r is installed from its upstream GitHub repository after conda
     creates the base R/vcfR plotting environment.
     """
+    input:
+        env="workflow/envs/tess3.yaml",
     output:
         touch(".snakemake/tess3_installed")
     conda:
         "../envs/tess3.yaml"
-    threads: config["parameters"]["resources"]["default-long"]["threads"]
+    threads: _file_res("default-long", "threads")
     resources:
-        mem_mb = config["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = config["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = _file_res("default-long", "mem_mb"),
+        runtime = _file_res("default-long", "runtime")
     shell:
         """
-        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("tess3r", quietly=TRUE, lib.loc=lib)) remotes::install_github("bcm-uga/TESS3_encho_sen", upgrade="never", dependencies=TRUE, lib=lib); if (!requireNamespace("tess3r", quietly=TRUE, lib.loc=lib)) stop("Failed to install required R package: tess3r"); options(repos="https://cloud.r-project.org/"); pkgs <- c("mapmixture", "elevatr", "ggnewscale", "rworldmap"); for (p in pkgs) if (!requireNamespace(p, quietly=TRUE, lib.loc=lib)) install.packages(p, lib=lib); missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly=TRUE, lib.loc=lib)]; if (length(missing)) stop("Failed to install required R packages: ", paste(missing, collapse=", "))'
+        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("tess3r", quietly=TRUE, lib.loc=lib)) remotes::install_github("bcm-uga/TESS3_encho_sen", ref="1e333c2b8d6fdb59e52996d18276ee6ee1ab25a4", upgrade="never", dependencies=TRUE, lib=lib); if (!requireNamespace("tess3r", quietly=TRUE, lib.loc=lib)) stop("Failed to install required R package: tess3r"); options(repos="https://cloud.r-project.org/"); pkgs <- c("mapmixture", "elevatr", "rworldmap"); for (p in pkgs) if (!requireNamespace(p, quietly=TRUE, lib.loc=lib)) install.packages(p, lib=lib); missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly=TRUE, lib.loc=lib)]; if (length(missing)) stop("Failed to install required R packages: ", paste(missing, collapse=", "))'
         """
 
 
@@ -40,7 +42,9 @@ rule tess3_genotypes:
     benchmark:
         "benchmarks/{project}/tess3_genotypes.txt"
     params:
-        ploidy = lambda wildcards: _tess3_params(wildcards).get("ploidy", 2)
+        ploidy = lambda wildcards: _tess3_params(wildcards).get("ploidy", 2),
+        method_label = "tess3r",
+        ploidy_param = "tess3",
     conda:
         "../envs/tess3.yaml"
     threads: 1
@@ -48,7 +52,7 @@ rule tess3_genotypes:
         mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["mem_mb"],
         runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["runtime"]
     script:
-        "../scripts/tess3_genotypes.R"
+        "../scripts/vcf_genotype_dosage_matrix.R"
 
 
 rule tess3_choose_k:
@@ -210,31 +214,6 @@ rule plot_tess3_interpolation:
         "../scripts/plot_tess3_interpolation.R"
 
 
-rule mapmixture_tess3:
-    """
-    Plot tess3r ancestry coefficients on the shared mapmixture basemap.
-    """
-    input:
-        unpack(_tess3_map_inputs),
-    output:
-        plot = "results/{project}/tess3/plots/{project}.tess3.K{k}.map.pdf",
-        plot_rds = "results/{project}/tess3/plots/{project}.tess3.K{k}.map.rds"
-    wildcard_constraints:
-        k = PLOT_K_WILDCARD_CONSTRAINT
-    params:
-        lambda wildcards: _mapmixture_map_rule_params(wildcards, "tess3", "tess3")
-    log:
-        "logs/{project}/mapmixture_tess3.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/mapmixture_tess3.K{k}.txt"
-    conda:
-        "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_structure_map.R"
 
 
 rule barplot_tess3:

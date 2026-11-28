@@ -19,17 +19,19 @@ rule install_alstructure:
     Pure-R package (StoreyLab/alstructure); only hard dependency is `svd`,
     provided by the conda env so remotes does not recompile it.
     """
+    input:
+        env="workflow/envs/alstructure.yaml",
     output:
         touch(".snakemake/alstructure_installed")
     conda:
         "../envs/alstructure.yaml"
-    threads: config["parameters"]["resources"]["default-long"]["threads"]
+    threads: _file_res("default-long", "threads")
     resources:
-        mem_mb = config["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = config["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = _file_res("default-long", "mem_mb"),
+        runtime = _file_res("default-long", "runtime")
     shell:
         """
-        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("alstructure", quietly=TRUE, lib.loc=lib)) remotes::install_github("StoreyLab/alstructure", upgrade="never", dependencies=TRUE, build_vignettes=FALSE, lib=lib); if (!requireNamespace("alstructure", quietly=TRUE, lib.loc=lib)) stop("Failed to install required R package: alstructure")'
+        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("alstructure", quietly=TRUE, lib.loc=lib)) remotes::install_github("StoreyLab/alstructure", ref="e3554111e746a2359675d6615459af8579b69a14", upgrade="never", dependencies=TRUE, build_vignettes=FALSE, lib=lib); if (!requireNamespace("alstructure", quietly=TRUE, lib.loc=lib)) stop("Failed to install required R package: alstructure")'
         """
 
 
@@ -47,7 +49,9 @@ rule alstructure_genotypes:
     benchmark:
         "benchmarks/{project}/alstructure_genotypes.txt"
     params:
-        ploidy = lambda wildcards: _alstructure_params(wildcards).get("ploidy", 2)
+        ploidy = lambda wildcards: _alstructure_params(wildcards).get("ploidy", 2),
+        method_label = "ALStructure",
+        ploidy_param = "alstructure",
     conda:
         "../envs/alstructure.yaml"
     threads: 1
@@ -55,7 +59,7 @@ rule alstructure_genotypes:
         mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["mem_mb"],
         runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["runtime"]
     script:
-        "../scripts/alstructure_genotypes.R"
+        "../scripts/vcf_genotype_dosage_matrix.R"
 
 
 rule alstructure_estimate_d:
@@ -143,31 +147,6 @@ rule alstructure_analysis:
         "../scripts/alstructure_analysis.R"
 
 
-rule mapmixture_alstructure:
-    """
-    Plot ALStructure ancestry coefficients on the shared mapmixture basemap.
-    """
-    input:
-        unpack(_alstructure_map_inputs),
-    output:
-        plot = "results/{project}/alstructure/plots/{project}.alstructure.K{k}.map.pdf",
-        plot_rds = "results/{project}/alstructure/plots/{project}.alstructure.K{k}.map.rds"
-    wildcard_constraints:
-        k = PLOT_K_WILDCARD_CONSTRAINT
-    params:
-        lambda wildcards: _mapmixture_map_rule_params(wildcards, "alstructure", "alstructure")
-    log:
-        "logs/{project}/mapmixture_alstructure.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/mapmixture_alstructure.K{k}.txt"
-    conda:
-        "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_structure_map.R"
 
 
 rule barplot_alstructure:

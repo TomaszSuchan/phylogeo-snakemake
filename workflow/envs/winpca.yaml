@@ -1,0 +1,6 @@
+channels:
+  - conda-forge
+  - bioconda
+# winpca=1.3 is installed into this env by rule install_winpca (on a compute node)
+dependencies:
+  - python=3.13

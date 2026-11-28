@@ -18,7 +18,7 @@ rule ne_comparison_plot:
         pdf="results/{project}/ne_comparison/{grouping}/plots/{project}.ne_comparison.pdf",
         rds="results/{project}/ne_comparison/{grouping}/plots/{project}.ne_comparison.rds",
     params:
-        pops=lambda wildcards: _ne_comparison_pops(wildcards.project, wildcards.grouping),
+        pops=lambda wildcards: _ne_comparison_pops(wildcards),
         width=lambda wildcards: _fig_cm_to_in(
             config["projects"][wildcards.project]["parameters"].get("ne_comparison", {}).get("plot", {}).get("width"),
             45.72,

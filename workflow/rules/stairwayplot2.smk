@@ -34,7 +34,9 @@ rule stairwayplot2_blueprint:
     input:
         sfs_dir=rules.easysfs_run.output.sfs_dir,
         L=rules.easysfs_count_L.output.L,
-        samples=rules.easysfs_prepare_samples.output.samples_dir,
+        samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.samples_dir,
     output:
         blueprint="results/{project}/stairwayplot2/{grouping}/work/{project}.{stratum}/{project}.{stratum}.blueprint",
         stats="results/{project}/stairwayplot2/{grouping}/{project}.{stratum}.sfs_stats.tsv",
@@ -144,8 +146,10 @@ rule stairwayplot2_plot_ne:
 
 rule stairwayplot2_plot_ne_combined:
     input:
-        ne=lambda wildcards: _stairwayplot2_ne_files(wildcards.project, wildcards.grouping),
-        populations=rules.easysfs_prepare_samples.output.populations,
+        ne=_stairwayplot2_ne_files,
+        populations=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.populations,
     output:
         pdf="results/{project}/stairwayplot2/{grouping}/plots/{project}.stairwayplot2_ne_combined.pdf",
         rds="results/{project}/stairwayplot2/{grouping}/plots/{project}.stairwayplot2_ne_combined.rds",
@@ -197,7 +201,12 @@ rule stairwayplot2_plot_ne_combined:
 rule stairwayplot2_collect_summary:
     """One QC row per population; also the target that pulls in every per-population output."""
     input:
-        unpack(_stairwayplot2_summary_inputs),
+        stats=lambda wildcards: _stairwayplot2_summary_inputs(wildcards)["stats"],
+        ne=lambda wildcards: _stairwayplot2_summary_inputs(wildcards)["ne"],
+        plots=lambda wildcards: _stairwayplot2_summary_inputs(wildcards)["plots"],
+        combined_plot=lambda wildcards: _stairwayplot2_summary_inputs(wildcards)[
+            "combined_plot"
+        ],
     output:
         summary="results/{project}/stairwayplot2/{grouping}/{project}.stairwayplot2_summary.tsv",
     log:
@@ -215,3 +224,15 @@ rule stairwayplot2_collect_summary:
         set -euo pipefail
         awk 'FNR == 1 && NR > 1 {{ next }} {{ print }}' {input.stats} > {output.summary} 2> {log}
         """
+
+
+rule stairwayplot2_per_pop_plots_aggregate:
+    """
+    Aggregate per-population Stairway Plot 2 Ne PDFs after easySFS prepare_samples checkpoint.
+    """
+    input:
+        _stairwayplot2_per_pop_plot_inputs
+    output:
+        touch(
+            "results/{project}/stairwayplot2/{grouping}/{project}.stairwayplot2_per_pop_plots.done"
+        )

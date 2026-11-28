@@ -8,6 +8,7 @@ tmp/
 test_data
 filtered_data/
 results/
+plots/
 benchmarks/
 data/popmap.txt
 .DS_Store
@@ -16,3 +17,9 @@ Dataset_1/
 Dataset_2/
 data/popmap.txt
 data/popdata.txt
+data/
+config/
+# Keep the CI fixture under .test/data/ trackable despite the data/ rule.
+!.test/
+!.test/**
+__pycache__/

@@ -1,7 +1,5 @@
 #!/usr/bin/env Rscript
-# Convert the analysis VCF to an ALStructure-compatible genotype dosage matrix.
-# Stored individuals x loci (same layout as tess3_genotypes.R); ALStructure
-# itself wants loci x individuals, so the analysis script transposes on load.
+# Convert the analysis VCF to a genotype dosage matrix (individuals x loci).
 
 log_file <- snakemake@log[[1]]
 dir.create(dirname(log_file), recursive = TRUE, showWarnings = FALSE)
@@ -22,10 +20,12 @@ vcf_file <- snakemake@input[["vcf"]]
 indpopdata_file <- snakemake@input[["indpopdata"]]
 geno_rds <- snakemake@output[["geno_rds"]]
 ploidy <- as.integer(snakemake@params[["ploidy"]])
+method_label <- snakemake@params[["method_label"]]
+ploidy_param <- snakemake@params[["ploidy_param"]]
 
 dir.create(dirname(geno_rds), recursive = TRUE, showWarnings = FALSE)
 
-cat("=== ALStructure genotype conversion ===\n")
+cat("=== ", method_label, " genotype conversion ===\n", sep = "")
 cat("VCF:", vcf_file, "\n")
 cat("ploidy:", ploidy, "\n")
 
@@ -73,11 +73,11 @@ if (any(geno > ploidy, na.rm = TRUE)) {
   stop(
     "Genotype dosages exceed configured ploidy (", ploidy, "). ",
     "Maximum observed dosage: ", max(bad), ". ",
-    "Increase alstructure.ploidy if this is expected."
+    "Increase ", ploidy_param, ".ploidy if this is expected."
   )
 }
 
-cat("Genotype matrix:", nrow(geno), "individuals x", ncol(geno), "loci\n")
+cat("Genotype matrix:", nrow(geno), "individuals x", ncol(geno), " loci\n")
 cat(
   "Missing genotypes:", sum(is.na(geno)),
   " (", round(100 * mean(is.na(geno)), 2), "%)\n",

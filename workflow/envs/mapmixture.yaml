@@ -20,3 +20,4 @@ dependencies:
   - r-terra
   - r-tidyverse
   - r-stringi
+  - r-ggnewscale

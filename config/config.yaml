@@ -2,8 +2,9 @@
 ### Global parameters for all projects ###
 ##########################################
 parameters: &global_params 
+  # Set popmap and popdata per project (see projects.test and the my_study template).
   # Either a file with individual in the 1st column, population in the 2nd column
-  popmap: "data/popmap.txt"
+  # popmap: "data/myproject.popmap.txt"
   # or a separator to extract population codes from individual IDs
   popseparator: "-" # e.g. "ind1-pop1", separator is "-"
   # (if both popdata and popseparator are provided, popmap file takes precedence)
@@ -20,7 +21,7 @@ parameters: &global_params
   # Site Lat  Lon Region
   # pop1  52.23 21.01 region1
   # pop2  51.50 -0.13 region2
-  popdata: "data/popdata.txt"
+  # popdata: "data/myproject.popdata.txt"
   
   ## Preprocessing parameters
   #
@@ -50,6 +51,10 @@ parameters: &global_params
   vcf_filtering:
     f_missing: 1.0            # max missing-data threshold; 1.0 disables missingness filtering
     maf: 0.0                  # minimum minor allele frequency filter
+    mac: 1                    # all-sites polymorphic filter: keep SNPs with MAC > mac when maf is 0
+    # Off by default. When true, pixy / genome scan / Stairway all-sites VCF keeps
+    # INFO/INVARIANT rows and applies maf (if > 0) or mac to polymorphic rows only.
+    allsites_polymorphic_filter: false
 
   # Step 6: choose the final SNP set used by most downstream analyses.
   # thinning = one SNP per RAD fragment; ld_pruning = PLINK LD-pruned set; none = all biallelic SNPs.
@@ -63,6 +68,7 @@ parameters: &global_params
     ties: "random"           # handle ties in max_coverage: first or random
     ns_tag: "NS"             # INFO field tag for number of samples with data
     id_pattern: "loc(\\d+)_" # regex pattern to extract RAD fragment ID
+    seed: 42                 # random seed for random/weighted selection and random ties
 
   # Settings used only when thinning_strategy: "ld_pruning".
   # window_size is kilobases within each chromosome. PLINK2 steps by one variant.
@@ -81,11 +87,11 @@ parameters: &global_params
   # construct: Spatial population structure model with conStruct.
   # dapc: Discriminant analysis of principal components clustering.
   # spca: Spatial PCA combining genetic variance and spatial autocorrelation.
+  # winpca: Windowed PCA along chromosomes (reference-mapped data only).
   # pcaone: Fast PCA from the final PLINK SNP dataset.
   # emupca: Standalone EMU PCA for low-coverage or uncertain genotypes.
   # pcaone_emu: PCAone EMU mode for PCA with missing genotype modelling.
   # pcaone_miss: PCAone sensitivity runs across missing-data thresholds.
-  # vcf2pcacluster: PCA/clustering with VCF2PCACluster internal SNP filters.
   # gen_dist: Pairwise Euclidean, Kosman, average-squared, and p-distance matrices.
   # pcoa: Principal coordinates analysis from the Euclidean distance matrix.
   # neighbornet: Split network from p-distance genetic distances.
@@ -414,6 +420,23 @@ parameters: &global_params
     scatter_height: 15.24        # 6 in
     loading_width: 30.48         # 12 in
     loading_height: 15.24        # 6 in
+
+  ## WinPCA parameters
+  # Windowed PCA along chromosomes (WinPCA 1.3). Requires a reference-mapped assembly
+  # with chromosome-scale contigs. Uses the unthinned biallelic SNP VCF and indpopdata.txt.
+  # Plots are self-contained HTML only (no PDF/SVG export).
+  winpca:
+    chromosomes: []          # empty = auto-select by min_snps; else explicit list
+    min_snps: 1000
+    window_size: 1000000
+    increment: 100000
+    min_maf: 0.01
+    polarize: global
+    snp_windows: false
+    color_by: Region
+    numeric: false
+    colors: {}
+
   spca_map:
     # Repo-style maps of retained sPCA scores on the same basemap used by STRUCTURE/ADMIXTURE maps.
     # Each retained global/local axis gets a separate map; points are individual samples colored by score.
@@ -436,7 +459,7 @@ parameters: &global_params
   # The VCF will be filtered for each threshold in the list and PCAone will be run
   # on each filtered dataset.
   PCAone:
-    miss: [0.1, 0.2, 0.2, 0.3, 0.4, 0.5] # list of maximum missing data thresholds (F_MISSING<mincov)
+    miss: [0.1, 0.2, 0.3, 0.4, 0.5] # list of maximum missing data thresholds (F_MISSING<mincov)
     SVD_method: 3 # SVD method to use [0-3]
     EMU_SVD_method: 2 # SVD method for PCAone EMU mode [0-2]; default 2 (winSVD). Do not use option 3!
     PCnum: 10     # number of principal components to compute
@@ -512,22 +535,6 @@ parameters: &global_params
     n_pcs: 2                    # ancestry PCs from PC-AiR passed to PC-Relate
     return_ibd_probs: true      # include k0/k1/k2 IBD probabilities in output table
   
-  ## VCF2PCACluster parameters
-  # PCA/clustering with VCF2PCACluster internal SNP filters.
-  vcf2pcacluster:
-    cluster_method: "Kmean"  # clustering method: EM/Kmean/DBSCAN/None
-    PCnum: 10     # number of principal components to use
-    SNP_filtering:
-      MAF: [0, 0.001, 0.01, 0.05]   # List of min minor allele frequency filters [0.001]
-      Miss: [0.3, 0.4, 0.5]  # list of max ratio of miss allele filter [0.25] but in this pipeline [0.5], might fail if too low
-      Het: 1.00   # Max ratio of het allele filter [1.00]
-      HWE: 0      # Exact test of Hardy-Weinberg Equilibrium for SNP Pvalue[0]
-      Fchr: ""    # Filter the chromosome
-    KinshipMethod: 1 # Method of Kinship [1-5],defaut [1]
-                     # 1:Normalized_IBS[(Yang/BaldingNicolsKinship]
-                     # 2:Centered_IBS(VanRaden)
-                     # 3:IBSKinshipImpute 4:IBSKinship 5:p_dis
-  
   ## Pixy parameters
   # Nucleotide diversity, FST, and dXY from variant and invariant sites.
   pixy:
@@ -569,8 +576,8 @@ parameters: &global_params
     #     SiteB: "#377EB8"
 
   popgenstats:
-    width: 8
-    height: 6
+    width: 20.32              # plot width in cm
+    height: 15.24             # plot height in cm
     axis_title_size: 10
     axis_text_size: 8
     group_by: ["Region", "Region2"]
@@ -609,10 +616,10 @@ parameters: &global_params
     mu: 7.0e-9
     year_per_generation: 10
     plot:
-      width: 12
-      height: 8
-      combined_width: 12
-      combined_height: 6
+      width: 30.48            # plot width in cm
+      height: 20.32           # plot height in cm
+      combined_width: 30.48   # combined plot width in cm
+      combined_height: 15.24  # combined plot height in cm
 
   ## AMOVA parameters
   # AMOVA variance partitioning across metadata strata.
@@ -856,10 +863,6 @@ parameters: &global_params
       threads: 12
       mem_mb: 8000
       runtime: 10
-    vcf2pcacluster:
-      threads: 12
-      mem_mb: 8000
-      runtime: 10
     pixy:
       threads: 24
       mem_mb: 8000
@@ -912,6 +915,14 @@ parameters: &global_params
       threads: 4
       mem_mb: 16000
       runtime: 120
+    winpca:
+      threads: 1
+      mem_mb: 2000
+      runtime: 15
+    winpca_plot:
+      threads: 1
+      mem_mb: 2000
+      runtime: 10
     amova:
       threads: 1
       mem_mb: 16000
@@ -966,7 +977,7 @@ parameters: &global_params
 ##############################
 projects:
   test:
-    ipyrad_prefix: "test_data/test"
+    ipyrad_prefix: ".test/data/test"
     # Optional comma-separated sample subset. Leave unset/empty to use all samples in the input VCF.
     # samples: "sample_001,sample_002,sample_003"
     ## Analysis selection - set to true/false to enable/disable
@@ -976,17 +987,17 @@ projects:
       admixture: false        # Maximum-likelihood ancestry clustering with CV error per K.
       tess3: false            # Spatially regularized ancestry estimation with tess3r.
       snmf: false             # Fast IBD-robust ancestry estimation with sNMF (LEA), cross-entropy K selection.
-      alstructure: true      # Likelihood-free ancestry estimation (ALStructure) with native K estimation (estimate_d).
+      alstructure: false     # Likelihood-free ancestry estimation (ALStructure) with native K estimation (estimate_d).
       gen_dist: false         # Pairwise Euclidean and p-distance matrices from SNP genotypes.
       pcoa: false             # Principal coordinates analysis from the Euclidean distance matrix.
       neighbornet: false      # Split network from p-distance genetic distances.
       mapi: false             # Spatial MAPI maps of unusually high/low genetic distances.
       pcaone: false           # Fast PCA from the final PLINK SNP dataset.
       emupca: false           # Standalone EMU PCA for low-coverage or uncertain genotypes.
-      vcf2pcacluster: false   # PCA/clustering with VCF2PCACluster internal SNP filters.
       pcaone_emu: false       # PCAone EMU mode for PCA with missing genotype modelling.
       pcaone_miss: false      # PCAone sensitivity runs across missing-data thresholds.
       pixy: false             # Nucleotide diversity, FST, and dXY from variant/invariant sites.
+      popgenstats: false      # Fst/Fis, Ho/Hs, pairwise Fst, allelic richness and private alleles per group.
       relatedness: false      # Whole-sample (KING, PC-Relate) and within-population relatedness (+ network plots).
       roh: false              # Runs of homozygosity calls and group summaries.
       amova: false            # AMOVA variance partitioning across metadata strata.
@@ -996,18 +1007,20 @@ projects:
       iqtree_trimal: false    # trimAl alignment trimming followed by IQ-TREE inference.
       iqtree_robust: false    # Robust IQ-TREE output selection based on support threshold.
       njtree: false           # rapidNJ neighbour-joining tree from the filtered ipyrad .loci alignment.
+      rapidnj_snp: false      # rapidNJ neighbour-joining tree from variable sites in the filtered VCF.
       fineradstructure: false # RADpainter/fineRADstructure coancestry and clustering.
       treemix: false          # OrientAGraph historical population graph with migration edges.
       construct: false        # Spatial population structure model with conStruct.
       dapc: false             # Discriminant analysis of principal components clustering.
       spca: false              # Spatial PCA combining genetic variance and spatial autocorrelation.
+      winpca: false            # Windowed PCA along chromosomes (reference-mapped data only).
       gone2: false             # Historical Ne trajectories from linkage disequilibrium (GONE2).
       currentne2: false        # Contemporary Ne from linkage disequilibrium (currentNe2).
       stairwayplot2: false     # Nonparametric Ne(t) from folded SFS (Stairway Plot 2).
     parameters:
       <<: *global_params
-      popmap: "data/popmap.txt"
-      popdata: "data/popdata.txt"
+      popmap: ".test/data/popmap.txt"
+      popdata: ".test/data/popdata.txt"
 
   # -------------------------------------------------------------------------
   # Example study template
@@ -1036,13 +1049,13 @@ projects:
   #     construct: false        # Spatial population structure model with conStruct.
   #     dapc: true              # Discriminant analysis of principal components clustering.
   #     spca: false             # Spatial PCA combining genetic variance and spatial autocorrelation.
+  #     winpca: false             # Windowed PCA along chromosomes (reference-mapped data only).
   #
   #     # Ordination and distance-based summaries.
   #     pcaone: true            # Fast PCA from the final PLINK SNP dataset.
   #     emupca: false           # Standalone EMU PCA for low-coverage or uncertain genotypes.
   #     pcaone_emu: false       # PCAone EMU mode for PCA with missing genotype modelling.
   #     pcaone_miss: false      # PCAone sensitivity runs across missing-data thresholds.
-  #     vcf2pcacluster: false   # PCA/clustering with VCF2PCACluster internal SNP filters.
   #     gen_dist: true          # Pairwise Euclidean and p-distance matrices from SNP genotypes.
   #     pcoa: true              # Principal coordinates analysis from the Euclidean distance matrix.
   #     neighbornet: true       # Split network from p-distance genetic distances.

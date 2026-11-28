@@ -10,11 +10,15 @@ so rare variants are retained and L is counted over the same samples and loci as
 
 
 rule easysfs_install:
+    input:
+        env="workflow/envs/easysfs.yaml",
     output:
         easysfs=".snakemake/easySFS/easySFS.py",
     params:
         url="https://github.com/isaacovercast/easySFS.git",
         clone_dir=".snakemake/easySFS",
+        # pinned 2026-11-28
+        git_ref="87d29965f26398fea217a0df520127f39a2368d4",
     log:
         "logs/easysfs_install.log"
     conda:
@@ -25,11 +29,12 @@ rule easysfs_install:
         set -euo pipefail
         # git clone refuses a non-empty target, so drop any earlier clone first.
         rm -rf "{params.clone_dir}"
-        git clone --depth 1 "{params.url}" "{params.clone_dir}" > {log} 2>&1
+        git clone "{params.url}" "{params.clone_dir}" > {log} 2>&1
+        git -C "{params.clone_dir}" checkout "{params.git_ref}" >> {log} 2>&1
         """
 
 
-rule easysfs_prepare_samples:
+checkpoint easysfs_prepare_samples:
     """Per-population sample lists, easySFS popmaps and --proj values."""
     input:
         indpopdata=rules.generate_popdata.output.indpopdata,
@@ -59,9 +64,11 @@ rule easysfs_prepare_samples:
 rule easysfs_subset_vcf:
     """Per-population biallelic SNPs, unfiltered by allele frequency."""
     input:
-        vcf=rules.prepare_invariant_vcf_gz.output.vcf,
-        vcf_index=rules.prepare_invariant_vcf_gz_index.output.index,
-        samples=rules.easysfs_prepare_samples.output.samples_dir,
+        vcf=allsites_analysis_vcf,
+        vcf_index=allsites_analysis_index,
+        samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.samples_dir,
     output:
         vcf="results/{project}/stairwayplot2/easysfs/{grouping}/vcf/{project}.{stratum}.biallelic.vcf.gz",
         index="results/{project}/stairwayplot2/easysfs/{grouping}/vcf/{project}.{stratum}.biallelic.vcf.gz.csi",
@@ -92,9 +99,11 @@ rule easysfs_subset_vcf:
 rule easysfs_count_L:
     """Total callable sites (variant + invariant) for easySFS --total-length."""
     input:
-        vcf=rules.prepare_invariant_vcf_gz.output.vcf,
-        vcf_index=rules.prepare_invariant_vcf_gz_index.output.index,
-        samples=rules.easysfs_prepare_samples.output.samples_dir,
+        vcf=allsites_analysis_vcf,
+        vcf_index=allsites_analysis_index,
+        samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.samples_dir,
     output:
         L="results/{project}/stairwayplot2/easysfs/{grouping}/{project}.{stratum}.L.txt",
     params:
@@ -122,7 +131,9 @@ rule easysfs_run:
         easysfs=rules.easysfs_install.output.easysfs,
         vcf=rules.easysfs_subset_vcf.output.vcf,
         L=rules.easysfs_count_L.output.L,
-        samples=rules.easysfs_prepare_samples.output.samples_dir,
+        samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.samples_dir,
     output:
         sfs_dir=directory("results/{project}/stairwayplot2/easysfs/{grouping}/sfs/{project}.{stratum}"),
     params:

@@ -25,6 +25,8 @@ def parse_arguments():
     parser.add_argument('--ns-tag', default='NS', help='INFO field tag for number of samples with data (default: NS)')
     parser.add_argument('--id-pattern', default=r'loc(\d+)_', 
                         help='Regex pattern to extract RAD fragment ID from variant ID (default: "loc(\\d+)_")')
+    parser.add_argument('--seed', type=int, default=None,
+                        help='Random seed for random, weighted and tie-breaking choices (default: unseeded)')
     return parser.parse_args()
 
 def get_coverage(record, ns_tag='NS'):
@@ -236,6 +238,7 @@ def write_output(vcf_file, variant_info, selected_indices, output_file):
 
 def main():
     args = parse_arguments()
+    random.seed(args.seed)
     
     print(f"Parsing VCF file: {args.vcf} (grouping by RAD fragment)...")
     

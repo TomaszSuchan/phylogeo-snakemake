@@ -10,7 +10,7 @@ results/{project}/gone2_currentne2_common/{grouping}/...
 """
 
 
-rule gone2_currentne2_common_prepare_samples:
+checkpoint gone2_currentne2_common_prepare_samples:
     input:
         indpopdata=rules.generate_popdata.output.indpopdata,
     output:
@@ -36,7 +36,9 @@ rule gone2_currentne2_common_prepare_samples:
 rule gone2_currentne2_common_subset_vcf:
     input:
         vcf=rules.subset_vcf_after_relatedness.output.vcf,
-        samples=rules.gone2_currentne2_common_prepare_samples.output.samples_dir,
+        samples=lambda wildcards: checkpoints.gone2_currentne2_common_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.samples_dir,
     output:
         vcf="results/{project}/gone2_currentne2_common/{grouping}/vcf/{project}.{stratum}.vcf",
         chrom_filter="results/{project}/gone2_currentne2_common/{grouping}/vcf/{project}.{stratum}.chrom_filter.tsv",

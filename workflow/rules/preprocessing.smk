@@ -543,7 +543,8 @@ rule thin_vcf:
         method = lambda wildcards: config["projects"][wildcards.project]["parameters"]["vcf_thinning"].get("method", "max_coverage"),
         ties = lambda wildcards: config["projects"][wildcards.project]["parameters"]["vcf_thinning"].get("ties", "random"),
         ns_tag = lambda wildcards: config["projects"][wildcards.project]["parameters"]["vcf_thinning"].get("ns_tag", "NS"),
-        id_pattern = lambda wildcards: config["projects"][wildcards.project]["parameters"]["vcf_thinning"].get("id_pattern", r"loc(\d+)_")
+        id_pattern = lambda wildcards: config["projects"][wildcards.project]["parameters"]["vcf_thinning"].get("id_pattern", r"loc(\d+)_"),
+        seed = lambda wildcards: config["projects"][wildcards.project]["parameters"]["vcf_thinning"].get("seed", 42)
     conda:
         "../envs/python.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
@@ -559,7 +560,8 @@ rule thin_vcf:
             --method {params.method} \
             --ties {params.ties} \
             --ns-tag {params.ns_tag} \
-            --id-pattern '{params.id_pattern}' &> {log}
+            --id-pattern '{params.id_pattern}' \
+            --seed {params.seed} &> {log}
         """
 
 # LD pruning rules are now in preprocessing_ld_pruning.smk

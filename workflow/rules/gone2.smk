@@ -9,11 +9,15 @@ results/{project}/gone2/{grouping}/...
 
 
 rule gone2_install:
+    input:
+        env="workflow/envs/gone2.yaml",
     output:
         sentinel=touch(".snakemake/gone2_installed"),
     params:
         install_dir=".snakemake/gone2",
         root=os.getcwd(),
+        # pinned 2026-11-28
+        git_ref="6ebe4f13d1b4546ac2f64378dcdf2a8a0df389c3",
     log:
         "logs/gone2_install.log"
     conda:
@@ -28,9 +32,10 @@ rule gone2_install:
         INSTALL_DIR="{params.install_dir}"
         if [ ! -x "$INSTALL_DIR/gone2" ]; then
             rm -rf "$INSTALL_DIR/src"
-            git clone --depth 1 https://github.com/esrud/GONE2 "$INSTALL_DIR/src" >> "{log}" 2>&1
+            git clone https://github.com/esrud/GONE2 "$INSTALL_DIR/src" >> "{log}" 2>&1
             (
                 cd "$INSTALL_DIR/src"
+                git checkout "{params.git_ref}" >> "{params.root}/{log}" 2>&1
                 if [ "$(uname -s)" = "Darwin" ]; then
                     make macos || make gone
                 else
@@ -133,7 +138,9 @@ rule gone2_plot_ne:
 rule gone2_plot_ne_combined:
     input:
         unpack(_gone2_ne_inputs),
-        populations=rules.gone2_currentne2_common_prepare_samples.output.populations,
+        populations=lambda wildcards: checkpoints.gone2_currentne2_common_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.populations,
     output:
         pdf="results/{project}/gone2/{grouping}/plots/{project}.gone2_ne_combined.pdf",
         rds="results/{project}/gone2/{grouping}/plots/{project}.gone2_ne_combined.rds",
@@ -206,3 +213,13 @@ rule gone2_collect_summary:
         runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
     script:
         "../scripts/gone2_collect_summary.py"
+
+
+rule gone2_per_pop_plots_aggregate:
+    """
+    Aggregate per-population GONE2 Ne PDFs after prepare_samples checkpoint.
+    """
+    input:
+        _gone2_per_pop_plot_inputs
+    output:
+        touch("results/{project}/gone2/{grouping}/{project}.gone2_per_pop_plots.done")

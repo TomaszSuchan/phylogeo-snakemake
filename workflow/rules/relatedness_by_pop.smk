@@ -2,6 +2,8 @@
 
 
 rule install_related:
+    input:
+        env="workflow/envs/related.yaml",
     output:
         touch(".snakemake/related_installed"),
     conda:
@@ -12,11 +14,11 @@ rule install_related:
         r"""
         set -euo pipefail
         mkdir -p "$(dirname {log})"
-        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("related", quietly=TRUE, lib.loc=lib)) remotes::install_url("https://github.com/timothyfrasier/related/raw/master/related_1.0.tar.gz", upgrade="never", dependencies=TRUE, build_vignettes=FALSE, lib=lib); if (!requireNamespace("related", quietly=TRUE, lib.loc=lib)) stop("Failed to install related package")' >> {log} 2>&1
+        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("related", quietly=TRUE, lib.loc=lib)) remotes::install_url("https://github.com/timothyfrasier/related/raw/5cdec3e90b5a3fcfac96cab89f6f24f31677f246/related_1.0.tar.gz", upgrade="never", dependencies=TRUE, build_vignettes=FALSE, lib=lib); if (!requireNamespace("related", quietly=TRUE, lib.loc=lib)) stop("Failed to install related package")' >> {log} 2>&1
         """
 
 
-rule relatedness_prepare_samples:
+checkpoint relatedness_prepare_samples:
     input:
         indpopdata=rules.generate_popdata.output.indpopdata,
     output:
@@ -34,8 +36,8 @@ rule relatedness_prepare_samples:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/relatedness_prepare_samples.py"
 
@@ -43,7 +45,9 @@ rule relatedness_prepare_samples:
 rule relatedness_subset_vcf:
     input:
         vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
-        samples=rules.relatedness_prepare_samples.output.samples_dir,
+        samples=lambda wildcards: checkpoints.relatedness_prepare_samples.get(
+            project=wildcards.project
+        ).get().output.samples_dir,
     output:
         vcf="results/{project}/relatedness_by_pop/vcf/{project}.{stratum}.vcf.gz",
         index="results/{project}/relatedness_by_pop/vcf/{project}.{stratum}.vcf.gz.csi",
@@ -58,10 +62,10 @@ rule relatedness_subset_vcf:
         "benchmarks/{project}/relatedness_subset_vcf_{stratum}.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "default", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["related"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["related"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "related", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "related", "runtime"),
     shell:
         r"""
         set -euo pipefail
@@ -82,10 +86,10 @@ rule relatedness:
         "benchmarks/{project}/relatedness_{stratum}.txt"
     conda:
         "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "default", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
         """
         vcftools --gzvcf {input.vcf} --relatedness --stdout > {output} 2> {log}
@@ -107,8 +111,8 @@ rule relatedness_summary:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/relatedness_collect_results.py"
 
@@ -125,10 +129,10 @@ rule relatedness2:
         "benchmarks/{project}/relatedness2_{stratum}.txt"
     conda:
         "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "default", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
         """
         vcftools --gzvcf {input.vcf} --relatedness2 --stdout > {output} 2> {log}
@@ -150,8 +154,8 @@ rule relatedness2_summary:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/relatedness_collect_results.py"
 
@@ -171,10 +175,10 @@ rule relatedness_stratum_plink:
         "benchmarks/{project}/relatedness_stratum_plink_{stratum}.txt"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "default", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
         """
         plink --vcf {input.vcf} \
@@ -202,10 +206,10 @@ rule relatedness_genome:
         output_prefix="results/{project}/relatedness_by_pop/{project}.{stratum}",
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "default", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
         """
         plink --bfile {params.bfile_prefix} \
@@ -230,8 +234,8 @@ rule relatedness_genome_summary:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/relatedness_collect_results.py"
 
@@ -258,8 +262,8 @@ rule related_coancestry:
         "../envs/related.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["related"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["related"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "related", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "related", "runtime"),
     script:
         "../scripts/run_related_coancestry.R"
 
@@ -279,123 +283,82 @@ rule related_coancestry_summary:
         "../envs/python.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/relatedness_collect_results.py"
 
 
-rule plot_genome_network:
-    input:
-        pairwise=rules.relatedness_genome_summary.output.summary,
-        indpopdata=rules.generate_popdata.output.indpopdata,
-    output:
-        pdf="results/{project}/relatedness_by_pop/plots/{project}.genome_network-{color_by}.pdf",
-        rds="results/{project}/relatedness_by_pop/plots/{project}.genome_network-{color_by}.rds",
-    log:
-        "logs/{project}/plot_genome_network-{color_by}.log",
-    params:
-        color_by=lambda wildcards: wildcards.color_by,
-        group_colors=lambda wildcards: _relatedness_plot_group_colors(
+_RELATEDNESS_NETWORK_ESTIMATORS = ("genome", "relatedness", "relatedness2", "coancestry")
+
+_RELATEDNESS_NETWORK_SUMMARY_RULE = {
+    "genome": rules.relatedness_genome_summary,
+    "relatedness": rules.relatedness_summary,
+    "relatedness2": rules.relatedness2_summary,
+    "coancestry": rules.related_coancestry_summary,
+}
+
+_RELATEDNESS_NETWORK_PLOT_PARAMS = {
+    "genome": {"threshold_profile": "pihat", "weight_column": "PI_HAT"},
+    "relatedness": {"threshold_profile": "ajk", "weight_column": "RELATEDNESS_AJK"},
+    "relatedness2": {"threshold_profile": "manichaikul", "weight_column": "RELATEDNESS_PHI"},
+    "coancestry": {"threshold_profile": "manichaikul", "weight_column": ""},
+}
+
+
+def _relatedness_network_pairwise(wildcards):
+    summary_rule = _RELATEDNESS_NETWORK_SUMMARY_RULE[wildcards.rel_estimator]
+    return summary_rule.output.summary.format(project=wildcards.project)
+
+
+def _relatedness_network_plot_params(wildcards):
+    base = _RELATEDNESS_NETWORK_PLOT_PARAMS[wildcards.rel_estimator]
+    return {
+        "color_by": wildcards.color_by,
+        "group_colors": _relatedness_plot_group_colors(
             wildcards.project, wildcards.color_by
         ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
-        threshold_profile="pihat",
-        weight_column="PI_HAT",
-    conda:
-        "../envs/r-plot.yaml",
-    threads: 1,
-    resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
-    script:
-        "../scripts/plot_related_network.R"
+        "plot_all": config["projects"][wildcards.project]["parameters"]
+        .get("relatedness_plot", {})
+        .get("plot_all", False),
+        "width": _project_param_inches(
+            wildcards.project, ("relatedness_plot", "width"), 30.48
+        ),
+        "height": _project_param_inches(
+            wildcards.project, ("relatedness_plot", "height"), 25.4
+        ),
+        **base,
+    }
 
 
 rule plot_relatedness_network:
     input:
-        pairwise=rules.relatedness_summary.output.summary,
+        pairwise=_relatedness_network_pairwise,
         indpopdata=rules.generate_popdata.output.indpopdata,
     output:
-        pdf="results/{project}/relatedness_by_pop/plots/{project}.relatedness_network-{color_by}.pdf",
-        rds="results/{project}/relatedness_by_pop/plots/{project}.relatedness_network-{color_by}.rds",
+        pdf="results/{project}/relatedness_by_pop/plots/{project}.{rel_estimator}_network-{color_by}.pdf",
+        rds="results/{project}/relatedness_by_pop/plots/{project}.{rel_estimator}_network-{color_by}.rds",
+    wildcard_constraints:
+        rel_estimator="|".join(_RELATEDNESS_NETWORK_ESTIMATORS),
     log:
-        "logs/{project}/plot_relatedness_network-{color_by}.log",
+        "logs/{project}/plot_{rel_estimator}_network-{color_by}.log",
     params:
-        color_by=lambda wildcards: wildcards.color_by,
-        group_colors=lambda wildcards: _relatedness_plot_group_colors(
-            wildcards.project, wildcards.color_by
-        ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
-        threshold_profile="ajk",
-        weight_column="RELATEDNESS_AJK",
+        lambda wildcards: _relatedness_network_plot_params(wildcards),
     conda:
         "../envs/r-plot.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_related_network.R"
 
 
-rule plot_relatedness2_network:
+rule relatedness_by_pop_strata_aggregate:
+    """
+    Aggregate per-stratum relatedness_by_pop outputs after prepare_samples checkpoint.
+    """
     input:
-        pairwise=rules.relatedness2_summary.output.summary,
-        indpopdata=rules.generate_popdata.output.indpopdata,
+        _relatedness_by_pop_stratum_inputs
     output:
-        pdf="results/{project}/relatedness_by_pop/plots/{project}.relatedness2_network-{color_by}.pdf",
-        rds="results/{project}/relatedness_by_pop/plots/{project}.relatedness2_network-{color_by}.rds",
-    log:
-        "logs/{project}/plot_relatedness2_network-{color_by}.log",
-    params:
-        color_by=lambda wildcards: wildcards.color_by,
-        group_colors=lambda wildcards: _relatedness_plot_group_colors(
-            wildcards.project, wildcards.color_by
-        ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
-        threshold_profile="manichaikul",
-        weight_column="RELATEDNESS_PHI",
-    conda:
-        "../envs/r-plot.yaml",
-    threads: 1,
-    resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
-    script:
-        "../scripts/plot_related_network.R"
-
-
-rule plot_coancestry_network:
-    input:
-        pairwise=rules.related_coancestry_summary.output.summary,
-        indpopdata=rules.generate_popdata.output.indpopdata,
-    output:
-        pdf="results/{project}/relatedness_by_pop/plots/{project}.coancestry_network-{color_by}.pdf",
-        rds="results/{project}/relatedness_by_pop/plots/{project}.coancestry_network-{color_by}.rds",
-    log:
-        "logs/{project}/plot_coancestry_network-{color_by}.log",
-    params:
-        color_by=lambda wildcards: wildcards.color_by,
-        group_colors=lambda wildcards: _relatedness_plot_group_colors(
-            wildcards.project, wildcards.color_by
-        ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
-        threshold_profile="manichaikul",
-        weight_column="",
-    conda:
-        "../envs/r-plot.yaml",
-    threads: 1,
-    resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
-    script:
-        "../scripts/plot_related_network.R"
+        touch("results/{project}/relatedness_by_pop/{project}.relatedness_by_pop_strata.done")

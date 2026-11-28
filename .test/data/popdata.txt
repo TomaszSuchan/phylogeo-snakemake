@@ -1,0 +1,5 @@
+Site	Lat	Lon	Region	Massif	WestCarpDeme	Substrate
+Doc_BAR	49.1728	19.7453	WestCarp	Tatry (mylonite)	Mylonite	myl
+Doc_BBR	49.2458	19.7856	WestCarp	Tatry (calcareous)	Calcareous	calc
+Doc_CHL	49.1886	19.05	WestCarp	Malá Fatra	Calcareous	calc
+Doc_SMO	49.4031	20.575	WestCarp	Pieniny	Pieniny	calc
