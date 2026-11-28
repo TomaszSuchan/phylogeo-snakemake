@@ -1101,49 +1101,40 @@ def _ne_comparison_grouping_columns(params):
     return [c for c in gone2_cols if c in stair_cols]
 
 
-def _pop_wildcards(project, params, cfg_key, group_col=None):
-    """Population wildcards for one grouping column under <cfg_key>.
-
-    Mirrors the grouping the corresponding prepare_samples script applies, so that
-    targets can be expanded before that script has run.
-    """
-    cfg = params.get(cfg_key, {})
-    if group_col is None:
-        if cfg_key == "gone2_currentne2_common":
-            group_col = _gone2_currentne2_common_grouping_columns(params)[0]
-        else:
-            group_col = _normalize_grouping_columns(cfg.get("group_by"), "Site")[0]
-    return _pop_wildcards_from_cfg(project, cfg, group_col=group_col)
-
-
-def _pop_wildcards_from_cfg(project, cfg, group_col=None):
-    """Population wildcards from an easysfs-style config mapping for one column."""
+def _pop_safe_values_from_tsv(path, min_individuals=None):
+    """Safe `pop` values from a prepare_samples populations.tsv."""
     import csv
-    import os
 
-    indpopdata_path = f"results/{project}/indpopdata.txt"
-    if not os.path.exists(indpopdata_path):
-        return []
-
-    if group_col is None:
-        group_col = _normalize_grouping_columns(cfg.get("group_by"), "Site")[0]
-    if not isinstance(group_col, str):
-        raise ValueError(f"group_col must be a column name string, got {group_col!r}")
-
-    min_individuals = int(cfg.get("min_individuals", 10))
-
-    with open(indpopdata_path, newline="") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        if group_col not in (reader.fieldnames or []):
-            return []
-        counts = {}
-        for row in reader:
-            label = (row.get(group_col) or "").strip()
-            if not label:
+    with open(path, newline="") as handle:
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    pops = []
+    for row in rows:
+        if min_individuals is not None:
+            if int(row.get("n_individuals", 0)) < min_individuals:
                 continue
-            counts[label] = counts.get(label, 0) + 1
+        pops.append(row["pop"])
+    return pops
 
-    return [_pop_safe(label) for label, n in counts.items() if n >= min_individuals]
+
+def _gone2_currentne2_common_pops(wildcards):
+    ck = checkpoints.gone2_currentne2_common_prepare_samples.get(
+        project=wildcards.project, grouping=wildcards.grouping
+    ).get()
+    return _pop_safe_values_from_tsv(ck.output.populations)
+
+
+def _stairwayplot2_pops(wildcards):
+    ck = checkpoints.easysfs_prepare_samples.get(
+        project=wildcards.project, grouping=wildcards.grouping
+    ).get()
+    return _pop_safe_values_from_tsv(ck.output.populations)
+
+
+def _relatedness_stratum_pops(wildcards):
+    ck = checkpoints.relatedness_prepare_samples.get(project=wildcards.project).get()
+    return _pop_safe_values_from_tsv(
+        ck.output.populations, min_individuals=_RELATEDNESS_MIN_STRATUM_INDIVIDUALS
+    )
 
 
 def _gone2_currentne2_common_group_setting(project, group_col, key, default=None):
@@ -1182,31 +1173,26 @@ def _stairwayplot2_group_setting(project, group_col, key, default=None):
     return _group_setting("stairwayplot2", project, group_col, key, default)
 
 
-def _stairwayplot2_pops(project, grouping=None):
-    params = config["projects"][project]["parameters"]
-    if grouping is None:
-        grouping = _stairwayplot2_grouping_columns(params)[0]
-    return _pop_wildcards_from_cfg(project, _stairwayplot2_easysfs_cfg(project), group_col=grouping)
-
-
-def _stairwayplot2_ne_files(project, grouping):
+def _stairwayplot2_ne_files(wildcards):
     """Per-population Ne trajectory tables for one grouping column."""
+    project = wildcards.project
+    grouping = wildcards.grouping
     return [
         f"results/{project}/stairwayplot2/{grouping}/{project}.{pop}.ne.tsv"
-        for pop in _stairwayplot2_pops(project, grouping)
+        for pop in _stairwayplot2_pops(wildcards)
     ]
 
 
 def _stairwayplot2_summary_inputs(wildcards):
     project = wildcards.project
     grouping = wildcards.grouping
-    pops = _stairwayplot2_pops(project, grouping)
+    pops = _stairwayplot2_pops(wildcards)
     return {
         "stats": [
             f"results/{project}/stairwayplot2/{grouping}/{project}.{pop}.sfs_stats.tsv"
             for pop in pops
         ],
-        "ne": _stairwayplot2_ne_files(project, grouping),
+        "ne": _stairwayplot2_ne_files(wildcards),
         "plots": [
             f"results/{project}/stairwayplot2/{grouping}/plots/{project}.{pop}.stairwayplot2_ne.pdf"
             for pop in pops
@@ -1234,9 +1220,8 @@ def _gone2_ne_inputs(wildcards):
     """Named mean/summary/seed inputs for combined GONE2 plotting / summary."""
     project = wildcards.project
     grouping = wildcards.grouping
-    params = config["projects"][project]["parameters"]
     inputs = {}
-    for pop in _pop_wildcards(project, params, "gone2_currentne2_common", group_col=grouping):
+    for pop in _gone2_currentne2_common_pops(wildcards):
         inputs[f"ne_{pop}"] = f"results/{project}/gone2/{grouping}/{project}.{pop}_GONE2_Ne"
         inputs[f"summary_{pop}"] = (
             f"results/{project}/gone2/{grouping}/{project}.{pop}_GONE2_Ne_summary.tsv"
@@ -1250,7 +1235,6 @@ def _gone2_ne_inputs(wildcards):
 def _gone2_summary_inputs(wildcards):
     project = wildcards.project
     grouping = wildcards.grouping
-    params = config["projects"][project]["parameters"]
     inputs = {
         "populations": (
             f"results/{project}/gone2_currentne2_common/{grouping}/"
@@ -1261,7 +1245,7 @@ def _gone2_summary_inputs(wildcards):
         ),
     }
     inputs.update(_gone2_ne_inputs(wildcards))
-    for pop in _pop_wildcards(project, params, "gone2_currentne2_common", group_col=grouping):
+    for pop in _gone2_currentne2_common_pops(wildcards):
         inputs[f"plot_{pop}"] = (
             f"results/{project}/gone2/{grouping}/plots/{project}.{pop}.gone2_ne.pdf"
         )
@@ -1272,13 +1256,12 @@ def _currentne2_ne_inputs(wildcards):
     """Named output-file inputs for combined currentNe2 plotting / summary."""
     project = wildcards.project
     grouping = wildcards.grouping
-    params = config["projects"][project]["parameters"]
     return {
         f"ne_{pop}": (
             f"results/{project}/currentne2/{grouping}/"
             f"{project}.{pop}_currentNe2_OUTPUT.txt"
         )
-        for pop in _pop_wildcards(project, params, "gone2_currentne2_common", group_col=grouping)
+        for pop in _gone2_currentne2_common_pops(wildcards)
     }
 
 
@@ -1299,13 +1282,12 @@ def _currentne2_summary_inputs(wildcards):
     return inputs
 
 
-def _ne_comparison_pops(project, grouping):
+def _ne_comparison_pops(wildcards):
     """Populations estimated by both GONE2 and Stairway Plot 2 for one grouping."""
-    params = config["projects"][project]["parameters"]
-    stairwayplot2_pops = set(_stairwayplot2_pops(project, grouping))
+    stairwayplot2_pops = set(_stairwayplot2_pops(wildcards))
     return [
         pop
-        for pop in _pop_wildcards(project, params, "gone2_currentne2_common", group_col=grouping)
+        for pop in _gone2_currentne2_common_pops(wildcards)
         if pop in stairwayplot2_pops
     ]
 
@@ -1314,7 +1296,7 @@ def _ne_comparison_inputs(wildcards):
     """Per-method Ne tables for the cross-method comparison figure, in matching order."""
     project = wildcards.project
     grouping = wildcards.grouping
-    pops = _ne_comparison_pops(project, grouping)
+    pops = _ne_comparison_pops(wildcards)
     inputs = {
         "populations": (
             f"results/{project}/gone2_currentne2_common/{grouping}/"
@@ -1348,56 +1330,14 @@ _RELATEDNESS_MIN_STRATUM_INDIVIDUALS = 2
 
 def _relatedness_population_label(project, pop_safe):
     import csv
-    import os
 
-    populations_path = f"results/{project}/relatedness_by_pop/{project}.populations.tsv"
-    if not os.path.exists(populations_path):
-        return pop_safe
+    ck = checkpoints.relatedness_prepare_samples.get(project=project).get()
+    populations_path = ck.output.populations
     with open(populations_path, newline="") as handle:
         for row in csv.DictReader(handle, delimiter="\t"):
             if row.get("pop") == pop_safe:
                 return row.get("population", pop_safe)
     return pop_safe
-
-
-def _relatedness_pop_wildcards(project, params):
-    """Population wildcards for stratified relatedness_by_pop rules and targets."""
-    import csv
-    import os
-
-    min_individuals = _RELATEDNESS_MIN_STRATUM_INDIVIDUALS
-
-    populations_path = f"results/{project}/relatedness_by_pop/{project}.populations.tsv"
-    if os.path.exists(populations_path):
-        with open(populations_path, newline="") as handle:
-            rows = list(csv.DictReader(handle, delimiter="\t"))
-        return [
-            row["pop"]
-            for row in rows
-            if int(row.get("n_individuals", 0)) >= min_individuals
-        ]
-
-    indpopdata_path = f"results/{project}/indpopdata.txt"
-    if not os.path.exists(indpopdata_path):
-        return []
-
-    pop_col = _relatedness_stratum_column(params)
-    with open(indpopdata_path, newline="") as handle:
-        reader = csv.DictReader(handle, delimiter="\t")
-        if pop_col not in (reader.fieldnames or []):
-            return []
-        counts = {}
-        for row in reader:
-            label = (row.get(pop_col) or "").strip()
-            if not label:
-                continue
-            counts[label] = counts.get(label, 0) + 1
-
-    return [
-        _pop_safe(label)
-        for label, n in counts.items()
-        if n >= min_individuals
-    ]
 
 
 def _relatedness_network_plot_targets(project, color_by_list, plot_stems, subdir="relatedness"):
@@ -1421,7 +1361,6 @@ def _relatedness_network_plot_targets(project, color_by_list, plot_stems, subdir
 
 def _relatedness_stratum_summary_inputs(wildcards, kind):
     project = wildcards.project
-    params = config["projects"][project]["parameters"]
     suffixes = {
         "related_coancestry": ".related_coancestry.tsv",
         "relatedness": ".relatedness",
@@ -1433,11 +1372,45 @@ def _relatedness_stratum_summary_inputs(wildcards, kind):
     inputs = {
         "populations": f"results/{project}/relatedness_by_pop/{project}.populations.tsv",
     }
-    for stratum in _relatedness_pop_wildcards(project, params):
+    for stratum in _relatedness_stratum_pops(wildcards):
         inputs[f"stratum_{stratum}"] = (
             f"results/{project}/relatedness_by_pop/{project}.{stratum}{suffixes[kind]}"
         )
     return inputs
+
+
+def _gone2_per_pop_plot_inputs(wildcards):
+    """Per-population GONE2 Ne PDFs after prepare_samples checkpoint."""
+    project = wildcards.project
+    grouping = wildcards.grouping
+    return [
+        f"results/{project}/gone2/{grouping}/plots/{project}.{pop}.gone2_ne.pdf"
+        for pop in _gone2_currentne2_common_pops(wildcards)
+    ]
+
+
+def _stairwayplot2_per_pop_plot_inputs(wildcards):
+    """Per-population Stairway Plot 2 Ne PDFs after easySFS prepare_samples checkpoint."""
+    project = wildcards.project
+    grouping = wildcards.grouping
+    return [
+        f"results/{project}/stairwayplot2/{grouping}/plots/{project}.{pop}.stairwayplot2_ne.pdf"
+        for pop in _stairwayplot2_pops(wildcards)
+    ]
+
+
+def _relatedness_by_pop_stratum_inputs(wildcards):
+    """Per-stratum relatedness_by_pop outputs after prepare_samples checkpoint."""
+    project = wildcards.project
+    paths = []
+    for pop in _relatedness_stratum_pops(wildcards):
+        paths.extend([
+            f"results/{project}/relatedness_by_pop/{project}.{pop}.relatedness",
+            f"results/{project}/relatedness_by_pop/{project}.{pop}.relatedness2",
+            f"results/{project}/relatedness_by_pop/{project}.{pop}.genome",
+            f"results/{project}/relatedness_by_pop/{project}.{pop}.related_coancestry.tsv",
+        ])
+    return paths
 
 
 _SHIPPED_CONFIG_PATH = os.path.normpath(
@@ -2189,7 +2162,6 @@ def get_all_targets():
         # Relatedness targets (whole-sample + within-population; both gated by relatedness)
         if analyses.get("relatedness", False):
             relatedness_color_by = _relatedness_color_by_columns(params)
-            related_pops = _relatedness_pop_wildcards(project, params)
             targets.extend([
                 f"results/{project}/relatedness/{project}.king",
                 f"results/{project}/relatedness/{project}.pcrelate_kinship.tsv",
@@ -2202,50 +2174,26 @@ def get_all_targets():
                     subdir="relatedness",
                 )
             )
-            if related_pops:
-                targets.extend([
-                    f"results/{project}/relatedness_by_pop/{project}.relatedness_summary.tsv",
-                    f"results/{project}/relatedness_by_pop/{project}.relatedness2_summary.tsv",
-                    f"results/{project}/relatedness_by_pop/{project}.genome_summary.tsv",
-                    f"results/{project}/relatedness_by_pop/{project}.related_coancestry_summary.tsv",
-                ])
-                targets.extend(
-                    expand(
-                        f"results/{project}/relatedness_by_pop/{project}.{{stratum}}.relatedness",
-                        stratum=related_pops,
-                    )
+            targets.extend([
+                f"results/{project}/relatedness_by_pop/{project}.relatedness_summary.tsv",
+                f"results/{project}/relatedness_by_pop/{project}.relatedness2_summary.tsv",
+                f"results/{project}/relatedness_by_pop/{project}.genome_summary.tsv",
+                f"results/{project}/relatedness_by_pop/{project}.related_coancestry_summary.tsv",
+                f"results/{project}/relatedness_by_pop/{project}.relatedness_by_pop_strata.done",
+            ])
+            targets.extend(
+                _relatedness_network_plot_targets(
+                    project,
+                    relatedness_color_by,
+                    [
+                        "relatedness_network",
+                        "relatedness2_network",
+                        "genome_network",
+                        "coancestry_network",
+                    ],
+                    subdir="relatedness_by_pop",
                 )
-                targets.extend(
-                    expand(
-                        f"results/{project}/relatedness_by_pop/{project}.{{stratum}}.relatedness2",
-                        stratum=related_pops,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/relatedness_by_pop/{project}.{{stratum}}.genome",
-                        stratum=related_pops,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/relatedness_by_pop/{project}.{{stratum}}.related_coancestry.tsv",
-                        stratum=related_pops,
-                    )
-                )
-                targets.extend(
-                    _relatedness_network_plot_targets(
-                        project,
-                        relatedness_color_by,
-                        [
-                            "relatedness_network",
-                            "relatedness2_network",
-                            "genome_network",
-                            "coancestry_network",
-                        ],
-                        subdir="relatedness_by_pop",
-                    )
-                )
+            )
         
         # IQtree targets
         if analyses.get("iqtree", False):
@@ -2638,20 +2586,14 @@ def get_all_targets():
 
         if analyses.get("gone2", False):
             for grouping in _gone2_currentne2_common_grouping_columns(params):
-                gone2_pops = _pop_wildcards(
-                    project, params, "gone2_currentne2_common", group_col=grouping
-                )
                 targets.append(
                     f"results/{project}/gone2/{grouping}/{project}.gone2_summary.tsv"
                 )
                 targets.append(
                     f"results/{project}/gone2/{grouping}/plots/{project}.gone2_ne_combined.pdf"
                 )
-                targets.extend(
-                    expand(
-                        f"results/{project}/gone2/{grouping}/plots/{project}.{{stratum}}.gone2_ne.pdf",
-                        stratum=gone2_pops,
-                    )
+                targets.append(
+                    f"results/{project}/gone2/{grouping}/{project}.gone2_per_pop_plots.done"
                 )
 
         if analyses.get("currentne2", False):
@@ -2666,7 +2608,6 @@ def get_all_targets():
 
         if analyses.get("stairwayplot2", False):
             for grouping in _stairwayplot2_grouping_columns(params):
-                stairwayplot2_pops = _stairwayplot2_pops(project, grouping)
                 targets.append(
                     f"results/{project}/stairwayplot2/{grouping}/"
                     f"{project}.stairwayplot2_summary.tsv"
@@ -2675,21 +2616,17 @@ def get_all_targets():
                     f"results/{project}/stairwayplot2/{grouping}/plots/"
                     f"{project}.stairwayplot2_ne_combined.pdf"
                 )
-                targets.extend(
-                    expand(
-                        f"results/{project}/stairwayplot2/{grouping}/plots/"
-                        f"{project}.{{stratum}}.stairwayplot2_ne.pdf",
-                        stratum=stairwayplot2_pops,
-                    )
+                targets.append(
+                    f"results/{project}/stairwayplot2/{grouping}/"
+                    f"{project}.stairwayplot2_per_pop_plots.done"
                 )
 
         if analyses.get("gone2", False) and analyses.get("stairwayplot2", False):
             for grouping in _ne_comparison_grouping_columns(params):
-                if _ne_comparison_pops(project, grouping):
-                    targets.append(
-                        f"results/{project}/ne_comparison/{grouping}/plots/"
-                        f"{project}.ne_comparison.pdf"
-                    )
+                targets.append(
+                    f"results/{project}/ne_comparison/{grouping}/plots/"
+                    f"{project}.ne_comparison.pdf"
+                )
 
         # conStruct targets
         if analyses.get("construct", False):

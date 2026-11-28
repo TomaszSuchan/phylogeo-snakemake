@@ -29,7 +29,7 @@ rule easysfs_install:
         """
 
 
-rule easysfs_prepare_samples:
+checkpoint easysfs_prepare_samples:
     """Per-population sample lists, easySFS popmaps and --proj values."""
     input:
         indpopdata=rules.generate_popdata.output.indpopdata,
@@ -61,7 +61,9 @@ rule easysfs_subset_vcf:
     input:
         vcf=allsites_analysis_vcf,
         vcf_index=allsites_analysis_index,
-        samples=rules.easysfs_prepare_samples.output.samples_dir,
+        samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.samples_dir,
     output:
         vcf="results/{project}/stairwayplot2/easysfs/{grouping}/vcf/{project}.{stratum}.biallelic.vcf.gz",
         index="results/{project}/stairwayplot2/easysfs/{grouping}/vcf/{project}.{stratum}.biallelic.vcf.gz.csi",
@@ -94,7 +96,9 @@ rule easysfs_count_L:
     input:
         vcf=allsites_analysis_vcf,
         vcf_index=allsites_analysis_index,
-        samples=rules.easysfs_prepare_samples.output.samples_dir,
+        samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.samples_dir,
     output:
         L="results/{project}/stairwayplot2/easysfs/{grouping}/{project}.{stratum}.L.txt",
     params:
@@ -122,7 +126,9 @@ rule easysfs_run:
         easysfs=rules.easysfs_install.output.easysfs,
         vcf=rules.easysfs_subset_vcf.output.vcf,
         L=rules.easysfs_count_L.output.L,
-        samples=rules.easysfs_prepare_samples.output.samples_dir,
+        samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.samples_dir,
     output:
         sfs_dir=directory("results/{project}/stairwayplot2/easysfs/{grouping}/sfs/{project}.{stratum}"),
     params:

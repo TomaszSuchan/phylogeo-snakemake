@@ -16,7 +16,7 @@ rule install_related:
         """
 
 
-rule relatedness_prepare_samples:
+checkpoint relatedness_prepare_samples:
     input:
         indpopdata=rules.generate_popdata.output.indpopdata,
     output:
@@ -43,7 +43,9 @@ rule relatedness_prepare_samples:
 rule relatedness_subset_vcf:
     input:
         vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
-        samples=rules.relatedness_prepare_samples.output.samples_dir,
+        samples=lambda wildcards: checkpoints.relatedness_prepare_samples.get(
+            project=wildcards.project
+        ).get().output.samples_dir,
     output:
         vcf="results/{project}/relatedness_by_pop/vcf/{project}.{stratum}.vcf.gz",
         index="results/{project}/relatedness_by_pop/vcf/{project}.{stratum}.vcf.gz.csi",
@@ -348,3 +350,13 @@ rule plot_relatedness_network:
         runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_related_network.R"
+
+
+rule relatedness_by_pop_strata_aggregate:
+    """
+    Aggregate per-stratum relatedness_by_pop outputs after prepare_samples checkpoint.
+    """
+    input:
+        _relatedness_by_pop_stratum_inputs
+    output:
+        touch("results/{project}/relatedness_by_pop/{project}.relatedness_by_pop_strata.done")

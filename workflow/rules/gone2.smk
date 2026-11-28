@@ -133,7 +133,9 @@ rule gone2_plot_ne:
 rule gone2_plot_ne_combined:
     input:
         unpack(_gone2_ne_inputs),
-        populations=rules.gone2_currentne2_common_prepare_samples.output.populations,
+        populations=lambda wildcards: checkpoints.gone2_currentne2_common_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.populations,
     output:
         pdf="results/{project}/gone2/{grouping}/plots/{project}.gone2_ne_combined.pdf",
         rds="results/{project}/gone2/{grouping}/plots/{project}.gone2_ne_combined.rds",
@@ -206,3 +208,13 @@ rule gone2_collect_summary:
         runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
     script:
         "../scripts/gone2_collect_summary.py"
+
+
+rule gone2_per_pop_plots_aggregate:
+    """
+    Aggregate per-population GONE2 Ne PDFs after prepare_samples checkpoint.
+    """
+    input:
+        _gone2_per_pop_plot_inputs
+    output:
+        touch("results/{project}/gone2/{grouping}/{project}.gone2_per_pop_plots.done")

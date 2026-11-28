@@ -86,7 +86,9 @@ rule currentne2_run:
 rule currentne2_plot_ne_combined:
     input:
         unpack(_currentne2_ne_inputs),
-        populations=rules.gone2_currentne2_common_prepare_samples.output.populations,
+        populations=lambda wildcards: checkpoints.gone2_currentne2_common_prepare_samples.get(
+            project=wildcards.project, grouping=wildcards.grouping
+        ).get().output.populations,
     output:
         pdf="results/{project}/currentne2/{grouping}/plots/{project}.currentne2_ne_combined.pdf",
         rds="results/{project}/currentne2/{grouping}/plots/{project}.currentne2_ne_combined.rds",
