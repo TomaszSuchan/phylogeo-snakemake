@@ -1,4 +1,7 @@
-# RAD locus length distributions from ipyrad .loci (alignment width + per-sample effective length)
+# RAD locus length distributions from a reference-mapped ipyrad .loci
+# (alignment width + per-sample effective length). Requested only when
+# _is_reference_assembly() is true: de novo .loci and region-subset VCFs
+# (prefix.vcf with no prefix.loci) are skipped.
 rule calculate_loci_length_stats:
     input:
         loci = lambda wildcards: config["projects"][wildcards.project]["ipyrad_prefix"] + ".loci",

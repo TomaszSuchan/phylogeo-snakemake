@@ -1,3 +1,6 @@
+import os
+import re
+
 # Canonical Set1 palette — the Python-level fallback for structure_colors.
 # Must match the list in config.yaml mapmixture.structure_colors so that
 # explicit config and the rule default always agree.
@@ -1542,6 +1545,30 @@ include: "rules/stairwayplot2.smk"
 include: "rules/ne_comparison.smk"
 include: "rules/methods.smk"
 
+# Same trailer as extract_invariant_vcf.LOCUS_REF_PATTERN: |N:CHROM:START-END|
+_LOCUS_REF_TRAILER = re.compile(r"\|\d+:([^:]+):(\d+)-(\d+)\|")
+
+
+def _is_reference_assembly(project):
+    """True when this project's ipyrad .loci is reference-mapped.
+
+    De novo blocks close with |locus_number| and have no genomic coordinates.
+    A region-subset VCF (prefix.vcf with no prefix.loci) is not an assembly.
+    Locus-length stats are requested only for reference-mapped .loci.
+    """
+    prefix = config["projects"][project].get("ipyrad_prefix")
+    if not prefix:
+        return False
+    loci_path = prefix + ".loci"
+    if not os.path.isfile(loci_path):
+        return False
+    with open(loci_path, "r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            if line.startswith("//"):
+                return _LOCUS_REF_TRAILER.search(line) is not None
+    return False
+
+
 def get_all_targets():
     """
     Build list of target files based on enabled analyses in config.
@@ -1568,7 +1595,6 @@ def get_all_targets():
             f"results/{project}/stats_vcf/original/{project}.subset.vcf_stats.txt",
             f"results/{project}/stats_vcf/filtered/{project}.filtered.vcf_stats.txt",
             f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.vcf_stats.txt",
-            f"results/{project}/stats_vcf/loci/{project}.loci_length_stats.txt",
             f"results/{project}/stats_vcf/original/{project}.subset.idepth",
             f"results/{project}/stats_vcf/original/{project}.subset.ldepth.mean",
             f"results/{project}/stats_vcf/original/{project}.subset.depth_summary.txt",
@@ -1624,6 +1650,11 @@ def get_all_targets():
             f"results/{project}/stats_vcf/thinned/plots/{project}.biallelic_snps.ldepth_histogram.pdf",
             f"results/{project}/stats_vcf/thinned/plots/{project}.biallelic_snps.ldepth_histogram.rds",
         ])
+
+        if _is_reference_assembly(project):
+            targets.append(
+                f"results/{project}/stats_vcf/loci/{project}.loci_length_stats.txt"
+            )
 
         # KING exclusions: who was removed, why, and barplots by group_by.
         rel_filt = params.get("relatedness_filtering", {})
