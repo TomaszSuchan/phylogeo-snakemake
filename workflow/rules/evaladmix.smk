@@ -4,26 +4,6 @@ evalAdmix evaluates the fit of admixture models by calculating correlation of re
 Works with ADMIXTURE, fastStructure, and STRUCTURE outputs.
 """
 
-# Rule to download visFuns.R from evalAdmix repository
-rule download_visfuns:
-    output:
-        visfuns = "workflow/scripts/visFuns.R"
-    shell:
-        """
-        # Create directory if it doesn't exist
-        mkdir -p $(dirname {output.visfuns})
-        
-        # Try curl first, then wget, then R
-        if command -v curl &> /dev/null; then
-            curl -L https://raw.githubusercontent.com/GenisGE/evalAdmix/master/visFuns.R -o {output.visfuns} || exit 1
-        elif command -v wget &> /dev/null; then
-            wget -O {output.visfuns} https://raw.githubusercontent.com/GenisGE/evalAdmix/master/visFuns.R || exit 1
-        else
-            # Use R to download if curl/wget not available
-            Rscript -e "download.file('https://raw.githubusercontent.com/GenisGE/evalAdmix/master/visFuns.R', '{output.visfuns}', method='libcurl')" || exit 1
-        fi
-        """
-
 # Rule to install evaladmix from source (if not already installed)
 rule install_evaladmix:
     output:
@@ -248,7 +228,7 @@ rule plot_evaladmix_admixture:
         corres = rules.evaladmix_admixture.output.corres,
         indpopdata = rules.generate_popdata.output.indpopdata,
         qfile = rules.admixture.output.Q,
-        visfuns = rules.download_visfuns.output.visfuns
+        visfuns = "workflow/scripts/visFuns.R"
     output:
         pdf = "results/{project}/admixture/evaladmix/plots/{project}.admixture.K{k}.evaladmix.pdf",
         rds = "results/{project}/admixture/evaladmix/plots/{project}.admixture.K{k}.evaladmix.rds"
@@ -278,7 +258,7 @@ rule plot_evaladmix_faststructure:
         corres = rules.evaladmix_faststructure.output.corres,
         indpopdata = rules.generate_popdata.output.indpopdata,
         qfile = rules.faststructure.output.meanQ,
-        visfuns = rules.download_visfuns.output.visfuns
+        visfuns = "workflow/scripts/visFuns.R"
     output:
         pdf = "results/{project}/faststructure/evaladmix/plots/{project}.faststructure.K{k}.evaladmix.pdf",
         rds = "results/{project}/faststructure/evaladmix/plots/{project}.faststructure.K{k}.evaladmix.rds"
@@ -308,7 +288,7 @@ rule plot_evaladmix_structure:
         corres = rules.evaladmix_structure.output.corres,
         indpopdata = rules.generate_popdata.output.indpopdata,
         qfile = rules.structure_summarize_pophelper.output.qmatrix,
-        visfuns = rules.download_visfuns.output.visfuns
+        visfuns = "workflow/scripts/visFuns.R"
     output:
         pdf = "results/{project}/structure/evaladmix/plots/{project}.structure.K{k}.evaladmix.pdf",
         rds = "results/{project}/structure/evaladmix/plots/{project}.structure.K{k}.evaladmix.rds"
