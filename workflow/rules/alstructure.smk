@@ -143,31 +143,6 @@ rule alstructure_analysis:
         "../scripts/alstructure_analysis.R"
 
 
-rule mapmixture_alstructure:
-    """
-    Plot ALStructure ancestry coefficients on the shared mapmixture basemap.
-    """
-    input:
-        unpack(_alstructure_map_inputs),
-    output:
-        plot = "results/{project}/alstructure/plots/{project}.alstructure.K{k}.map.pdf",
-        plot_rds = "results/{project}/alstructure/plots/{project}.alstructure.K{k}.map.rds"
-    wildcard_constraints:
-        k = PLOT_K_WILDCARD_CONSTRAINT
-    params:
-        lambda wildcards: _mapmixture_map_rule_params(wildcards, "alstructure", "alstructure")
-    log:
-        "logs/{project}/mapmixture_alstructure.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/mapmixture_alstructure.K{k}.txt"
-    conda:
-        "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_structure_map.R"
 
 
 rule barplot_alstructure:

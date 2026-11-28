@@ -131,31 +131,6 @@ rule snmf_analysis:
         "../scripts/snmf_analysis.R"
 
 
-rule mapmixture_snmf:
-    """
-    Plot sNMF ancestry coefficients on the shared mapmixture basemap.
-    """
-    input:
-        unpack(_snmf_map_inputs),
-    output:
-        plot = "results/{project}/snmf/plots/{project}.snmf.K{k}.map.pdf",
-        plot_rds = "results/{project}/snmf/plots/{project}.snmf.K{k}.map.rds"
-    wildcard_constraints:
-        k = PLOT_K_WILDCARD_CONSTRAINT
-    params:
-        lambda wildcards: _mapmixture_map_rule_params(wildcards, "snmf", "snmf")
-    log:
-        "logs/{project}/mapmixture_snmf.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/mapmixture_snmf.K{k}.txt"
-    conda:
-        "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_structure_map.R"
 
 
 rule barplot_snmf:

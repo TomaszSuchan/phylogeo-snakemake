@@ -160,79 +160,11 @@ def _map_background_inputs(wildcards):
     return base
 
 
-def _structure_map_inputs(wildcards):
+def _ancestry_map_inputs(wildcards):
+    """Q-matrix mapmixture map inputs for structure-like ancestry methods."""
+    method = wildcards.method
     inputs = {
-        "qmatrix": _ancestry_aligned_q("structure", wildcards.project, wildcards.k),
-        "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
-        "install": ".snakemake/mapmixture_installed",
-    }
-    inputs.update(_map_background_inputs(wildcards))
-    return inputs
-
-
-def _faststructure_map_inputs(wildcards):
-    inputs = {
-        "qmatrix": _ancestry_aligned_q("faststructure", wildcards.project, wildcards.k),
-        "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
-        "install": ".snakemake/mapmixture_installed",
-    }
-    inputs.update(_map_background_inputs(wildcards))
-    return inputs
-
-
-def _admixture_map_inputs(wildcards):
-    inputs = {
-        "qmatrix": _ancestry_aligned_q("admixture", wildcards.project, wildcards.k),
-        "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
-        "install": ".snakemake/mapmixture_installed",
-    }
-    inputs.update(_map_background_inputs(wildcards))
-    return inputs
-
-
-def _tess3_map_inputs(wildcards):
-    inputs = {
-        "qmatrix": _ancestry_aligned_q("tess3", wildcards.project, wildcards.k),
-        "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
-        "install": ".snakemake/mapmixture_installed",
-    }
-    inputs.update(_map_background_inputs(wildcards))
-    return inputs
-
-
-def _snmf_map_inputs(wildcards):
-    inputs = {
-        "qmatrix": _ancestry_aligned_q("snmf", wildcards.project, wildcards.k),
-        "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
-        "install": ".snakemake/mapmixture_installed",
-    }
-    inputs.update(_map_background_inputs(wildcards))
-    return inputs
-
-
-def _alstructure_map_inputs(wildcards):
-    inputs = {
-        "qmatrix": _ancestry_aligned_q("alstructure", wildcards.project, wildcards.k),
-        "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
-        "install": ".snakemake/mapmixture_installed",
-    }
-    inputs.update(_map_background_inputs(wildcards))
-    return inputs
-
-
-def _tess3_ggmap_inputs(wildcards):
-    inputs = {
-        "results_rds": f"results/{wildcards.project}/tess3/{wildcards.project}.tess3.K{wildcards.k}.results.rds",
-        "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
-        "install": ".snakemake/tess3_installed",
-    }
-    inputs.update(_map_background_inputs(wildcards))
-    return inputs
-
-
-def _construct_map_inputs(wildcards):
-    inputs = {
-        "qmatrix": _ancestry_aligned_q("construct", wildcards.project, wildcards.k),
+        "qmatrix": _ancestry_aligned_q(method, wildcards.project, wildcards.k),
         "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
         "install": ".snakemake/mapmixture_installed",
     }
@@ -245,6 +177,16 @@ def _dapc_map_inputs(wildcards):
         "qmatrix": _ancestry_aligned_q("dapc", wildcards.project, wildcards.k),
         "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
         "install": ".snakemake/mapmixture_installed",
+    }
+    inputs.update(_map_background_inputs(wildcards))
+    return inputs
+
+
+def _tess3_ggmap_inputs(wildcards):
+    inputs = {
+        "results_rds": f"results/{wildcards.project}/tess3/{wildcards.project}.tess3.K{wildcards.k}.results.rds",
+        "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
+        "install": ".snakemake/tess3_installed",
     }
     inputs.update(_map_background_inputs(wildcards))
     return inputs
@@ -676,32 +618,28 @@ def _map_facet_inputs(wildcards, method):
     }
 
 
-def _structure_map_facet_inputs(wildcards):
-    return _map_facet_inputs(wildcards, "structure")
+def _ancestry_map_facet_inputs(wildcards):
+    return _map_facet_inputs(wildcards, wildcards.method)
 
 
-def _faststructure_map_facet_inputs(wildcards):
-    return _map_facet_inputs(wildcards, "faststructure")
+# Display labels for ancestry map/barplot facet panels (legend titles).
+_ANCESTRY_VIS_METHOD_LABELS = {
+    "structure": "STRUCTURE",
+    "faststructure": "fastStructure",
+    "admixture": "ADMIXTURE",
+    "snmf": "sNMF",
+    "tess3": "tess3",
+    "alstructure": "ALStructure",
+    "construct": "conStruct",
+    "dapc": "DAPC",
+}
 
 
-def _admixture_map_facet_inputs(wildcards):
-    return _map_facet_inputs(wildcards, "admixture")
-
-
-def _dapc_map_facet_inputs(wildcards):
-    return _map_facet_inputs(wildcards, "dapc")
-
-
-def _snmf_map_facet_inputs(wildcards):
-    return _map_facet_inputs(wildcards, "snmf")
-
-
-def _tess3_map_facet_inputs(wildcards):
-    return _map_facet_inputs(wildcards, "tess3")
-
-
-def _alstructure_map_facet_inputs(wildcards):
-    return _map_facet_inputs(wildcards, "alstructure")
+def _ancestry_vis_method_label(method):
+    try:
+        return _ANCESTRY_VIS_METHOD_LABELS[method]
+    except KeyError as exc:
+        raise ValueError(f"Unknown ancestry vis method {method!r}") from exc
 
 
 def _map_facet_targets(project, method):
@@ -724,32 +662,8 @@ def _barplot_facet_inputs(wildcards, method):
     }
 
 
-def _structure_barplot_facet_inputs(wildcards):
-    return _barplot_facet_inputs(wildcards, "structure")
-
-
-def _faststructure_barplot_facet_inputs(wildcards):
-    return _barplot_facet_inputs(wildcards, "faststructure")
-
-
-def _admixture_barplot_facet_inputs(wildcards):
-    return _barplot_facet_inputs(wildcards, "admixture")
-
-
-def _snmf_barplot_facet_inputs(wildcards):
-    return _barplot_facet_inputs(wildcards, "snmf")
-
-
-def _tess3_barplot_facet_inputs(wildcards):
-    return _barplot_facet_inputs(wildcards, "tess3")
-
-
-def _alstructure_barplot_facet_inputs(wildcards):
-    return _barplot_facet_inputs(wildcards, "alstructure")
-
-
-def _construct_barplot_facet_inputs(wildcards):
-    return _barplot_facet_inputs(wildcards, "construct")
+def _ancestry_barplot_facet_inputs(wildcards):
+    return _barplot_facet_inputs(wildcards, wildcards.method)
 
 
 def _barplot_facet_targets(project, method):

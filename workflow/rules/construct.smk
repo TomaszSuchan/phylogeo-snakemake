@@ -130,31 +130,6 @@ rule construct_qmatrix:
         "../scripts/construct_qmatrix.R"
 
 
-rule mapmixture_construct:
-    """
-    Plot conStruct layer proportions on the shared mapmixture basemap.
-    """
-    input:
-        unpack(_construct_map_inputs),
-    output:
-        plot = "results/{project}/construct/plots/{project}.construct.K{k}.map.pdf",
-        plot_rds = "results/{project}/construct/plots/{project}.construct.K{k}.map.rds"
-    wildcard_constraints:
-        k = PLOT_K_WILDCARD_CONSTRAINT
-    params:
-        lambda wildcards: _mapmixture_map_rule_params(wildcards, "construct", "construct")
-    log:
-        "logs/{project}/mapmixture_construct.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/mapmixture_construct.K{k}.txt"
-    conda:
-        "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_structure_map.R"
 
 
 rule barplot_construct:

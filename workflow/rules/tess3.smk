@@ -210,31 +210,6 @@ rule plot_tess3_interpolation:
         "../scripts/plot_tess3_interpolation.R"
 
 
-rule mapmixture_tess3:
-    """
-    Plot tess3r ancestry coefficients on the shared mapmixture basemap.
-    """
-    input:
-        unpack(_tess3_map_inputs),
-    output:
-        plot = "results/{project}/tess3/plots/{project}.tess3.K{k}.map.pdf",
-        plot_rds = "results/{project}/tess3/plots/{project}.tess3.K{k}.map.rds"
-    wildcard_constraints:
-        k = PLOT_K_WILDCARD_CONSTRAINT
-    params:
-        lambda wildcards: _mapmixture_map_rule_params(wildcards, "tess3", "tess3")
-    log:
-        "logs/{project}/mapmixture_tess3.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/mapmixture_tess3.K{k}.txt"
-    conda:
-        "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    script:
-        "../scripts/plot_structure_map.R"
 
 
 rule barplot_tess3:
