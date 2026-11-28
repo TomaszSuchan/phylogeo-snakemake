@@ -98,7 +98,7 @@ Column names are matched exactly, including spelling and case. If `popdata` cont
 
 ### Choosing Analyses
 
-Per-project analysis flags include `structure`, `faststructure`, `admixture`, `evaladmix`, `tess3`, `snmf`, `alstructure`, `construct`, `treemix`, `dapc`, `spca`, `pcaone`, `pcaone_emu`, `pcaone_miss`, `emupca`, `vcf2pcacluster`, `gen_dist`, `pcoa`, `neighbornet`, `mapi`, `pixy`, `genome_scan`, `relatedness`, `roh`, `amova`, `iqtree`, `iqtree_trimal`, `iqtree_robust`, `njtree`, and `fineradstructure`. Set a flag to `true` to request that module's final outputs.
+Per-project analysis flags include `structure`, `faststructure`, `admixture`, `evaladmix`, `tess3`, `snmf`, `alstructure`, `construct`, `treemix`, `dapc`, `spca`, `pcaone`, `pcaone_emu`, `pcaone_miss`, `emupca`, `vcf2pcacluster`, `gen_dist`, `pcoa`, `neighbornet`, `mapi`, `pixy`, `genome_scan`, `relatedness`, `roh`, `amova`, `iqtree`, `iqtree_trimal`, `iqtree_robust`, `njtree`, and `fineradstructure`. Set a flag to `true` to request that module's final outputs. Flag names are checked against the `ANALYSES` list in `workflow/Snakefile`: an unknown flag stops the workflow and names the closest valid flag. The retired `plot_map` flag, the not-yet-wired `moments_sfs` and `moments_ld`, and the deprecated `vcf2pcacluster` only print a warning when enabled.
 
 Some flags need companion settings:
 

@@ -1,5 +1,47 @@
+import difflib
 import os
 import re
+import sys
+
+# Every projects.<name>.analyses flag the workflow reads.
+ANALYSES = [
+    "structure", "faststructure", "admixture", "tess3", "snmf", "alstructure",
+    "construct", "dapc", "evaladmix", "gen_dist", "pcoa", "neighbornet", "mapi",
+    "pcaone", "pcaone_emu", "pcaone_miss", "emupca", "vcf2pcacluster", "spca",
+    "pixy", "popgenstats", "relatedness", "roh", "amova", "genome_scan",
+    "iqtree", "iqtree_trimal", "iqtree_robust", "njtree", "rapidnj_snp",
+    "fineradstructure", "treemix", "gone2", "currentne2", "stairwayplot2",
+]
+
+# Flags that warn when enabled instead of failing validation.
+_ANALYSIS_WARNINGS = {
+    "plot_map": "retired and ignored",
+    "moments_sfs": "not wired into the workflow and ignored",
+    "moments_ld": "not wired into the workflow and ignored",
+    "vcf2pcacluster": "deprecated and will be removed",
+}
+
+
+def _validate_analyses():
+    """Fail on unknown analysis flags; they would otherwise be silently ignored."""
+    by_lower = {a.lower(): a for a in ANALYSES}
+    for project, project_config in config["projects"].items():
+        for flag, enabled in (project_config.get("analyses") or {}).items():
+            if flag in _ANALYSIS_WARNINGS:
+                if enabled:
+                    print(f"WARNING: project '{project}': analysis flag '{flag}' "
+                          f"is {_ANALYSIS_WARNINGS[flag]}.", file=sys.stderr)
+                continue
+            if flag in ANALYSES:
+                continue
+            closest = difflib.get_close_matches(flag.lower(), by_lower, n=1, cutoff=0)
+            raise ValueError(
+                f"Project '{project}': unknown analysis flag '{flag}'. "
+                f"Closest valid flag: '{by_lower[closest[0]]}'."
+            )
+
+
+_validate_analyses()
 
 # Canonical Set1 palette — the Python-level fallback for structure_colors.
 # Must match the list in config.yaml mapmixture.structure_colors so that
