@@ -1705,7 +1705,7 @@ def get_all_targets():
                 f"results/{project}/stats_samples/{project}.samples_removed.txt",
                 f"results/{project}/stats_samples/{project}.relatedness_filtered_samples.txt",
             ])
-            rel_groups = rel_filt.get("group_by", ["Region"])
+            rel_groups = rel_filt.get("group_by", [])
             if isinstance(rel_groups, str):
                 rel_groups = [rel_groups]
             for group in rel_groups:

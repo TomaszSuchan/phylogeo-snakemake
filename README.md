@@ -170,7 +170,7 @@ The pipeline applies filtering steps in the following order:
   - `parameters.relatedness_filtering.king_threshold` <FLOAT>: KING kinship threshold for filtering (default: `0.0884`, equivalent to PI-HAT > 0.2, 2nd-degree relatives)
     - Common values: `0.354` (duplicates/twins), `0.177` (1st-degree), `0.0884` (2nd-degree), `0.0442` (3rd-degree). Lower values are stricter and remove more distant relatives.
   - `parameters.relatedness_filtering.mac_threshold` <INTEGER>: Minimum Minor Allele Count (MAC) for KING calculation (default: `2`, which drops singletons). Raising this further excludes rarer variants from the kinship calculation.
-  - `parameters.relatedness_filtering.group_by` <LIST[STRING]>: List of columns from popdata to group barplots by (default: `["Region"]`). These columns must exist in `indpopdata`.
+  - `parameters.relatedness_filtering.group_by` <LIST[STRING]>: List of columns from popdata to group barplots by (`config/config.yaml`: `["Region"]`). If the key is missing, no grouped barplots are made. These columns must exist in `indpopdata`.
 - **Output**: Generates the retained sample list (`filtered_data/<project>.samples_to_keep.txt`) and the KING relatedness table. Who was removed, and why, is written under `stats_samples/`: `<project>.samples_removed.txt` (sample and the relative that caused the exclusion), `<project>.relatedness_filtered_samples.txt` (relationship category), and barplots `plots/<project>.removed_individuals_by_<group>.pdf` for each column in `parameters.relatedness_filtering.group_by`. These files are default targets when relatedness filtering is enabled. The exclusion list is also summarised in `methods.md`.
 
 #### 4. Missing Data Filtering (After Relatedness)
