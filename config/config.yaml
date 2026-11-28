@@ -67,6 +67,7 @@ parameters: &global_params
     ties: "random"           # handle ties in max_coverage: first or random
     ns_tag: "NS"             # INFO field tag for number of samples with data
     id_pattern: "loc(\\d+)_" # regex pattern to extract RAD fragment ID
+    seed: 42                 # random seed for random/weighted selection and random ties
 
   # Settings used only when thinning_strategy: "ld_pruning".
   # window_size is kilobases within each chromosome. PLINK2 steps by one variant.

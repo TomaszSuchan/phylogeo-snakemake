@@ -404,6 +404,8 @@ if thinning_strat == "thinning":
         "weighted":     "a single SNP at random, with each SNP weighted by the "
                         "number of individuals in which it was genotyped",
     }.get(thin_meth, thin_meth)
+    if thin_meth != "max_coverage" or vcf_thin.get("ties", "random") == "random":
+        thin_desc += f" (random seed {vcf_thin.get('seed', 42)})"
     filt_parts.append(
         f"SNPs located within the same RAD locus are separated by at most the "
         f"length of a sequencing read and share the same underlying genealogy, so "
