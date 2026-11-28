@@ -992,6 +992,7 @@ projects:
       pcaone_emu: false       # PCAone EMU mode for PCA with missing genotype modelling.
       pcaone_miss: false      # PCAone sensitivity runs across missing-data thresholds.
       pixy: false             # Nucleotide diversity, FST, and dXY from variant/invariant sites.
+      popgenstats: false      # Fst/Fis, Ho/Hs, pairwise Fst, allelic richness and private alleles per group.
       relatedness: false      # Whole-sample (KING, PC-Relate) and within-population relatedness (+ network plots).
       roh: false              # Runs of homozygosity calls and group summaries.
       amova: false            # AMOVA variance partitioning across metadata strata.
@@ -1001,6 +1002,7 @@ projects:
       iqtree_trimal: false    # trimAl alignment trimming followed by IQ-TREE inference.
       iqtree_robust: false    # Robust IQ-TREE output selection based on support threshold.
       njtree: false           # rapidNJ neighbour-joining tree from the filtered ipyrad .loci alignment.
+      rapidnj_snp: false      # rapidNJ neighbour-joining tree from variable sites in the filtered VCF.
       fineradstructure: false # RADpainter/fineRADstructure coancestry and clustering.
       treemix: false          # OrientAGraph historical population graph with migration edges.
       construct: false        # Spatial population structure model with conStruct.
