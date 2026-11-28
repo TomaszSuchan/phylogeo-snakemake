@@ -441,7 +441,7 @@ parameters: &global_params
   # The VCF will be filtered for each threshold in the list and PCAone will be run
   # on each filtered dataset.
   PCAone:
-    miss: [0.1, 0.2, 0.2, 0.3, 0.4, 0.5] # list of maximum missing data thresholds (F_MISSING<mincov)
+    miss: [0.1, 0.2, 0.3, 0.4, 0.5] # list of maximum missing data thresholds (F_MISSING<mincov)
     SVD_method: 3 # SVD method to use [0-3]
     EMU_SVD_method: 2 # SVD method for PCAone EMU mode [0-2]; default 2 (winSVD). Do not use option 3!
     PCnum: 10     # number of principal components to compute
