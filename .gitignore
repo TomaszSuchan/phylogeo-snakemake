@@ -8,6 +8,7 @@ tmp/
 test_data
 filtered_data/
 results/
+plots/
 benchmarks/
 data/popmap.txt
 .DS_Store
@@ -16,3 +17,5 @@ Dataset_1/
 Dataset_2/
 data/popmap.txt
 data/popdata.txt
+data/
+config/
