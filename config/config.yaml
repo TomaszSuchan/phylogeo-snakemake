@@ -90,7 +90,6 @@ parameters: &global_params
   # emupca: Standalone EMU PCA for low-coverage or uncertain genotypes.
   # pcaone_emu: PCAone EMU mode for PCA with missing genotype modelling.
   # pcaone_miss: PCAone sensitivity runs across missing-data thresholds.
-  # vcf2pcacluster: PCA/clustering with VCF2PCACluster internal SNP filters.
   # gen_dist: Pairwise Euclidean, Kosman, average-squared, and p-distance matrices.
   # pcoa: Principal coordinates analysis from the Euclidean distance matrix.
   # neighbornet: Split network from p-distance genetic distances.
@@ -517,22 +516,6 @@ parameters: &global_params
     n_pcs: 2                    # ancestry PCs from PC-AiR passed to PC-Relate
     return_ibd_probs: true      # include k0/k1/k2 IBD probabilities in output table
   
-  ## VCF2PCACluster parameters
-  # PCA/clustering with VCF2PCACluster internal SNP filters.
-  vcf2pcacluster:
-    cluster_method: "Kmean"  # clustering method: EM/Kmean/DBSCAN/None
-    PCnum: 10     # number of principal components to use
-    SNP_filtering:
-      MAF: [0, 0.001, 0.01, 0.05]   # List of min minor allele frequency filters [0.001]
-      Miss: [0.3, 0.4, 0.5]  # list of max ratio of miss allele filter [0.25] but in this pipeline [0.5], might fail if too low
-      Het: 1.00   # Max ratio of het allele filter [1.00]
-      HWE: 0      # Exact test of Hardy-Weinberg Equilibrium for SNP Pvalue[0]
-      Fchr: ""    # Filter the chromosome
-    KinshipMethod: 1 # Method of Kinship [1-5],defaut [1]
-                     # 1:Normalized_IBS[(Yang/BaldingNicolsKinship]
-                     # 2:Centered_IBS(VanRaden)
-                     # 3:IBSKinshipImpute 4:IBSKinship 5:p_dis
-  
   ## Pixy parameters
   # Nucleotide diversity, FST, and dXY from variant and invariant sites.
   pixy:
@@ -861,10 +844,6 @@ parameters: &global_params
       threads: 12
       mem_mb: 8000
       runtime: 10
-    vcf2pcacluster:
-      threads: 12
-      mem_mb: 8000
-      runtime: 10
     pixy:
       threads: 24
       mem_mb: 8000
@@ -988,7 +967,6 @@ projects:
       mapi: false             # Spatial MAPI maps of unusually high/low genetic distances.
       pcaone: false           # Fast PCA from the final PLINK SNP dataset.
       emupca: false           # Standalone EMU PCA for low-coverage or uncertain genotypes.
-      vcf2pcacluster: false   # PCA/clustering with VCF2PCACluster internal SNP filters.
       pcaone_emu: false       # PCAone EMU mode for PCA with missing genotype modelling.
       pcaone_miss: false      # PCAone sensitivity runs across missing-data thresholds.
       pixy: false             # Nucleotide diversity, FST, and dXY from variant/invariant sites.
@@ -1049,7 +1027,6 @@ projects:
   #     emupca: false           # Standalone EMU PCA for low-coverage or uncertain genotypes.
   #     pcaone_emu: false       # PCAone EMU mode for PCA with missing genotype modelling.
   #     pcaone_miss: false      # PCAone sensitivity runs across missing-data thresholds.
-  #     vcf2pcacluster: false   # PCA/clustering with VCF2PCACluster internal SNP filters.
   #     gen_dist: true          # Pairwise Euclidean and p-distance matrices from SNP genotypes.
   #     pcoa: true              # Principal coordinates analysis from the Euclidean distance matrix.
   #     neighbornet: true       # Split network from p-distance genetic distances.
