@@ -442,16 +442,36 @@ if (analyses.get("pixy", False) or analyses.get("genome_scan", False)
         all_sites_users.append("pixy (Korunes & Samuk 2021)")
     if analyses.get("stairwayplot2", False):
         all_sites_users.append("site-frequency-spectrum construction")
+    allsites_freq = vcf_filt.get("allsites_polymorphic_filter", False)
+    if allsites_freq and maf > 0:
+        allsites_freq_clause = (
+            f"Polymorphic rows were then restricted to biallelic SNPs with "
+            f"minor allele frequency at least {maf:g}. Invariant rows "
+            f"(INFO/INVARIANT, ALT '.') were kept, so a frequency filter was "
+            f"not applied to monomorphic sites."
+        )
+    elif allsites_freq:
+        allsites_mac = vcf_filt.get("mac", 1)
+        allsites_freq_clause = (
+            f"Polymorphic rows were then restricted to biallelic SNPs with "
+            f"minor allele count greater than {allsites_mac}. Invariant rows "
+            f"(INFO/INVARIANT, ALT '.') were kept, so the frequency filter was "
+            f"not applied to monomorphic sites."
+        )
+    else:
+        allsites_freq_clause = (
+            "This dataset was not subjected to MAF or MAC filtering, so "
+            "invariant and rare sites were retained."
+        )
     filt_parts.append(
         f"Estimators of nucleotide diversity, absolute divergence and the site "
         f"frequency spectrum require information on invariant (monomorphic) as "
         f"well as variable sites, because excluding invariant sites inflates "
         f"per-site estimates. A separate **all-sites dataset**, containing both "
         f"variable and invariant positions, was therefore reconstructed directly "
-        f"from the ipyrad .loci output using a custom Python script. This dataset "
-        f"was deliberately not subjected to MAF or MAC filtering, as such filters "
-        f"would remove the invariant and rare sites that "
-        f"{' and '.join(all_sites_users)} require for unbiased estimation."
+        f"from the ipyrad .loci output using a custom Python script. "
+        f"{allsites_freq_clause} This dataset was used for "
+        f"{' and '.join(all_sites_users)}."
     )
 
 # Dataset summary: SNP/site counts and mean per-individual missingness per dataset.

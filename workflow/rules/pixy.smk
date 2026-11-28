@@ -7,7 +7,8 @@ rule prepare_invariant_vcf:
         loci = lambda wildcards: config["projects"][wildcards.project]["ipyrad_prefix"] + ".loci",
         template_vcf = lambda wildcards: ipyrad_original_vcf(wildcards),
         # Use canonical keep list (already includes relatedness filtering when enabled)
-        samples_file = rules.filter_related_individuals.output.samples_to_keep
+        samples_file = rules.filter_related_individuals.output.samples_to_keep,
+        script = "workflow/scripts/extract-invariant-vcf/extract_invariant_vcf.py"
     output:
         allsites_vcf = temporary("results/{project}/filtered_data/{project}.allsites.vcf")
     log:
@@ -22,7 +23,7 @@ rule prepare_invariant_vcf:
         runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["prepare_invariant_vcf"]["runtime"]
     shell:
         """
-        python workflow/scripts/extract-invariant-vcf/extract_invariant_vcf.py {input.loci} -o {output.allsites_vcf} --samples-file {input.samples_file} --template-vcf {input.template_vcf} &> {log}
+        python {input.script} {input.loci} -o {output.allsites_vcf} --samples-file {input.samples_file} --template-vcf {input.template_vcf} &> {log}
         """
 
 rule prepare_invariant_vcf_gz:
@@ -42,8 +43,61 @@ rule prepare_invariant_vcf_gz:
         runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
     shell:
         """
-        set -euo pipefail
         vcf-sort {input.vcf} 2> {log} | bgzip -c > {output.vcf}
+        """
+
+def _allsites_filter_enabled(wildcards):
+    vf = config["projects"][wildcards.project]["parameters"].get("vcf_filtering", {})
+    return bool(vf.get("allsites_polymorphic_filter", False))
+
+
+def _allsites_polymorphic_expr(wildcards):
+    """MAC or MAF for polymorphic rows. INFO/INVARIANT rows are kept by the view expression."""
+    vf = config["projects"][wildcards.project]["parameters"].get("vcf_filtering", {})
+    maf = float(vf.get("maf", 0) or 0)
+    mac = vf.get("mac", 1)
+    if maf > 0:
+        return f"N_ALT==1 && AF[0]>={maf} && AF[0]<=1-{maf}"
+    return f"N_ALT==1 && MAC>{mac}"
+
+
+def allsites_analysis_vcf(wildcards):
+    """Sorted all-sites VCF, or the frequency-filtered copy when the flag is on."""
+    project = wildcards.project
+    name = "allsites.freq" if _allsites_filter_enabled(wildcards) else "allsites"
+    return f"results/{project}/filtered_data/{project}.{name}.vcf.gz"
+
+
+def allsites_analysis_index(wildcards):
+    return allsites_analysis_vcf(wildcards) + ".csi"
+
+
+rule filter_allsites_frequency:
+    """Keep INFO/INVARIANT rows. Apply MAC or MAF only to polymorphic rows.
+
+    Scheduled only when vcf_filtering.allsites_polymorphic_filter is true.
+    A bare MAC/MAF filter on the whole file would drop ALT='.' rows.
+    """
+    input:
+        vcf = rules.prepare_invariant_vcf_gz.output.vcf
+    output:
+        vcf = "results/{project}/filtered_data/{project}.allsites.freq.vcf.gz"
+    log:
+        "logs/{project}/filter_allsites_frequency.log"
+    benchmark:
+        "benchmarks/{project}/filter_allsites_frequency.txt"
+    params:
+        expr = _allsites_polymorphic_expr,
+    conda:
+        "../envs/bcftools.yaml"
+    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    resources:
+        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
+        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+    shell:
+        """
+        bcftools view -i 'INFO/INVARIANT=1 || ({params.expr})' \
+            -Oz -o {output.vcf} {input.vcf} &> {log}
         """
 
 rule prepare_invariant_vcf_gz_index:
@@ -55,6 +109,26 @@ rule prepare_invariant_vcf_gz_index:
         "logs/{project}/prepare_invariant_vcf_gz_index.log"
     benchmark:
         "benchmarks/{project}/prepare_invariant_vcf_gz_index.txt"
+    conda:
+        "../envs/bcftools.yaml"
+    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    resources:
+        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
+        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+    shell:
+        """
+        bcftools index {input.vcf}  &> {log}
+        """
+
+rule index_allsites_frequency:
+    input:
+        vcf = rules.filter_allsites_frequency.output.vcf
+    output:
+        index = "results/{project}/filtered_data/{project}.allsites.freq.vcf.gz.csi"
+    log:
+        "logs/{project}/index_allsites_frequency.log"
+    benchmark:
+        "benchmarks/{project}/index_allsites_frequency.txt"
     conda:
         "../envs/bcftools.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
@@ -91,8 +165,8 @@ rule generate_pixy_popmap:
 
 rule pixy_pi:
     input:
-        vcf = rules.prepare_invariant_vcf_gz.output.vcf,
-        vcf_index = rules.prepare_invariant_vcf_gz_index.output.index,
+        vcf = allsites_analysis_vcf,
+        vcf_index = allsites_analysis_index,
         popmap = rules.generate_pixy_popmap.output.popmap
     output:
         pi = "results/{project}/pixy/{project}.{grouping}.pixy_pi.txt"
@@ -121,8 +195,8 @@ rule pixy_pi:
 
 rule pixy_fst:
     input:
-        vcf = rules.prepare_invariant_vcf_gz.output.vcf,
-        vcf_index = rules.prepare_invariant_vcf_gz_index.output.index,
+        vcf = allsites_analysis_vcf,
+        vcf_index = allsites_analysis_index,
         popmap = rules.generate_pixy_popmap.output.popmap
     output:
         fst = "results/{project}/pixy/{project}.{grouping}.pixy_{fst_type}_fst.txt"
@@ -172,8 +246,8 @@ rule pixy_fst:
 
 rule pixy_dxy:
     input:
-        vcf = rules.prepare_invariant_vcf_gz.output.vcf,
-        vcf_index = rules.prepare_invariant_vcf_gz_index.output.index,
+        vcf = allsites_analysis_vcf,
+        vcf_index = allsites_analysis_index,
         popmap = rules.generate_pixy_popmap.output.popmap
     output:
         dxy = "results/{project}/pixy/{project}.{grouping}.pixy_dxy.txt"
@@ -208,8 +282,8 @@ rule pixy_dxy:
 
 rule pixy_watterson_theta:
     input:
-        vcf = rules.prepare_invariant_vcf_gz.output.vcf,
-        vcf_index = rules.prepare_invariant_vcf_gz_index.output.index,
+        vcf = allsites_analysis_vcf,
+        vcf_index = allsites_analysis_index,
         popmap = rules.generate_pixy_popmap.output.popmap
     output:
         watterson_theta = "results/{project}/pixy/{project}.{grouping}.pixy_watterson_theta.txt"
@@ -238,8 +312,8 @@ rule pixy_watterson_theta:
 
 rule pixy_tajima_d:
     input:
-        vcf = rules.prepare_invariant_vcf_gz.output.vcf,
-        vcf_index = rules.prepare_invariant_vcf_gz_index.output.index,
+        vcf = allsites_analysis_vcf,
+        vcf_index = allsites_analysis_index,
         popmap = rules.generate_pixy_popmap.output.popmap
     output:
         tajima_d = "results/{project}/pixy/{project}.{grouping}.pixy_tajima_d.txt"

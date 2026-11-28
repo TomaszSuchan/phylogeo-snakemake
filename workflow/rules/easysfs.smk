@@ -59,8 +59,8 @@ rule easysfs_prepare_samples:
 rule easysfs_subset_vcf:
     """Per-population biallelic SNPs, unfiltered by allele frequency."""
     input:
-        vcf=rules.prepare_invariant_vcf_gz.output.vcf,
-        vcf_index=rules.prepare_invariant_vcf_gz_index.output.index,
+        vcf=allsites_analysis_vcf,
+        vcf_index=allsites_analysis_index,
         samples=rules.easysfs_prepare_samples.output.samples_dir,
     output:
         vcf="results/{project}/stairwayplot2/easysfs/{grouping}/vcf/{project}.{stratum}.biallelic.vcf.gz",
@@ -92,8 +92,8 @@ rule easysfs_subset_vcf:
 rule easysfs_count_L:
     """Total callable sites (variant + invariant) for easySFS --total-length."""
     input:
-        vcf=rules.prepare_invariant_vcf_gz.output.vcf,
-        vcf_index=rules.prepare_invariant_vcf_gz_index.output.index,
+        vcf=allsites_analysis_vcf,
+        vcf_index=allsites_analysis_index,
         samples=rules.easysfs_prepare_samples.output.samples_dir,
     output:
         L="results/{project}/stairwayplot2/easysfs/{grouping}/{project}.{stratum}.L.txt",

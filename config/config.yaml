@@ -50,6 +50,10 @@ parameters: &global_params
   vcf_filtering:
     f_missing: 1.0            # max missing-data threshold; 1.0 disables missingness filtering
     maf: 0.0                  # minimum minor allele frequency filter
+    mac: 1                    # all-sites polymorphic filter: keep SNPs with MAC > mac when maf is 0
+    # Off by default. When true, pixy / genome scan / Stairway all-sites VCF keeps
+    # INFO/INVARIANT rows and applies maf (if > 0) or mac to polymorphic rows only.
+    allsites_polymorphic_filter: false
 
   # Step 6: choose the final SNP set used by most downstream analyses.
   # thinning = one SNP per RAD fragment; ld_pruning = PLINK LD-pruned set; none = all biallelic SNPs.
