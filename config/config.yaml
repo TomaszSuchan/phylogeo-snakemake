@@ -2,8 +2,9 @@
 ### Global parameters for all projects ###
 ##########################################
 parameters: &global_params 
+  # Set popmap and popdata per project (see projects.test and the my_study template).
   # Either a file with individual in the 1st column, population in the 2nd column
-  popmap: "data/popmap.txt"
+  # popmap: "data/myproject.popmap.txt"
   # or a separator to extract population codes from individual IDs
   popseparator: "-" # e.g. "ind1-pop1", separator is "-"
   # (if both popdata and popseparator are provided, popmap file takes precedence)
@@ -20,7 +21,7 @@ parameters: &global_params
   # Site Lat  Lon Region
   # pop1  52.23 21.01 region1
   # pop2  51.50 -0.13 region2
-  popdata: "data/popdata.txt"
+  # popdata: "data/myproject.popdata.txt"
   
   ## Preprocessing parameters
   #

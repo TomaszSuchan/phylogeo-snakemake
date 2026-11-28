@@ -61,7 +61,7 @@ git submodule update --init --recursive
 
 ## Configuration
 
-All settings are in `config/config.yaml`. Global defaults live under `parameters` and are inherited by every project. Project-specific paths, analysis flags, and overrides live under `projects.<project_name>`.
+All settings are in `config/config.yaml` (or a study-specific file passed with `--configfile`). At parse time the workflow deep-merges three parameter layers for each project (later wins): shipped defaults from `config/config.yaml`, the top-level `parameters` block of the config file you pass, and that project's own `parameters` block (including any YAML `<<:` merge-key content). Project-specific paths, analysis flags, and overrides live under `projects.<project_name>`.
 
 
 **Config path notation:** In this README, settings are cited with dot paths that mirror `config/config.yaml`. Global defaults use `parameters.<section>.<key>` (for example `parameters.tess3.ploidy`). Project-specific overrides use `projects.<project_name>.<key>` (for example `projects.MyProject.samples`). Analysis enable flags live under `projects.<project_name>.analyses.<method>`. In Snakefile code the same values are read as `config["parameters"][...]` or `config["projects"][...]`.
@@ -84,7 +84,7 @@ projects:
         f_missing: 0.2
 ```
 
-In this example, `MyProject` inherits every global parameter, then overrides only its input metadata paths and missing-data threshold.
+In this example, `MyProject` receives the merged shipped + file + project parameters; only the paths and `vcf_filtering` block shown differ from the inherited defaults. Partial section overrides (e.g. only `f_missing` under `vcf_filtering`) keep sibling keys from the same section via deep merge, not only from YAML anchors.
 
 ### Choosing Project Inputs
 

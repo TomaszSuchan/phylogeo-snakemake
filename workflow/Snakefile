@@ -1,7 +1,11 @@
+import copy
 import difflib
 import os
 import re
 import sys
+
+import yaml
+from snakemake.utils import update_config
 
 # Every projects.<name>.analyses flag the workflow reads.
 ANALYSES = [
@@ -1526,6 +1530,47 @@ def _relatedness_stratum_summary_inputs(wildcards, kind):
         )
     return inputs
 
+
+_SHIPPED_CONFIG_PATH = os.path.normpath(
+    os.path.join(workflow.basedir, "..", "config", "config.yaml")
+)
+
+
+def _load_shipped_parameters():
+    with open(_SHIPPED_CONFIG_PATH, encoding="utf-8") as fh:
+        shipped = yaml.load(fh, Loader=yaml.FullLoader)
+    return copy.deepcopy((shipped or {}).get("parameters") or {})
+
+
+def _configfile_paths_are_shipped():
+    shipped_real = os.path.realpath(_SHIPPED_CONFIG_PATH)
+    configfiles = getattr(workflow, "configfiles", None) or ()
+    if not configfiles:
+        return False
+    return all(os.path.realpath(p) == shipped_real for p in configfiles)
+
+
+def _merge_config_parameters():
+    """Deep-merge shipped, file-level, and per-project parameters (see README)."""
+    shipped_params = _load_shipped_parameters()
+    file_params = copy.deepcopy(config.get("parameters") or {})
+    use_file_layer = not _configfile_paths_are_shipped()
+
+    merged_file = copy.deepcopy(shipped_params)
+    if use_file_layer:
+        update_config(merged_file, copy.deepcopy(file_params))
+    config["parameters"] = merged_file
+
+    for project_config in config.get("projects", {}).values():
+        project_params = copy.deepcopy(project_config.get("parameters") or {})
+        merged = copy.deepcopy(shipped_params)
+        if use_file_layer:
+            update_config(merged, copy.deepcopy(file_params))
+        update_config(merged, project_params)
+        project_config["parameters"] = merged
+
+
+_merge_config_parameters()
 
 # Include rule files
 include: "rules/preprocessing.smk"
