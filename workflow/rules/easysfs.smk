@@ -10,11 +10,15 @@ so rare variants are retained and L is counted over the same samples and loci as
 
 
 rule easysfs_install:
+    input:
+        env="../envs/easysfs.yaml",
     output:
         easysfs=".snakemake/easySFS/easySFS.py",
     params:
         url="https://github.com/isaacovercast/easySFS.git",
         clone_dir=".snakemake/easySFS",
+        # pinned 2026-11-28
+        git_ref="87d29965f26398fea217a0df520127f39a2368d4",
     log:
         "logs/easysfs_install.log"
     conda:
@@ -25,7 +29,8 @@ rule easysfs_install:
         set -euo pipefail
         # git clone refuses a non-empty target, so drop any earlier clone first.
         rm -rf "{params.clone_dir}"
-        git clone --depth 1 "{params.url}" "{params.clone_dir}" > {log} 2>&1
+        git clone "{params.url}" "{params.clone_dir}" > {log} 2>&1
+        git -C "{params.clone_dir}" checkout "{params.git_ref}" >> {log} 2>&1
         """
 
 

@@ -19,6 +19,8 @@ rule install_alstructure:
     Pure-R package (StoreyLab/alstructure); only hard dependency is `svd`,
     provided by the conda env so remotes does not recompile it.
     """
+    input:
+        env="../envs/alstructure.yaml",
     output:
         touch(".snakemake/alstructure_installed")
     conda:
@@ -29,7 +31,7 @@ rule install_alstructure:
         runtime = _file_res("default-long", "runtime")
     shell:
         """
-        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("alstructure", quietly=TRUE, lib.loc=lib)) remotes::install_github("StoreyLab/alstructure", upgrade="never", dependencies=TRUE, build_vignettes=FALSE, lib=lib); if (!requireNamespace("alstructure", quietly=TRUE, lib.loc=lib)) stop("Failed to install required R package: alstructure")'
+        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("alstructure", quietly=TRUE, lib.loc=lib)) remotes::install_github("StoreyLab/alstructure", ref="e3554111e746a2359675d6615459af8579b69a14", upgrade="never", dependencies=TRUE, build_vignettes=FALSE, lib=lib); if (!requireNamespace("alstructure", quietly=TRUE, lib.loc=lib)) stop("Failed to install required R package: alstructure")'
         """
 
 

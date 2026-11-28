@@ -8,11 +8,15 @@ results/{project}/currentne2/{grouping}/...
 
 
 rule currentne2_install:
+    input:
+        env="../envs/currentne2.yaml",
     output:
         sentinel=touch(".snakemake/currentne2_installed"),
     params:
         install_dir=".snakemake/currentne2",
         root=os.getcwd(),
+        # pinned 2026-11-28
+        git_ref="4ee170d369fbf7b4111b4d44b689fe7ae15d40c0",
     log:
         "logs/currentne2_install.log"
     conda:
@@ -28,9 +32,10 @@ rule currentne2_install:
         INSTALL_DIR="{params.install_dir}"
         if [ ! -x "$INSTALL_DIR/currentne2" ]; then
             rm -rf "$INSTALL_DIR/src"
-            git clone --depth 1 https://github.com/esrud/currentNe2 "$INSTALL_DIR/src" >> "{log}" 2>&1
+            git clone https://github.com/esrud/currentNe2 "$INSTALL_DIR/src" >> "{log}" 2>&1
             (
                 cd "$INSTALL_DIR/src"
+                git checkout "{params.git_ref}" >> "{params.root}/{log}" 2>&1
                 make currentne
                 test -x currentne2 || {{ echo "ERROR: currentne2 binary was not built" >&2; exit 1; }}
                 cp -f currentne2 "../currentne2"

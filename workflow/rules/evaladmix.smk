@@ -6,12 +6,17 @@ Works with ADMIXTURE, fastStructure, and STRUCTURE outputs.
 
 # Rule to install evaladmix from source (if not already installed)
 rule install_evaladmix:
+    input:
+        env="../envs/evaladmix.yaml",
     output:
         touch(".snakemake/evaladmix_installed")
     log:
         "logs/evaladmix_install.log"
     conda:
         "../envs/evaladmix.yaml"
+    params:
+        # pinned 2026-11-28
+        git_ref="1c1e8826768479f5d417dedf6c1258d400ed57ea",
     shell:
         """
         set -e  # Exit on error
@@ -31,6 +36,7 @@ rule install_evaladmix:
             git clone https://github.com/GenisGE/evalAdmix.git || {{ echo "git clone failed"; exit 1; }}
             
             cd evalAdmix || {{ echo "Failed to cd to evalAdmix directory"; exit 1; }}
+            git checkout {params.git_ref} >> {log} 2>&1 || {{ echo "git checkout failed"; exit 1; }}
             
             echo "Building evalAdmix..."
             make || {{ echo "make failed. Checking Makefile..."; cat Makefile; exit 1; }}

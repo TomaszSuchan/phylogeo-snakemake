@@ -9,11 +9,15 @@ results/{project}/gone2/{grouping}/...
 
 
 rule gone2_install:
+    input:
+        env="../envs/gone2.yaml",
     output:
         sentinel=touch(".snakemake/gone2_installed"),
     params:
         install_dir=".snakemake/gone2",
         root=os.getcwd(),
+        # pinned 2026-11-28
+        git_ref="6ebe4f13d1b4546ac2f64378dcdf2a8a0df389c3",
     log:
         "logs/gone2_install.log"
     conda:
@@ -28,9 +32,10 @@ rule gone2_install:
         INSTALL_DIR="{params.install_dir}"
         if [ ! -x "$INSTALL_DIR/gone2" ]; then
             rm -rf "$INSTALL_DIR/src"
-            git clone --depth 1 https://github.com/esrud/GONE2 "$INSTALL_DIR/src" >> "{log}" 2>&1
+            git clone https://github.com/esrud/GONE2 "$INSTALL_DIR/src" >> "{log}" 2>&1
             (
                 cd "$INSTALL_DIR/src"
+                git checkout "{params.git_ref}" >> "{params.root}/{log}" 2>&1
                 if [ "$(uname -s)" = "Darwin" ]; then
                     make macos || make gone
                 else

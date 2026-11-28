@@ -7,6 +7,8 @@ rule install_construct:
     conStruct is not available in the conda channels used here, so the conda
     environment provides compiled dependencies and this rule adds conStruct.
     """
+    input:
+        env="../envs/construct.yaml",
     output:
         touch(".snakemake/construct_installed")
     conda:

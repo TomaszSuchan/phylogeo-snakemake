@@ -9,6 +9,8 @@ rule install_fastnntr:
     fastnntr is an extendr/Rust package (not on conda); the env provides rustc/cargo
     and this rule installs a pinned release before NeighborNet inference.
     """
+    input:
+        env="../envs/neighbornet.yaml",
     output:
         touch(".snakemake/fastnntr_installed")
     conda:

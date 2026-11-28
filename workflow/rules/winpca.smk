@@ -82,6 +82,8 @@ rule install_winpca:
     The base env (python only) is small enough for Snakemake to build on the
     login node; the winpca solve itself needs ~4 GB and runs here as a job.
     """
+    input:
+        env="../envs/winpca.yaml",
     output:
         touch(".snakemake/winpca_installed")
     conda:

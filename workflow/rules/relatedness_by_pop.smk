@@ -2,6 +2,8 @@
 
 
 rule install_related:
+    input:
+        env="../envs/related.yaml",
     output:
         touch(".snakemake/related_installed"),
     conda:
@@ -12,7 +14,7 @@ rule install_related:
         r"""
         set -euo pipefail
         mkdir -p "$(dirname {log})"
-        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("related", quietly=TRUE, lib.loc=lib)) remotes::install_url("https://github.com/timothyfrasier/related/raw/master/related_1.0.tar.gz", upgrade="never", dependencies=TRUE, build_vignettes=FALSE, lib=lib); if (!requireNamespace("related", quietly=TRUE, lib.loc=lib)) stop("Failed to install related package")' >> {log} 2>&1
+        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("related", quietly=TRUE, lib.loc=lib)) remotes::install_url("https://github.com/timothyfrasier/related/raw/5cdec3e90b5a3fcfac96cab89f6f24f31677f246/related_1.0.tar.gz", upgrade="never", dependencies=TRUE, build_vignettes=FALSE, lib=lib); if (!requireNamespace("related", quietly=TRUE, lib.loc=lib)) stop("Failed to install related package")' >> {log} 2>&1
         """
 
 

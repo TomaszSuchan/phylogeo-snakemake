@@ -11,6 +11,8 @@ rule install_tess3:
     tess3r is installed from its upstream GitHub repository after conda
     creates the base R/vcfR plotting environment.
     """
+    input:
+        env="../envs/tess3.yaml",
     output:
         touch(".snakemake/tess3_installed")
     conda:
@@ -21,7 +23,7 @@ rule install_tess3:
         runtime = _file_res("default-long", "runtime")
     shell:
         """
-        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("tess3r", quietly=TRUE, lib.loc=lib)) remotes::install_github("bcm-uga/TESS3_encho_sen", upgrade="never", dependencies=TRUE, lib=lib); if (!requireNamespace("tess3r", quietly=TRUE, lib.loc=lib)) stop("Failed to install required R package: tess3r"); options(repos="https://cloud.r-project.org/"); pkgs <- c("mapmixture", "elevatr", "ggnewscale", "rworldmap"); for (p in pkgs) if (!requireNamespace(p, quietly=TRUE, lib.loc=lib)) install.packages(p, lib=lib); missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly=TRUE, lib.loc=lib)]; if (length(missing)) stop("Failed to install required R packages: ", paste(missing, collapse=", "))'
+        Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("tess3r", quietly=TRUE, lib.loc=lib)) remotes::install_github("bcm-uga/TESS3_encho_sen", ref="1e333c2b8d6fdb59e52996d18276ee6ee1ab25a4", upgrade="never", dependencies=TRUE, lib=lib); if (!requireNamespace("tess3r", quietly=TRUE, lib.loc=lib)) stop("Failed to install required R package: tess3r"); options(repos="https://cloud.r-project.org/"); pkgs <- c("mapmixture", "elevatr", "rworldmap"); for (p in pkgs) if (!requireNamespace(p, quietly=TRUE, lib.loc=lib)) install.packages(p, lib=lib); missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly=TRUE, lib.loc=lib)]; if (length(missing)) stop("Failed to install required R packages: ", paste(missing, collapse=", "))'
         """
 
 
