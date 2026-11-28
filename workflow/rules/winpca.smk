@@ -83,7 +83,7 @@ rule install_winpca:
     login node; the winpca solve itself needs ~4 GB and runs here as a job.
     """
     input:
-        env="../envs/winpca.yaml",
+        env="workflow/envs/winpca.yaml",
     output:
         touch(".snakemake/winpca_installed")
     conda:

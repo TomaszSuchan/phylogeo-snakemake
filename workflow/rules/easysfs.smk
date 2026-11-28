@@ -11,7 +11,7 @@ so rare variants are retained and L is counted over the same samples and loci as
 
 rule easysfs_install:
     input:
-        env="../envs/easysfs.yaml",
+        env="workflow/envs/easysfs.yaml",
     output:
         easysfs=".snakemake/easySFS/easySFS.py",
     params:

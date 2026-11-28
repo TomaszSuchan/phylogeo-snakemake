@@ -9,7 +9,7 @@ results/{project}/currentne2/{grouping}/...
 
 rule currentne2_install:
     input:
-        env="../envs/currentne2.yaml",
+        env="workflow/envs/currentne2.yaml",
     output:
         sentinel=touch(".snakemake/currentne2_installed"),
     params:

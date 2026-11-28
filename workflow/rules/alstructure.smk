@@ -20,7 +20,7 @@ rule install_alstructure:
     provided by the conda env so remotes does not recompile it.
     """
     input:
-        env="../envs/alstructure.yaml",
+        env="workflow/envs/alstructure.yaml",
     output:
         touch(".snakemake/alstructure_installed")
     conda:

@@ -10,7 +10,7 @@ rule install_fastnntr:
     and this rule installs a pinned release before NeighborNet inference.
     """
     input:
-        env="../envs/neighbornet.yaml",
+        env="workflow/envs/neighbornet.yaml",
     output:
         touch(".snakemake/fastnntr_installed")
     conda:

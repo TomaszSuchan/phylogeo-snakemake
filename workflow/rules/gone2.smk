@@ -10,7 +10,7 @@ results/{project}/gone2/{grouping}/...
 
 rule gone2_install:
     input:
-        env="../envs/gone2.yaml",
+        env="workflow/envs/gone2.yaml",
     output:
         sentinel=touch(".snakemake/gone2_installed"),
     params:

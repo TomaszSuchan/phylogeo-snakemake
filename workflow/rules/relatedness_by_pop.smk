@@ -3,7 +3,7 @@
 
 rule install_related:
     input:
-        env="../envs/related.yaml",
+        env="workflow/envs/related.yaml",
     output:
         touch(".snakemake/related_installed"),
     conda:

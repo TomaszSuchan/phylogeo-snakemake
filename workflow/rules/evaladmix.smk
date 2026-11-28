@@ -7,7 +7,7 @@ Works with ADMIXTURE, fastStructure, and STRUCTURE outputs.
 # Rule to install evaladmix from source (if not already installed)
 rule install_evaladmix:
     input:
-        env="../envs/evaladmix.yaml",
+        env="workflow/envs/evaladmix.yaml",
     output:
         touch(".snakemake/evaladmix_installed")
     log:

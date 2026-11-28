@@ -12,7 +12,7 @@ rule install_tess3:
     creates the base R/vcfR plotting environment.
     """
     input:
-        env="../envs/tess3.yaml",
+        env="workflow/envs/tess3.yaml",
     output:
         touch(".snakemake/tess3_installed")
     conda:

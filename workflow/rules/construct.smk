@@ -8,7 +8,7 @@ rule install_construct:
     environment provides compiled dependencies and this rule adds conStruct.
     """
     input:
-        env="../envs/construct.yaml",
+        env="workflow/envs/construct.yaml",
     output:
         touch(".snakemake/construct_installed")
     conda:

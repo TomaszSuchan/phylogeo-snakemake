@@ -13,7 +13,7 @@ _MAPMIXTURE_MAP_METHODS = (
 # Install mapmixture once (map rules depend on this to avoid parallel CRAN installs).
 rule install_mapmixture:
     input:
-        env="../envs/mapmixture.yaml",
+        env="workflow/envs/mapmixture.yaml",
     output:
         touch(".snakemake/mapmixture_installed")
     conda:
