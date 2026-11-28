@@ -1,0 +1,12 @@
+##fileformat=VCFv4.2
+##source=synthetic-ci-fixture
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	syn_ind_01	syn_ind_02	syn_ind_03	syn_ind_04
+2	120	loc2_001	A	G	60	PASS	NS=4	DP=8	GT	0/0	0/1	0/1	1/1
+1	50	loc1_001	A	T	60	PASS	NS=4	DP=8	GT	0/0	0/1	1/1	0/0
+1	80	loc1_002	G	C	60	PASS	NS=4	DP=8	GT	0/1	0/1	0/0	1/1
+2	200	loc2_002	C	T	60	PASS	NS=3	DP=6	GT	0/0	0/1	0/0	0/1
+3	10	loc3_001	T	G	60	PASS	NS=4	DP=8	GT	1/1	0/1	0/0	0/1
+3	40	loc3_002	A	C	60	PASS	NS=4	DP=8	GT	0/0	0/0	0/1	0/1
+1	150	loc1_003	A	G	60	PASS	NS=4	DP=8	GT	0/1	1/1	0/1	0/0
+2	90	loc2_003	G	A	60	PASS	NS=4	DP=8	GT	0/0	0/0	0/1	0/1

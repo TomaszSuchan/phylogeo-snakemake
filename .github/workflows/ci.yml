@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - review-round-*
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  lint-dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Micromamba
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          micromamba-version: "1.5.10"
+          environment-name: ci
+          create-env-file: false
+          init-shell: bash
+          cache-environment: true
+
+      - name: Install Snakemake
+        shell: bash -l {0}
+        run: |
+          micromamba install -y -n ci -c conda-forge -c bioconda "snakemake>=8"
+
+      - name: Lint workflow
+        shell: bash -l {0}
+        run: |
+          set +e
+          snakemake -s workflow/Snakefile --lint --configfile .test/config.yaml
+          status=$?
+          set -e
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+
+      - name: Dry-run workflow
+        shell: bash -l {0}
+        run: |
+          snakemake -s workflow/Snakefile -n --configfile .test/config.yaml --rerun-triggers mtime

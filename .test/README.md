@@ -1,0 +1,1 @@
+Synthetic ipyrad-like inputs for continuous integration (`snakemake --lint` and `snakemake -n`). Sample genotypes and coordinates are fabricated and are not intended for biological analysis or publication.

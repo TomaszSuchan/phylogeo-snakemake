@@ -5,7 +5,9 @@ import re
 import sys
 
 import yaml
-from snakemake.utils import update_config
+from snakemake.utils import min_version, update_config
+
+min_version("8.0")
 
 # Every projects.<name>.analyses flag the workflow reads.
 ANALYSES = [

@@ -1,0 +1,4 @@
+syn_ind_01	popA
+syn_ind_02	popA
+syn_ind_03	popB
+syn_ind_04	popB

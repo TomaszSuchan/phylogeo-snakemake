@@ -977,7 +977,7 @@ parameters: &global_params
 ##############################
 projects:
   test:
-    ipyrad_prefix: "test_data/test"
+    ipyrad_prefix: ".test/data/test"
     # Optional comma-separated sample subset. Leave unset/empty to use all samples in the input VCF.
     # samples: "sample_001,sample_002,sample_003"
     ## Analysis selection - set to true/false to enable/disable
@@ -987,7 +987,7 @@ projects:
       admixture: false        # Maximum-likelihood ancestry clustering with CV error per K.
       tess3: false            # Spatially regularized ancestry estimation with tess3r.
       snmf: false             # Fast IBD-robust ancestry estimation with sNMF (LEA), cross-entropy K selection.
-      alstructure: true      # Likelihood-free ancestry estimation (ALStructure) with native K estimation (estimate_d).
+      alstructure: false     # Likelihood-free ancestry estimation (ALStructure) with native K estimation (estimate_d).
       gen_dist: false         # Pairwise Euclidean and p-distance matrices from SNP genotypes.
       pcoa: false             # Principal coordinates analysis from the Euclidean distance matrix.
       neighbornet: false      # Split network from p-distance genetic distances.
@@ -1019,8 +1019,8 @@ projects:
       stairwayplot2: false     # Nonparametric Ne(t) from folded SFS (Stairway Plot 2).
     parameters:
       <<: *global_params
-      popmap: "data/popmap.txt"
-      popdata: "data/popdata.txt"
+      popmap: ".test/data/popmap.txt"
+      popdata: ".test/data/popdata.txt"
 
   # -------------------------------------------------------------------------
   # Example study template

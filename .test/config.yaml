@@ -1,0 +1,44 @@
+projects:
+  test:
+    ipyrad_prefix: ".test/data/test"
+    analyses:
+      structure: false
+      faststructure: false
+      admixture: false
+      tess3: false
+      snmf: false
+      alstructure: false
+      gen_dist: false
+      pcoa: false
+      neighbornet: false
+      mapi: false
+      pcaone: false
+      emupca: false
+      pcaone_emu: false
+      pcaone_miss: false
+      pixy: false
+      popgenstats: false
+      relatedness: false
+      roh: false
+      amova: false
+      genome_scan: false
+      evaladmix: false
+      iqtree: false
+      iqtree_trimal: false
+      iqtree_robust: false
+      njtree: false
+      rapidnj_snp: false
+      fineradstructure: false
+      treemix: false
+      construct: false
+      dapc: false
+      spca: false
+      winpca: false
+      gone2: false
+      currentne2: false
+      stairwayplot2: false
+    parameters:
+      popmap: ".test/data/popmap.txt"
+      popdata: ".test/data/popdata.txt"
+      relatedness_filtering:
+        enabled: false
