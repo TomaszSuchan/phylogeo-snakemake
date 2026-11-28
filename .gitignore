@@ -19,3 +19,4 @@ data/popmap.txt
 data/popdata.txt
 data/
 config/
+__pycache__/
