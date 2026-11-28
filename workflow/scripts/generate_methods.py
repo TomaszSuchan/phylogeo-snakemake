@@ -34,6 +34,60 @@ def config_path(*parts, project=None):
         return f"projects.{project}.{key}"
     return f"parameters.{key}"
 
+
+def _config_key_path(project, *parts):
+    """Dot path for merged-parameters error messages."""
+    key = ".".join(str(part) for part in parts)
+    if project is not None:
+        return f"projects.{project}.parameters.{key}"
+    return f"parameters.{key}"
+
+
+def _req(d, key, *, project=None, prefix=()):
+    """Require *key* in dict *d* (a subsection of parameters)."""
+    if not isinstance(d, dict) or key not in d:
+        parts = prefix + (key,)
+        raise KeyError(f"Missing required config key: {_config_key_path(project, *parts)}")
+    return d[key]
+
+
+def _req_path(p, *keys, project=None):
+    """Require nested keys from the root merged parameters dict."""
+    cur = p
+    for i, k in enumerate(keys):
+        if not isinstance(cur, dict) or k not in cur:
+            raise KeyError(
+                f"Missing required config key: {_config_key_path(project, *keys[: i + 1])}"
+            )
+        cur = cur[k]
+    return cur
+
+
+def _group_by_columns(cfg, key, *, project, prefix):
+    """Require a group_by-style key; empty list allowed if present."""
+    gb = _req(cfg, key, project=project, prefix=prefix)
+    if isinstance(gb, list):
+        return [str(x) for x in gb if x not in (None, "", "null", "NULL")]
+    if isinstance(gb, str) and gb not in ("", "null", "NULL"):
+        return [gb]
+    if gb in (None, "", "null", "NULL"):
+        return []
+    raise ValueError(
+        f"Invalid config value for {_config_key_path(project, *prefix, key)}: {gb!r}"
+    )
+
+
+def _treemix_block_size(tm, *, project):
+    if "k" in tm:
+        return tm["k"]
+    if "block_size" in tm:
+        return tm["block_size"]
+    raise KeyError(
+        f"Missing required config key: {_config_key_path(project, 'treemix', 'k')} "
+        "(or treemix.block_size)"
+    )
+
+
 def parse_mainparams(path):
     """Return {KEY: value} from a STRUCTURE mainparams file."""
     out = {}
@@ -310,13 +364,18 @@ n_snps_biallelic = vcf_stats_biallelic.get("variants", "[N_SNPS]")
 
 # ── dataset label from thinning strategy ─────────────────────────────────────
 
-thinning_strat = p.get("thinning_strategy", "thinning")
+thinning_strat = _req_path(p, "thinning_strategy", project=project)
 DATASET = {
     "thinning":   ("unlinked biallelic SNP dataset",       "biallelic_snps_thinned.vcf.gz"),
     "ld_pruning": ("LD-pruned biallelic SNP dataset",      "biallelic_snps_ld_pruned.vcf.gz"),
     "none":       ("all-biallelic SNP dataset",            "biallelic_snps_all.vcf.gz"),
 }
-dataset_label, dataset_file = DATASET.get(thinning_strat, DATASET["thinning"])
+if thinning_strat not in DATASET:
+    raise ValueError(
+        f"Invalid thinning_strategy {thinning_strat!r} for project {project!r}; "
+        f"expected one of {sorted(DATASET)}"
+    )
+dataset_label, dataset_file = DATASET[thinning_strat]
 
 # ── section builders ─────────────────────────────────────────────────────────
 
@@ -325,18 +384,18 @@ sections = []
 
 # 1. Data filtering ────────────────────────────────────────────────────────────
 
-vcf_filt  = p.get("vcf_filtering", {})
-f_missing = vcf_filt.get("f_missing", 1.0)
-maf       = vcf_filt.get("maf",       0.0)
-rel_filt  = p.get("relatedness_filtering", {})
-rel_on    = rel_filt.get("enabled",         False)
-king_thr  = rel_filt.get("king_threshold",  0.0884)
-mac_thr   = rel_filt.get("mac_threshold",   2)
-vcf_thin  = p.get("vcf_thinning", {})
-thin_meth = vcf_thin.get("method", "max_coverage")
-ld        = p.get("ld_pruning", {})
-ld_r2     = ld.get("r2",          0.2)
-ld_win    = ld.get("window_size", 50)
+vcf_filt  = _req_path(p, "vcf_filtering", project=project)
+f_missing = _req(vcf_filt, "f_missing", project=project, prefix=("vcf_filtering",))
+maf       = _req(vcf_filt, "maf", project=project, prefix=("vcf_filtering",))
+rel_filt  = _req_path(p, "relatedness_filtering", project=project)
+rel_on    = bool(_req(rel_filt, "enabled", project=project, prefix=("relatedness_filtering",)))
+king_thr  = _req(rel_filt, "king_threshold", project=project, prefix=("relatedness_filtering",))
+mac_thr   = _req(rel_filt, "mac_threshold", project=project, prefix=("relatedness_filtering",))
+vcf_thin  = _req_path(p, "vcf_thinning", project=project)
+thin_meth = _req(vcf_thin, "method", project=project, prefix=("vcf_thinning",))
+ld        = _req_path(p, "ld_pruning", project=project)
+ld_r2     = _req(ld, "r2", project=project, prefix=("ld_pruning",))
+ld_win    = _req(ld, "window_size", project=project, prefix=("ld_pruning",))
 
 filt_parts = []
 
@@ -404,8 +463,10 @@ if thinning_strat == "thinning":
         "weighted":     "a single SNP at random, with each SNP weighted by the "
                         "number of individuals in which it was genotyped",
     }.get(thin_meth, thin_meth)
-    if thin_meth != "max_coverage" or vcf_thin.get("ties", "random") == "random":
-        thin_desc += f" (random seed {vcf_thin.get('seed', 42)})"
+    vcf_thin_ties = _req(vcf_thin, "ties", project=project, prefix=("vcf_thinning",))
+    vcf_thin_seed = _req(vcf_thin, "seed", project=project, prefix=("vcf_thinning",))
+    if thin_meth != "max_coverage" or vcf_thin_ties == "random":
+        thin_desc += f" (random seed {vcf_thin_seed})"
     filt_parts.append(
         f"SNPs located within the same RAD locus are separated by at most the "
         f"length of a sequencing read and share the same underlying genealogy, so "
@@ -444,7 +505,9 @@ if (analyses.get("pixy", False) or analyses.get("genome_scan", False)
         all_sites_users.append("pixy (Korunes & Samuk 2021)")
     if analyses.get("stairwayplot2", False):
         all_sites_users.append("site-frequency-spectrum construction")
-    allsites_freq = vcf_filt.get("allsites_polymorphic_filter", False)
+    allsites_freq = bool(
+        _req(vcf_filt, "allsites_polymorphic_filter", project=project, prefix=("vcf_filtering",))
+    )
     if allsites_freq and maf > 0:
         allsites_freq_clause = (
             f"Polymorphic rows were then restricted to biallelic SNPs with "
@@ -453,7 +516,7 @@ if (analyses.get("pixy", False) or analyses.get("genome_scan", False)
             f"not applied to monomorphic sites."
         )
     elif allsites_freq:
-        allsites_mac = vcf_filt.get("mac", 1)
+        allsites_mac = _req(vcf_filt, "mac", project=project, prefix=("vcf_filtering",))
         allsites_freq_clause = (
             f"Polymorphic rows were then restricted to biallelic SNPs with "
             f"minor allele count greater than {allsites_mac}. Invariant rows "
@@ -554,7 +617,7 @@ sections.append(("Data filtering and dataset construction",
 
 # 2. Population structure ──────────────────────────────────────────────────────
 
-k_vals  = p.get("k_values", list(range(1, 10)))
+k_vals  = _req_path(p, "k_values", project=project)
 k_tested = k_str(k_vals)   # e.g. "1, 2, 3, 4, 5, 6, 7, 8, 9"
 _MAPMIXTURE_ANCESTRY_ANALYSES = (
     "structure", "faststructure", "admixture", "snmf",
@@ -568,7 +631,7 @@ struct_parts = []
 if analyses.get("structure", False):
     burnin  = mainparams.get("BURNIN",  "100000")
     numreps = mainparams.get("NUMREPS", "200000")
-    reps    = p.get("structure", {}).get("replicates", 10)
+    reps    = _req_path(p, "structure", "replicates", project=project)
     struct_parts.append(
         f"Bayesian model-based clustering was performed with STRUCTURE "
         f"{vn(versions,'structure')} (Pritchard et al. 2000) on the {dataset_label} "
@@ -593,8 +656,9 @@ if analyses.get("structure", False):
     )
 
 if analyses.get("faststructure", False):
-    tol   = p.get("faststructure", {}).get("tol",   "10e-6")
-    prior = p.get("faststructure", {}).get("prior", "simple")
+    fs = _req_path(p, "faststructure", project=project)
+    tol   = _req(fs, "tol", project=project, prefix=("faststructure",))
+    prior = _req(fs, "prior", project=project, prefix=("faststructure",))
     struct_parts.append(
         f"Ancestry proportions were estimated with fastStructure "
         f"{vn(versions,'faststructure')} (Raj et al. 2014) on the {dataset_label} "
@@ -625,15 +689,15 @@ if analyses.get("admixture", False):
     )
 
 if analyses.get("tess3", False):
-    tp = p.get("tess3", {})
-    reps = tp.get("replicates", 1)
-    max_iter = tp.get("max_iteration", 200)
-    tol = tp.get("tolerance", 1e-05)
-    ploidy = tp.get("ploidy", 2)
-    method = tp.get("method", "projected.ls")
-    mask = tp.get("mask", 0)
-    crossvalid = tp.get("crossvalid", False)
-    crossentropy = tp.get("crossentropy", False)
+    tp = _req_path(p, "tess3", project=project)
+    reps = _req(tp, "replicates", project=project, prefix=("tess3",))
+    max_iter = _req(tp, "max_iteration", project=project, prefix=("tess3",))
+    tol = _req(tp, "tolerance", project=project, prefix=("tess3",))
+    ploidy = _req(tp, "ploidy", project=project, prefix=("tess3",))
+    method = _req(tp, "method", project=project, prefix=("tess3",))
+    mask = _req(tp, "mask", project=project, prefix=("tess3",))
+    crossvalid = bool(_req(tp, "crossvalid", project=project, prefix=("tess3",)))
+    crossentropy = bool(_req(tp, "crossentropy", project=project, prefix=("tess3",)))
     score_desc = "training RMSE across replicate runs"
     if crossvalid and mask and float(mask) > 0:
         score_desc = (
@@ -665,13 +729,13 @@ if analyses.get("tess3", False):
     )
 
 if analyses.get("snmf", False):
-    sp = p.get("snmf", {})
-    reps      = sp.get("repetitions", 10)
-    alpha     = sp.get("alpha",       10)
-    ploidy    = sp.get("ploidy",      2)
-    tol       = sp.get("tolerance",   1e-05)
-    iters     = sp.get("iterations",  200)
-    pct       = sp.get("percentage",  0.05)
+    sp = _req_path(p, "snmf", project=project)
+    reps      = _req(sp, "repetitions", project=project, prefix=("snmf",))
+    alpha     = _req(sp, "alpha", project=project, prefix=("snmf",))
+    ploidy    = _req(sp, "ploidy", project=project, prefix=("snmf",))
+    tol       = _req(sp, "tolerance", project=project, prefix=("snmf",))
+    iters     = _req(sp, "iterations", project=project, prefix=("snmf",))
+    pct       = _req(sp, "percentage", project=project, prefix=("snmf",))
     struct_parts.append(
         f"As a fast complement to the model-based clustering above, ancestry "
         f"proportions were also estimated with sparse non-negative matrix "
@@ -696,10 +760,10 @@ if analyses.get("snmf", False):
     )
 
 if analyses.get("alstructure", False):
-    ap = p.get("alstructure", {})
-    a_ploidy = ap.get("ploidy", 2)
-    a_svd    = ap.get("svd_method", "base")
-    a_order  = ap.get("order_method", "ave_admixture")
+    ap = _req_path(p, "alstructure", project=project)
+    a_ploidy = _req(ap, "ploidy", project=project, prefix=("alstructure",))
+    a_svd    = _req(ap, "svd_method", project=project, prefix=("alstructure",))
+    a_order  = _req(ap, "order_method", project=project, prefix=("alstructure",))
     struct_parts.append(
         f"Ancestry proportions were additionally estimated with ALStructure "
         f"{vn(versions,'alstructure')} (Cabreros & Storey 2019), a likelihood-free estimator of the same PSD "
@@ -741,9 +805,9 @@ if analyses.get("evaladmix", False):
         )
 
 if analyses.get("dapc", False):
-    dp    = p.get("dapc", {})
-    n_pca = dp.get("n_pca",     50)
-    n_da  = dp.get("n_da",      10)
+    dp    = _req_path(p, "dapc", project=project)
+    n_pca = _req(dp, "n_pca", project=project, prefix=("dapc",))
+    n_da  = _req(dp, "n_da", project=project, prefix=("dapc",))
     # DAPC fits use k_values filtered to >= 2. The BIC curve also includes K = 1.
     dapc_ks   = [int(k) for k in k_vals if int(k) >= 2]
     k_tested_da = k_str(dapc_ks)
@@ -766,9 +830,10 @@ if analyses.get("dapc", False):
     )
 
 if analyses.get("spca", False):
-    sp = p.get("spca", {})
-    nfposi = sp.get("nfposi", 2)
-    nfnega = sp.get("nfnega", 2)
+    sp = _req_path(p, "spca", project=project)
+    nfposi = _req(sp, "nfposi", project=project, prefix=("spca",))
+    nfnega = _req(sp, "nfnega", project=project, prefix=("spca",))
+    sp_nperm = _req(sp, "nperm", project=project, prefix=("spca",))
     struct_parts.append(
         f"Spatial principal component analysis (sPCA; Jombart et al. 2008), "
         f"implemented in the adegenet R package {vn(versions,'r-adegenet')}, was performed on the {dataset_label} "
@@ -779,13 +844,13 @@ if analyses.get("spca", False):
         f"from local structure (negative autocorrelation, fine-scale patches). "
         f"The analysis retained {nfposi} global and {nfnega} local axes. "
         f"Global and local spatial structure was assessed with Monte Carlo tests "
-        f"(global.rtest and local.rtest; {sp.get('nperm', 999)} permutations)."
+        f"(global.rtest and local.rtest; {sp_nperm} permutations)."
     )
 
 if analyses.get("construct", False):
-    cp       = p.get("construct", {})
-    n_iter   = cp.get("n_iterations", 10000)
-    n_chains = cp.get("n_chains",     1)
+    cp       = _req_path(p, "construct", project=project)
+    n_iter   = _req(cp, "n_iterations", project=project, prefix=("construct",))
+    n_chains = _req(cp, "n_chains", project=project, prefix=("construct",))
     struct_parts.append(
         f"To distinguish discrete population structure from structure arising "
         f"simply through isolation by distance, spatially explicit clustering was "
@@ -808,32 +873,48 @@ if analyses.get("construct", False):
     )
 
 if analyses.get("treemix", False):
-    tm = p.get("treemix", {})
-    pop_col = tm.get("population_column", "Site")
-    migration_edges = tm.get("migration_edges", [0])
+    tm = _req_path(p, "treemix", project=project)
+    pop_col = _req(tm, "population_column", project=project, prefix=("treemix",))
+    migration_edges = _req(tm, "migration_edges", project=project, prefix=("treemix",))
     if isinstance(migration_edges, int):
         migration_edges = [migration_edges]
     migration_str = ", ".join(str(int(m)) for m in migration_edges)
-    optm_cfg = tm.get("optm", {})
-    optm_method = optm_cfg.get("method", "Evanno")
-    optm_reps = optm_cfg.get("replicates", 1)
-    root_value = tm.get("root", None)
+    optm_cfg = _req_path(p, "treemix", "optm", project=project)
+    optm_method = _req(optm_cfg, "method", project=project, prefix=("treemix", "optm"))
+    optm_reps = _req(optm_cfg, "replicates", project=project, prefix=("treemix", "optm"))
+    root_value = _req(tm, "root", project=project, prefix=("treemix",))
     root_clause = (
         f"The starting tree was rooted with '{root_value}' before graph search. "
         if root_value not in [None, "", "null", "NULL"]
         else "No explicit root was configured, so graph searches were run without the recommended outgroup root. "
     )
-    mlno_value = tm.get("mlno", True)
-    allmigs_value = tm.get("allmigs", False)
-    bootstrap_cfg = tm.get("bootstrap", {})
-    if isinstance(bootstrap_cfg, bool):
-        bootstrap_cfg = {"enabled": bootstrap_cfg, "migration_edges": [], "replicates": 100}
-    bootstrap_enabled = bool(bootstrap_cfg.get("enabled", False))
-    bootstrap_edges = bootstrap_cfg.get("migration_edges", [])
-    if isinstance(bootstrap_edges, int):
-        bootstrap_edges = [bootstrap_edges]
+    mlno_value = _req(tm, "mlno", project=project, prefix=("treemix",))
+    allmigs_value = _req(tm, "allmigs", project=project, prefix=("treemix",))
+    bootstrap_raw = _req(tm, "bootstrap", project=project, prefix=("treemix",))
+    if isinstance(bootstrap_raw, bool):
+        if bootstrap_raw:
+            raise KeyError(
+                f"treemix.bootstrap is true but missing dict keys "
+                f"({_config_key_path(project, 'treemix', 'bootstrap')}.migration_edges, "
+                f".replicates); use a mapping with enabled/migration_edges/replicates"
+            )
+        bootstrap_enabled = False
+        bootstrap_edges = []
+        bootstrap_reps = 0
+    else:
+        bootstrap_enabled = bool(
+            _req(bootstrap_raw, "enabled", project=project, prefix=("treemix", "bootstrap"))
+        )
+        bootstrap_edges = _req(
+            bootstrap_raw, "migration_edges", project=project, prefix=("treemix", "bootstrap")
+        )
+        if isinstance(bootstrap_edges, int):
+            bootstrap_edges = [bootstrap_edges]
+        bootstrap_reps = int(
+            _req(bootstrap_raw, "replicates", project=project, prefix=("treemix", "bootstrap"))
+        )
     bootstrap_edges_str = ", ".join(str(edge) for edge in bootstrap_edges) if bootstrap_edges else "none"
-    bootstrap_reps = int(bootstrap_cfg.get("replicates", 100))
+    tm_block_size = _treemix_block_size(tm, project=project)
 
     def _orientagraph_flag_text(flag, value):
         if value in [None, False, "", "null", "NULL"] or str(value).lower() in {"0", "false", "off", "none"}:
@@ -849,7 +930,7 @@ if analyses.get("treemix", False):
         f"indpopdata, and reference and alternate alleles were counted within "
         f"populations at each SNP to produce TreeMix-compatible input. "
         f"Graphs were fit with migration-edge counts m = {migration_str}, using "
-        f"a block size of {tm.get('k', tm.get('block_size', 1000))} SNPs to account for linkage "
+        f"a block size of {tm_block_size} SNPs to account for linkage "
         f"when estimating the covariance matrix. {root_clause}"
         f"Maximum likelihood network orientation (MLNO) was configured as "
         f"`{_orientagraph_flag_text('-mlno', mlno_value)}`, and exhaustive "
@@ -894,9 +975,9 @@ if struct_parts:
 pca_parts = []
 
 if analyses.get("pcaone", False):
-    pp    = p.get("PCAone", {})
-    n_pc  = pp.get("PCnum",      10)
-    svd_m = pp.get("SVD_method",  3)
+    pp    = _req_path(p, "PCAone", project=project)
+    n_pc  = _req(pp, "PCnum", project=project, prefix=("PCAone",))
+    svd_m = _req(pp, "SVD_method", project=project, prefix=("PCAone",))
     SVD_NAMES = {0: "implicitly restarted Arnoldi (IRAM)",
                  1: "single-pass randomised SVD",
                  2: "window-based randomised SVD",
@@ -914,8 +995,8 @@ if analyses.get("pcaone", False):
     )
 
 if analyses.get("pcaone_emu", False):
-    pp   = p.get("PCAone", {})
-    n_pc = pp.get("PCnum", 10)
+    pp   = _req_path(p, "PCAone", project=project)
+    n_pc = _req(pp, "PCnum", project=project, prefix=("PCAone",))
     compare_clause = (
         " The results were compared with the standard PCA above."
         if analyses.get("pcaone", False)
@@ -930,10 +1011,13 @@ if analyses.get("pcaone_emu", False):
     )
 
 if analyses.get("winpca", False):
-    wp = p.get("winpca", {})
-    window = wp.get("window_size", 1000000)
-    increment = wp.get("increment", 100000)
-    snp_win = wp.get("snp_windows", False)
+    wp = _req_path(p, "winpca", project=project)
+    window = _req(wp, "window_size", project=project, prefix=("winpca",))
+    increment = _req(wp, "increment", project=project, prefix=("winpca",))
+    snp_win = bool(_req(wp, "snp_windows", project=project, prefix=("winpca",)))
+    wp_min_snps = _req(wp, "min_snps", project=project, prefix=("winpca",))
+    wp_min_maf = _req(wp, "min_maf", project=project, prefix=("winpca",))
+    wp_polarize = _req(wp, "polarize", project=project, prefix=("winpca",))
     win_mode = (
         f"SNP-count windows (--x) of {window} SNPs stepped by {increment} SNPs"
         if snp_win
@@ -943,19 +1027,19 @@ if analyses.get("winpca", False):
         f"To summarise how principal components vary along chromosomes, windowed PCA "
         f"was performed with WinPCA {vn(versions,'winpca')} on the unthinned "
         f"{dataset_label} ({n_snps} SNPs, {n_samples} individuals). Contigs with "
-        f"at least {wp.get('min_snps', 1000)} SNPs and sufficient span for "
+        f"at least {wp_min_snps} SNPs and sufficient span for "
         f"multiple windows were analysed using {win_mode}, with MAF ≥ "
-        f"{wp.get('min_maf', 0.01)} and polarisation "
-        f"\"{wp.get('polarize', 'global')}\". Interactive HTML plots of windowed "
+        f"{wp_min_maf} and polarisation "
+        f"\"{wp_polarize}\". Interactive HTML plots of windowed "
         f"PC1, PC2, and heterozygosity along each selected contig were produced; "
         f"when at least two contigs passed selection, genome-wide HTML summaries "
         f"combining chromosomes were also generated."
     )
 
 if analyses.get("emupca", False):
-    emu_p  = p.get("EMU", {})
-    eig    = emu_p.get("eig", 2)
-    eig_out = emu_p.get("eig_out", 10)
+    emu_p  = _req_path(p, "EMU", project=project)
+    eig    = _req(emu_p, "eig", project=project, prefix=("EMU",))
+    eig_out = _req(emu_p, "eig_out", project=project, prefix=("EMU",))
     pca_parts.append(
         f"Principal component analysis accommodating missing genotypes was also "
         f"performed with EMU (Meisner et al. 2021) on the {dataset_label} "
@@ -982,10 +1066,10 @@ if pca_parts:
 div_parts = []
 
 if analyses.get("pixy", False):
-    pp     = p.get("pixy", {})
-    stats  = pp.get("stats",                ["pi"])
-    win    = pp.get("window_size",          10000)
-    nboot  = pp.get("bootstrap_replicates", 1000)
+    pp     = _req_path(p, "pixy", project=project)
+    stats  = _req(pp, "stats", project=project, prefix=("pixy",))
+    win    = _req(pp, "window_size", project=project, prefix=("pixy",))
+    nboot  = _req(pp, "bootstrap_replicates", project=project, prefix=("pixy",))
     STAT_LABELS = {"pi":  "nucleotide diversity (pi, the average number of "
                           "pairwise differences per site within populations)",
                    "fst": "Fst (the proportion of total genetic variance due to "
@@ -1019,13 +1103,15 @@ if analyses.get("pixy", False):
         )
     if "fst" in stats:
         _fst_labels = {"wc": "Weir and Cockerham", "hudson": "Hudson"}
-        raw_ft = pp.get("fst_types", ["wc"])
+        raw_ft = _req(pp, "fst_types", project=project, prefix=("pixy",))
         if isinstance(raw_ft, str):
             fst_types = [t.strip().lower() for t in raw_ft.replace(",", " ").split() if t.strip()]
         else:
-            fst_types = [str(t).strip().lower() for t in (raw_ft or []) if str(t).strip()]
+            fst_types = [str(t).strip().lower() for t in raw_ft if str(t).strip()]
         if not fst_types:
-            fst_types = ["wc"]
+            raise ValueError(
+                f"Empty pixy.fst_types for project {project!r} but fst is in pixy.stats"
+            )
         named = [_fst_labels.get(t, t) for t in fst_types]
         if len(named) == 1:
             fst_label = named[0]
@@ -1075,18 +1161,19 @@ if analyses.get("pixy", False):
     )
 
 if analyses.get("popgenstats", False):
-    hp = p.get("popgenstats", {})
-    _hf_gb = hp.get("group_by", ["Site"])
-    if isinstance(_hf_gb, list):
-        hf_pops = [str(x) for x in _hf_gb if x not in (None, "", "null", "NULL")]
-    else:
-        hf_pops = [str(_hf_gb)] if _hf_gb else ["Site"]
+    hp = _req_path(p, "popgenstats", project=project)
+    hf_pops = _group_by_columns(hp, "group_by", project=project, prefix=("popgenstats",))
+    if not hf_pops:
+        raise ValueError(
+            f"popgenstats.group_by is empty for project {project!r}; "
+            "methods text cannot name grouping columns"
+        )
     hf_pop = (
         ", ".join(f"'{c}'" for c in hf_pops[:-1])
         + (f" and '{hf_pops[-1]}'" if len(hf_pops) > 1 else f"'{hf_pops[0]}'")
     )
-    hf_min_ind = int(hp.get("min_individuals", 2))
-    hf_nboot = int(hp.get("nboot", 1000))
+    hf_min_ind = int(_req(hp, "min_individuals", project=project, prefix=("popgenstats",)))
+    hf_nboot = int(_req(hp, "nboot", project=project, prefix=("popgenstats",)))
     hf_group_clause = (
         f"each of the {hf_pop} columns"
         if len(hf_pops) > 1
@@ -1121,13 +1208,15 @@ if analyses.get("popgenstats", False):
 
 
 if analyses.get("genome_scan", False):
-    gs     = p.get("genome_scan", {})
-    pop1   = gs.get("pop1",  "")
-    pop2   = gs.get("pop2",  "")
-    w_fst  = gs.get("window_size_fst",  100)
-    w_pi   = gs.get("window_size_pi",  1_000_000)
-    w_dxy  = gs.get("window_size_dxy", 1_000_000)
-    gs_fst_type = str(gs.get("fst_type", "wc")).strip().lower() or "wc"
+    gs     = _req_path(p, "genome_scan", project=project)
+    pop1   = _req(gs, "pop1", project=project, prefix=("genome_scan",))
+    pop2   = _req(gs, "pop2", project=project, prefix=("genome_scan",))
+    w_fst  = _req(gs, "window_size_fst", project=project, prefix=("genome_scan",))
+    w_pi   = _req(gs, "window_size_pi", project=project, prefix=("genome_scan",))
+    w_dxy  = _req(gs, "window_size_dxy", project=project, prefix=("genome_scan",))
+    gs_fst_type = str(_req(gs, "fst_type", project=project, prefix=("genome_scan",))).strip().lower()
+    if not gs_fst_type:
+        raise ValueError(f"Empty genome_scan.fst_type for project {project!r}")
     gs_fst_name = {"wc": "Weir and Cockerham", "hudson": "Hudson"}.get(
         gs_fst_type, gs_fst_type
     )
@@ -1142,9 +1231,9 @@ if analyses.get("genome_scan", False):
     )
 
 if analyses.get("amova", False):
-    ap     = p.get("amova", {})
-    strata = ap.get("strata", [])
-    nperm  = ap.get("nperm",  999)
+    ap     = _req_path(p, "amova", project=project)
+    strata = _req(ap, "strata", project=project, prefix=("amova",))
+    nperm  = _req(ap, "nperm", project=project, prefix=("amova",))
     strata_str = " and ".join(strata) if strata else "[hierarchical groupings]"
     div_parts.append(
         f"The hierarchical partitioning of genetic variance was tested with an "
@@ -1210,9 +1299,10 @@ elif analyses.get("pcoa", False):
     )
 
 if analyses.get("neighbornet", False):
-    nn_color  = p.get("neighbornet", {}).get("color_by", ["Site"])
-    nn_order  = p.get("neighbornet", {}).get("ordering_method", "closest-pair")
-    nn_infer  = p.get("neighbornet", {}).get("inference_method", "active-set")
+    nn = _req_path(p, "neighbornet", project=project)
+    nn_color  = _req(nn, "color_by", project=project, prefix=("neighbornet",))
+    nn_order  = _req(nn, "ordering_method", project=project, prefix=("neighbornet",))
+    nn_infer  = _req(nn, "inference_method", project=project, prefix=("neighbornet",))
     color_str = ", ".join(nn_color) if isinstance(nn_color, list) else nn_color
     # If the genetic-distance section above already defined the p-distance, refer
     # back to it; otherwise describe its computation here so this paragraph is
@@ -1258,11 +1348,11 @@ for iq_key, label in [("iqtree",        ""),
                       ("iqtree_robust", " (robust-phylogeny mode)")]:
     if not analyses.get(iq_key, False):
         continue
-    ip       = p.get("iqtree", {})
-    model    = ip.get("model",             "MFP")
-    boots    = ip.get("bootstraps",        1000)
-    outgroup = ip.get("outgroup",          None)
-    supp_thr = ip.get("support_threshold", 70)
+    ip       = _req_path(p, "iqtree", project=project)
+    model    = _req(ip, "model", project=project, prefix=("iqtree",))
+    boots    = _req(ip, "bootstraps", project=project, prefix=("iqtree",))
+    outgroup = _req(ip, "outgroup", project=project, prefix=("iqtree",))
+    supp_thr = _req(ip, "support_threshold", project=project, prefix=("iqtree",))
 
     model_clause = (
         "the best-fit nucleotide substitution model selected automatically by "
@@ -1275,7 +1365,8 @@ for iq_key, label in [("iqtree",        ""),
 
     trimal_clause = ""
     if iq_key == "iqtree_trimal":
-        gt = p.get("trimal", {}).get("gt", 0.95)
+        trimal_cfg = _req_path(p, "trimal", project=project)
+        gt = _req(trimal_cfg, "gt", project=project, prefix=("trimal",))
         trimal_clause = (
             f" Prior to tree inference, poorly aligned and gap-rich columns were "
             f"removed with trimAl {vn(versions,'trimal')} "
@@ -1297,10 +1388,10 @@ for iq_key, label in [("iqtree",        ""),
     )
 
 if analyses.get("njtree", False):
-    nj = p.get("njtree", {})
-    dist_model = nj.get("distance_model", "kim")
-    boots = int(nj.get("bootstraps", 1000))
-    supp_thr = nj.get("support_threshold", 70)
+    nj = _req_path(p, "njtree", project=project)
+    dist_model = _req(nj, "distance_model", project=project, prefix=("njtree",))
+    boots = int(_req(nj, "bootstraps", project=project, prefix=("njtree",)))
+    supp_thr = _req(nj, "support_threshold", project=project, prefix=("njtree",))
     dist_name = (
         "Kimura's two-parameter distance"
         if dist_model == "kim"
@@ -1323,11 +1414,10 @@ if analyses.get("njtree", False):
     )
 
 if analyses.get("rapidnj_snp", False):
-    snp = p.get("rapidnj_snp", {})
-    nj = p.get("njtree", {})
-    dist_model = snp.get("distance_model", nj.get("distance_model", "kim"))
-    boots = int(snp.get("bootstraps", nj.get("bootstraps", 1000)))
-    supp_thr = snp.get("support_threshold", nj.get("support_threshold", 70))
+    snp = _req_path(p, "rapidnj_snp", project=project)
+    dist_model = _req(snp, "distance_model", project=project, prefix=("rapidnj_snp",))
+    boots = int(_req(snp, "bootstraps", project=project, prefix=("rapidnj_snp",)))
+    supp_thr = _req(snp, "support_threshold", project=project, prefix=("rapidnj_snp",))
     dist_name = (
         "Kimura's two-parameter distance"
         if dist_model == "kim"
@@ -1349,12 +1439,13 @@ if analyses.get("rapidnj_snp", False):
     )
 
 if analyses.get("fineradstructure", False):
-    fr  = p.get("fineradstructure", {})
-    cl  = fr.get("cluster", {})
-    mc  = cl.get("mcmc_iterations", 1000000)
-    bi  = cl.get("burnin",          1000000)
-    th  = cl.get("thinning",        1000)
-    mct = fr.get("tree", {}).get("mcmc_iterations", 10000)
+    fr  = _req_path(p, "fineradstructure", project=project)
+    cl  = _req_path(p, "fineradstructure", "cluster", project=project)
+    mc  = _req(cl, "mcmc_iterations", project=project, prefix=("fineradstructure", "cluster"))
+    bi  = _req(cl, "burnin", project=project, prefix=("fineradstructure", "cluster"))
+    th  = _req(cl, "thinning", project=project, prefix=("fineradstructure", "cluster"))
+    fr_tree = _req_path(p, "fineradstructure", "tree", project=project)
+    mct = _req(fr_tree, "mcmc_iterations", project=project, prefix=("fineradstructure", "tree"))
     # f_missing is the only variant filter that touches the fineRADstructure input
     # (a site-level missingness filter; it removes gappy loci, not rare alleles).
     frs_missing_clause = (
@@ -1418,7 +1509,8 @@ if analyses.get("relatedness", False):
     )
 
 if analyses.get("roh", False):
-    roh_group = p.get("roh", {}).get("group_by", ["Site"])
+    roh_cfg = _req_path(p, "roh", project=project)
+    roh_group = _req(roh_cfg, "group_by", project=project, prefix=("roh",))
     group_str = " and ".join(roh_group) if isinstance(roh_group, list) else roh_group
     rel_parts.append(
         f"Runs of homozygosity (ROH) - long stretches of consecutive homozygous "
@@ -1449,25 +1541,39 @@ if rel_parts:
 
 # 7b. Demographic history (GONE2 / currentNe2) ────────────────────────────────
 
-gone2_currentne2_common = p.get("gone2_currentne2_common", {})
-_gone2_gb = gone2_currentne2_common.get("group_by")
-if isinstance(_gone2_gb, list):
-    gone2_currentne2_common_pops = [str(x) for x in _gone2_gb if x not in (None, "", "null", "NULL")]
-else:
-    gone2_currentne2_common_pops = [str(_gone2_gb)] if _gone2_gb not in (None, "", "null", "NULL") else ["Site"]
-if not gone2_currentne2_common_pops:
-    gone2_currentne2_common_pops = ["Site"]
-gone2_currentne2_common_pop = (
-    ", ".join(f"'{c}'" for c in gone2_currentne2_common_pops[:-1])
-    + (f" and '{gone2_currentne2_common_pops[-1]}'" if len(gone2_currentne2_common_pops) > 1 else f"'{gone2_currentne2_common_pops[0]}'")
-)
-gone2_currentne2_common_rate = gone2_currentne2_common.get("recombination_rate_cM_per_Mb", 2.5)
-gone2_currentne2_common_min_cm = gone2_currentne2_common.get("min_chromosome_cM", 20)
-gone2_currentne2_common_min_ind = gone2_currentne2_common.get("min_individuals", 10)
-gone2_currentne2_common_min_snps = gone2_currentne2_common.get("min_snps", 1000)
-gone2_currentne2_common_mac = gone2_currentne2_common.get("mac_threshold", 1)
-
+prep_text = None
 if analyses.get("gone2", False) or analyses.get("currentne2", False):
+    gone2_currentne2_common = _req_path(p, "gone2_currentne2_common", project=project)
+    gone2_currentne2_common_pops = _group_by_columns(
+        gone2_currentne2_common,
+        "group_by",
+        project=project,
+        prefix=("gone2_currentne2_common",),
+    )
+    if not gone2_currentne2_common_pops:
+        raise ValueError(
+            f"gone2_currentne2_common.group_by is empty for project {project!r}"
+        )
+    gone2_currentne2_common_pop = (
+        ", ".join(f"'{c}'" for c in gone2_currentne2_common_pops[:-1])
+        + (f" and '{gone2_currentne2_common_pops[-1]}'" if len(gone2_currentne2_common_pops) > 1 else f"'{gone2_currentne2_common_pops[0]}'")
+    )
+    gone2_prefix = ("gone2_currentne2_common",)
+    gone2_currentne2_common_rate = _req(
+        gone2_currentne2_common, "recombination_rate_cM_per_Mb", project=project, prefix=gone2_prefix
+    )
+    gone2_currentne2_common_min_cm = _req(
+        gone2_currentne2_common, "min_chromosome_cM", project=project, prefix=gone2_prefix
+    )
+    gone2_currentne2_common_min_ind = _req(
+        gone2_currentne2_common, "min_individuals", project=project, prefix=gone2_prefix
+    )
+    gone2_currentne2_common_min_snps = _req(
+        gone2_currentne2_common, "min_snps", project=project, prefix=gone2_prefix
+    )
+    gone2_currentne2_common_mac = _req(
+        gone2_currentne2_common, "mac_threshold", project=project, prefix=gone2_prefix
+    )
     _gone2_col_phrase = (
         f"each of the {gone2_currentne2_common_pop} columns"
         if len(gone2_currentne2_common_pops) > 1
@@ -1491,12 +1597,10 @@ if analyses.get("gone2", False) or analyses.get("currentne2", False):
         f"{gone2_currentne2_common_min_snps} SNPs were discarded. The same per-population VCFs were "
         f"used as input to both GONE2 and currentNe2 when those analyses were enabled."
     )
-else:
-    prep_text = None
 
 if analyses.get("gone2", False):
-    g2 = p.get("gone2", {})
-    n_seeds = int(g2.get("n_seeds", 100))
+    g2 = _req_path(p, "gone2", project=project)
+    n_seeds = int(_req(g2, "n_seeds", project=project, prefix=("gone2",)))
     gone2_text = (
         f"Recent effective population size (Ne) trajectories were estimated with "
         f"GONE2 (Santiago et al. 2025) from linkage disequilibrium as a function "
@@ -1515,7 +1619,7 @@ if analyses.get("gone2", False):
     prep_text = None  # avoid repeating prep in currentNe2 section
 
 if analyses.get("currentne2", False):
-    c2 = p.get("currentne2", {})
+    c2 = _req_path(p, "currentne2", project=project)
     c2_parts = []
     if prep_text:
         c2_parts.append(prep_text)
@@ -1528,37 +1632,36 @@ if analyses.get("currentne2", False):
         f"yielding a contemporary Ne point estimate with confidence intervals "
         f"for each retained population."
     )
-    if c2.get("metapopulation", False):
+    if bool(_req(c2, "metapopulation", project=project, prefix=("currentne2",))):
         c2_parts.append(
             "The metapopulation option (-x) was enabled to allow for two "
             "equal-sized subpopulations."
         )
-    if c2.get("k", None) is not None:
-        c2_parts.append(f"The full-sibling parameter was set to k={c2.get('k')}.")
+    c2_k = _req(c2, "k", project=project, prefix=("currentne2",))
+    if c2_k is not None:
+        c2_parts.append(f"The full-sibling parameter was set to k={c2_k}.")
     sections.append(("Contemporary effective population size", " ".join(c2_parts)))
 
 
 # 7c. Stairway Plot 2 (folded SFS) ────────────────────────────────────────────
 
 if analyses.get("stairwayplot2", False):
-    sp = p.get("stairwayplot2", {})
-    sfs = sp.get("easysfs", {})
-    _sp_gb = sfs.get("group_by")
-    if isinstance(_sp_gb, list):
-        sp_pops = [str(x) for x in _sp_gb if x not in (None, "", "null", "NULL")]
-    else:
-        sp_pops = [str(_sp_gb)] if _sp_gb not in (None, "", "null", "NULL") else ["Site"]
+    sp = _req_path(p, "stairwayplot2", project=project)
+    sfs = _req_path(p, "stairwayplot2", "easysfs", project=project)
+    sp_pops = _group_by_columns(sfs, "group_by", project=project, prefix=("stairwayplot2", "easysfs"))
     if not sp_pops:
-        sp_pops = ["Site"]
+        raise ValueError(
+            f"stairwayplot2.easysfs.group_by is empty for project {project!r}"
+        )
     sp_pop = (
         ", ".join(f"'{c}'" for c in sp_pops[:-1])
         + (f" and '{sp_pops[-1]}'" if len(sp_pops) > 1 else f"'{sp_pops[0]}'")
     )
-    sp_min_ind = int(sfs.get("min_individuals", 10))
-    sp_ninput = int(sp.get("ninput", 200))
-    sp_mu = sp.get("mu", "[MU]")
-    sp_gen = sp.get("year_per_generation", "[GEN_TIME]")
-    sp_excl = bool(sp.get("exclude_singletons", False))
+    sp_min_ind = int(_req(sfs, "min_individuals", project=project, prefix=("stairwayplot2", "easysfs")))
+    sp_ninput = int(_req(sp, "ninput", project=project, prefix=("stairwayplot2",)))
+    sp_mu = _req(sp, "mu", project=project, prefix=("stairwayplot2",))
+    sp_gen = _req(sp, "year_per_generation", project=project, prefix=("stairwayplot2",))
+    sp_excl = bool(_req(sp, "exclude_singletons", project=project, prefix=("stairwayplot2",)))
     excl_txt = (
         " Singletons were excluded from the estimation."
         if sp_excl
@@ -1590,11 +1693,11 @@ if analyses.get("stairwayplot2", False):
 # 8. Spatial genetics ─────────────────────────────────────────────────────────
 
 if analyses.get("mapi", False):
-    mp        = p.get("mapi", {})
-    n_perm    = mp.get("n_permutations", 1000)
-    halfwidth = mp.get("grid_halfwidth")
-    alpha     = mp.get("alpha",           0.05)
-    crs_proj  = mp.get("crs_projected",   "EPSG:8857")
+    mp        = _req_path(p, "mapi", project=project)
+    n_perm    = _req(mp, "n_permutations", project=project, prefix=("mapi",))
+    halfwidth = _req(mp, "grid_halfwidth", project=project, prefix=("mapi",))
+    alpha     = _req(mp, "alpha", project=project, prefix=("mapi",))
+    crs_proj  = _req(mp, "crs_projected", project=project, prefix=("mapi",))
     mapi_ver  = vn(versions, "r-mapi")
     if halfwidth is None:
         grid_desc = (
@@ -1805,7 +1908,7 @@ if analyses.get("pixy", False):
         "*Molecular Ecology Resources*, 21, 1359–1368. "
         "https://doi.org/10.1111/1755-0998.13326"
     )
-    raw_pixy_stats = p.get("pixy", {}).get("stats", ["pi"])
+    raw_pixy_stats = _req_path(p, "pixy", "stats", project=project)
     if isinstance(raw_pixy_stats, str):
         pixy_stats = {
             t.lower() for t in raw_pixy_stats.replace(",", " ").split() if t.strip()
