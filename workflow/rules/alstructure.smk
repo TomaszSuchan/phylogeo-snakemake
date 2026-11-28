@@ -23,10 +23,10 @@ rule install_alstructure:
         touch(".snakemake/alstructure_installed")
     conda:
         "../envs/alstructure.yaml"
-    threads: config["parameters"]["resources"]["default-long"]["threads"]
+    threads: _file_res("default-long", "threads")
     resources:
-        mem_mb = config["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = config["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = _file_res("default-long", "mem_mb"),
+        runtime = _file_res("default-long", "runtime")
     shell:
         """
         Rscript --vanilla -e 'lib <- .libPaths()[1]; unlink(list.files(lib, pattern="^00LOCK-", full.names=TRUE), recursive=TRUE, force=TRUE); if (!requireNamespace("alstructure", quietly=TRUE, lib.loc=lib)) remotes::install_github("StoreyLab/alstructure", upgrade="never", dependencies=TRUE, build_vignettes=FALSE, lib=lib); if (!requireNamespace("alstructure", quietly=TRUE, lib.loc=lib)) stop("Failed to install required R package: alstructure")'

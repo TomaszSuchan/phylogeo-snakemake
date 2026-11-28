@@ -40,10 +40,10 @@ rule plot_ancestry_barplot_facet:
         "logs/{project}/plot_{method}_barplot_facet.log",
     conda:
         "../envs/r-plot.yaml",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "default", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_structure_barplot_facet.R"
 
@@ -64,9 +64,9 @@ rule plot_ancestry_barplot_facet_vertical:
         "logs/{project}/plot_{method}_barplot_facet_vertical.log",
     conda:
         "../envs/r-plot.yaml",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "default", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_structure_barplot_facet_vertical.R"

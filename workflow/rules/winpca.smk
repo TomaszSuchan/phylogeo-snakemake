@@ -86,10 +86,10 @@ rule install_winpca:
         touch(".snakemake/winpca_installed")
     conda:
         "../envs/winpca.yaml"
-    threads: config["parameters"]["resources"]["default-long"]["threads"]
+    threads: _file_res("default-long", "threads")
     resources:
-        mem_mb = config["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = config["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = _file_res("default-long", "mem_mb"),
+        runtime = _file_res("default-long", "runtime")
     shell:
         """
         ls "$CONDA_PREFIX"/conda-meta/winpca-1.3-*.json > /dev/null 2>&1 || conda install -y -p "$CONDA_PREFIX" -c conda-forge -c bioconda winpca=1.3

@@ -100,10 +100,10 @@ rule plot_pca_single:
         point_size=lambda wildcards: _pca_plot_setting(wildcards.project, "point_size", 3),
         width=lambda wildcards: _fig_cm_to_in(_pca_plot_setting(wildcards.project, "width"), 15.24),
         height=lambda wildcards: _fig_cm_to_in(_pca_plot_setting(wildcards.project, "height"), 12.7),
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     group: "plot_pca"
     conda:
         "../envs/r-plot.yaml"
@@ -132,10 +132,10 @@ rule plot_pca_facet:
         point_size=lambda wildcards: _pca_plot_setting(wildcards.project, "point_size", 3),
         width=lambda wildcards: _fig_cm_to_in(_pca_plot_setting(wildcards.project, "width"), 15.24),
         height=lambda wildcards: _fig_cm_to_in(_pca_plot_setting(wildcards.project, "height"), 12.7),
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     group: "plot_pca"
     conda:
         "../envs/r-plot.yaml"

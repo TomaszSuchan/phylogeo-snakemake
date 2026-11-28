@@ -17,10 +17,10 @@ rule prepare_invariant_vcf:
         "benchmarks/{project}/prepare_invariant_vcf.txt"
     conda:
         "../envs/python.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["prepare_invariant_vcf"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "prepare_invariant_vcf", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["prepare_invariant_vcf"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["prepare_invariant_vcf"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "prepare_invariant_vcf", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "prepare_invariant_vcf", "runtime")
     shell:
         """
         python {input.script} {input.loci} -o {output.allsites_vcf} --samples-file {input.samples_file} --template-vcf {input.template_vcf} &> {log}
@@ -37,10 +37,10 @@ rule prepare_invariant_vcf_gz:
         "benchmarks/{project}/prepare_invariant_vcf_gz.txt"
     conda:
         "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         vcf-sort {input.vcf} 2> {log} | bgzip -c > {output.vcf}
@@ -90,10 +90,10 @@ rule filter_allsites_frequency:
         expr = _allsites_polymorphic_expr,
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         bcftools view -i 'INFO/INVARIANT=1 || ({params.expr})' \
@@ -111,10 +111,10 @@ rule prepare_invariant_vcf_gz_index:
         "benchmarks/{project}/prepare_invariant_vcf_gz_index.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         bcftools index {input.vcf}  &> {log}
@@ -131,10 +131,10 @@ rule index_allsites_frequency:
         "benchmarks/{project}/index_allsites_frequency.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         bcftools index {input.vcf}  &> {log}
@@ -158,8 +158,8 @@ rule generate_pixy_popmap:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/generate_pixy_popmap_from_indpopdata.py"
 
@@ -197,10 +197,10 @@ rule pixy_stat:
         ),
     conda:
         "../envs/pixy.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "pixy", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "pixy", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "pixy", "runtime")
     shell:
         """
         mkdir -p {params.output_folder}
@@ -227,10 +227,10 @@ rule pixy_fst:
         output_prefix = "{project}.{grouping}.pixy_{fst_type}"
     conda:
         "../envs/pixy.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "pixy", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "pixy", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "pixy", "runtime")
     wildcard_constraints:
         fst_type = "wc|hudson"
     shell:
@@ -278,10 +278,10 @@ rule pixy_dxy:
         output_prefix = "{project}.{grouping}.pixy"
     conda:
         "../envs/pixy.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "pixy", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "pixy", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "pixy", "runtime")
     shell:
         """
         mkdir -p {params.output_folder}
@@ -315,8 +315,8 @@ rule pixy_stat_summary:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy_summary"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy_summary"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "pixy_summary", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "pixy_summary", "runtime")
     script:
         "../scripts/pixy_summary.py"
 
@@ -339,8 +339,8 @@ rule pixy_fst_summary:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy_summary"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy_summary"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "pixy_summary", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "pixy_summary", "runtime")
     script:
         "../scripts/pixy_summary.py"
 
@@ -361,8 +361,8 @@ rule pixy_dxy_summary:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy_summary"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pixy_summary"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "pixy_summary", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "pixy_summary", "runtime")
     script:
         "../scripts/pixy_summary.py"
 
@@ -390,8 +390,8 @@ rule plot_pixy_fst_heatmap:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_pixy_fst_heatmap.R"
 
@@ -415,8 +415,8 @@ rule plot_pixy_dxy_heatmap:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_pixy_dxy_heatmap.R"
 
@@ -452,8 +452,8 @@ rule plot_pixy_stat_barplot:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_pixy_summary_barplot.R"
 
@@ -491,8 +491,8 @@ rule plot_pixy_diversity_combined:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_pixy_diversity_combined.R"
 
@@ -513,7 +513,7 @@ rule plot_pixy_pi_map:
         "../envs/mapmixture.yaml"  # Reuse mapmixture environment
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_pixy_maps.R"

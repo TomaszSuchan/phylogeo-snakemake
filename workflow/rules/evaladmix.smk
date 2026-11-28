@@ -109,10 +109,10 @@ rule evaladmix:
         output_prefix = lambda wildcards, output: str(output.corres),
     conda:
         "../envs/evaladmix.yaml",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "default", "threads"),
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
         """
         if [ "{wildcards.method}" = "structure" ]; then
@@ -168,10 +168,10 @@ rule structure_extract_pfile:
         "benchmarks/{project}/structure_extract_pfile.K{k}.txt"
     conda:
         "../envs/r-pophelper.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/extract_structure_pfile.R"
 
@@ -230,8 +230,8 @@ rule plot_evaladmix:
         "../envs/r-plot.yaml",
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_evaladmix.R"
 
