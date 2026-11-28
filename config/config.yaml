@@ -574,8 +574,8 @@ parameters: &global_params
     #     SiteB: "#377EB8"
 
   popgenstats:
-    width: 8
-    height: 6
+    width: 20.32              # plot width in cm
+    height: 15.24             # plot height in cm
     axis_title_size: 10
     axis_text_size: 8
     group_by: ["Region", "Region2"]
@@ -614,10 +614,10 @@ parameters: &global_params
     mu: 7.0e-9
     year_per_generation: 10
     plot:
-      width: 12
-      height: 8
-      combined_width: 12
-      combined_height: 6
+      width: 30.48            # plot width in cm
+      height: 20.32           # plot height in cm
+      combined_width: 30.48   # combined plot width in cm
+      combined_height: 15.24  # combined plot height in cm
 
   ## AMOVA parameters
   # AMOVA variance partitioning across metadata strata.
