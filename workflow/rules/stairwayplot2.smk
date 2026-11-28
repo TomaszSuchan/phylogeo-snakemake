@@ -201,7 +201,12 @@ rule stairwayplot2_plot_ne_combined:
 rule stairwayplot2_collect_summary:
     """One QC row per population; also the target that pulls in every per-population output."""
     input:
-        unpack(_stairwayplot2_summary_inputs),
+        stats=lambda wildcards: _stairwayplot2_summary_inputs(wildcards)["stats"],
+        ne=lambda wildcards: _stairwayplot2_summary_inputs(wildcards)["ne"],
+        plots=lambda wildcards: _stairwayplot2_summary_inputs(wildcards)["plots"],
+        combined_plot=lambda wildcards: _stairwayplot2_summary_inputs(wildcards)[
+            "combined_plot"
+        ],
     output:
         summary="results/{project}/stairwayplot2/{grouping}/{project}.stairwayplot2_summary.tsv",
     log:
