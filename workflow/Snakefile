@@ -1608,6 +1608,7 @@ wildcard_constraints:
 include: "rules/genetic_distances.smk"
 include: "rules/neighbornet.smk"
 include: "rules/pcoa.smk"
+include: "rules/plot_pca.smk"
 include: "rules/mapi.smk"
 include: "rules/fineradstructure.smk"
 include: "rules/dapc.smk"
