@@ -64,7 +64,9 @@ def get_samples(wildcards):
     # Return empty list if not a string
     return []
 
-# Rule to sort input vcf
+# Rule to sort input vcf.
+# Already-bgzipped inputs with a CSI/TBI are treated as coordinate-sorted:
+# hardlink (or copy) instead of re-running vcf-sort on multi-GB files.
 rule sort_vcf:
     input:
         vcf=lambda wildcards: ipyrad_original_vcf(wildcards),
@@ -83,7 +85,20 @@ rule sort_vcf:
     shell:
         """
         set -euo pipefail
-        vcf-sort {input.vcf} 2> {log} | bgzip -c > {output.vcf}
+        mkdir -p "$(dirname {output.vcf})"
+        in="{input.vcf}"
+        # CSI/TBI implies coordinate-sorted for bcftools; avoid rewriting multi-GB inputs.
+        if [[ "$in" == *.vcf.gz ]] && {{ [[ -f "${{in}}.csi" ]] || [[ -f "${{in}}.tbi" ]]; }}; then
+            src="$(readlink -f "$in")"
+            if ln -f "$src" {output.vcf} 2>/dev/null; then
+                echo "Input already bgzipped and indexed; hardlinked (skipped vcf-sort): $src" > {log}
+            else
+                ln -sfn "$src" {output.vcf}
+                echo "Input already bgzipped and indexed; symlinked (skipped vcf-sort): $src" > {log}
+            fi
+        else
+            vcf-sort "$in" 2> {log} | bgzip -c > {output.vcf}
+        fi
         """
 
 rule index_vcf:
