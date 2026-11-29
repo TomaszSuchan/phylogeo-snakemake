@@ -111,6 +111,9 @@ rule index_vcf:
         "logs/{project}/index_vcf.log"
     benchmark:
         "benchmarks/{project}/index_vcf.txt"
+    params:
+        # readlink -f does not resolve hardlinks; compare inodes to the original input.
+        original=lambda wildcards: ipyrad_original_vcf(wildcards),
     conda:
         "../envs/bcftools.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
@@ -120,14 +123,20 @@ rule index_vcf:
     shell:
         """
         set -euo pipefail
-        src="$(readlink -f {input.vcf})"
-        # Reuse an existing CSI next to the resolved input (e.g. after sort_vcf hardlink/symlink).
-        if [[ -f "${{src}}.csi" ]]; then
-            if ln -f "${{src}}.csi" {output.index} 2>/dev/null; then
-                echo "Reused existing CSI (hardlink): ${{src}}.csi" > {log}
+        sorted="$(readlink -f {input.vcf})"
+        orig="$(readlink -f {params.original})"
+        reuse=""
+        if [[ -f "${{orig}}.csi" ]] && [[ "$(stat -c '%d:%i' "$orig")" == "$(stat -c '%d:%i' "$sorted")" ]]; then
+            reuse="${{orig}}.csi"
+        elif [[ -f "${{sorted}}.csi" ]]; then
+            reuse="${{sorted}}.csi"
+        fi
+        if [[ -n "$reuse" ]]; then
+            if ln -f "$reuse" {output.index} 2>/dev/null; then
+                echo "Reused existing CSI (hardlink): $reuse" > {log}
             else
-                ln -sfn "${{src}}.csi" {output.index}
-                echo "Reused existing CSI (symlink): ${{src}}.csi" > {log}
+                ln -sfn "$reuse" {output.index}
+                echo "Reused existing CSI (symlink): $reuse" > {log}
             fi
         else
             bcftools index -f {input.vcf} &> {log}
@@ -148,28 +157,25 @@ rule create_samples_file:
         samples=lambda wildcards: get_samples(wildcards),
         has_samples=lambda wildcards: "1" if get_samples(wildcards) else "0",
         samples_repr=lambda wildcards: repr(get_samples(wildcards))
+    conda:
+        "../envs/bcftools.yaml"
     shell:
         """
+        set -euo pipefail
+        # bcftools query -l reads only the header (zgrep on a 30G+ bgzip can take many minutes).
+        bcftools query -l {input.vcf} > {output.samples_file}.all 2> {log}
         if [ "{params.has_samples}" = "1" ]; then
-            # First, write the provided samples to a temp file
             python -c "samples = {params.samples_repr}; [print(s) for s in samples]" > {output.samples_file}.tmp
-            # Extract samples from VCF in VCF order, then filter to match provided samples
-            case "{input.vcf}" in
-                *.gz) zgrep "^#CHROM" {input.vcf} | awk '{{for(i=10;i<=NF;i++) print $i}}' | grep -F -f {output.samples_file}.tmp > {output.samples_file} 2> {log} || (rm -f {output.samples_file}.tmp && exit 1) ;;
-                *) grep "^#CHROM" {input.vcf} | awk '{{for(i=10;i<=NF;i++) print $i}}' | grep -F -f {output.samples_file}.tmp > {output.samples_file} 2> {log} || (rm -f {output.samples_file}.tmp && exit 1) ;;
-            esac
-            rm -f {output.samples_file}.tmp
+            grep -F -f {output.samples_file}.tmp {output.samples_file}.all > {output.samples_file} \
+                || (rm -f {output.samples_file}.tmp {output.samples_file}.all && exit 1)
+            rm -f {output.samples_file}.tmp {output.samples_file}.all
         else
-            case "{input.vcf}" in
-                *.gz) zgrep "^#CHROM" {input.vcf} | awk '{{for(i=10;i<=NF;i++) print $i}}' > {output.samples_file} 2> {log} || exit 1 ;;
-                *) grep "^#CHROM" {input.vcf} | awk '{{for(i=10;i<=NF;i++) print $i}}' > {output.samples_file} 2> {log} || exit 1 ;;
-            esac
+            mv {output.samples_file}.all {output.samples_file}
         fi
         """
 
 # Rule to subset samples from VCF using bcftools.
-# With no samples: list, reuse the sorted VCF when INFO/AF is already present
-# (skip a full-file +fill-tags rewrite). Otherwise subset and/or refresh tags.
+# With no samples: list, reuse the sorted VCF (skip a full-file +fill-tags rewrite).
 rule subset_vcf:
     input:
         vcf=rules.sort_vcf.output.vcf,
@@ -197,29 +203,31 @@ rule subset_vcf:
         if [ "{params.has_samples}" = "1" ]; then
             bcftools view -S {input.samples_file} -Ou {input.vcf} | \
             bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
-        elif bcftools view -h {input.vcf} 2>>{log} | grep -q 'ID=AF,'; then
+        else
             src="$(readlink -f {input.vcf})"
             if ln -f "$src" {output.vcf} 2>/dev/null; then
-                echo "No sample subset; INFO/AF present; hardlinked (skipped fill-tags): $src" > {log}
+                echo "No sample subset; hardlinked (skipped fill-tags): $src" > {log}
             else
                 ln -sfn "$src" {output.vcf}
-                echo "No sample subset; INFO/AF present; symlinked (skipped fill-tags): $src" > {log}
+                echo "No sample subset; symlinked (skipped fill-tags): $src" > {log}
             fi
-        else
-            bcftools +fill-tags {input.vcf} -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
         fi
         """
 
 # Rule to index subset VCF
 rule index_subset_vcf:
     input:
-        vcf=rules.subset_vcf.output.vcf
+        vcf=rules.subset_vcf.output.vcf,
+        sorted_index=rules.index_vcf.output.index,
     output:
         index=temporary("results/{project}/filtered_data/{project}.subset.vcf.gz.csi")
     log:
         "logs/{project}/index_subset_vcf.log"
     benchmark:
         "benchmarks/{project}/index_subset_vcf.txt"
+    params:
+        sorted_vcf=rules.sort_vcf.output.vcf,
+        original=lambda wildcards: ipyrad_original_vcf(wildcards),
     conda:
         "../envs/bcftools.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
@@ -229,13 +237,24 @@ rule index_subset_vcf:
     shell:
         """
         set -euo pipefail
-        src="$(readlink -f {input.vcf})"
-        if [[ -f "${{src}}.csi" ]]; then
-            if ln -f "${{src}}.csi" {output.index} 2>/dev/null; then
-                echo "Reused existing CSI (hardlink): ${{src}}.csi" > {log}
+        vcf="$(readlink -f {input.vcf})"
+        sorted="$(readlink -f {params.sorted_vcf})"
+        orig="$(readlink -f {params.original})"
+        vcf_id="$(stat -c '%d:%i' "$vcf")"
+        reuse=""
+        if [[ "$vcf_id" == "$(stat -c '%d:%i' "$sorted")" ]] && [[ -f {input.sorted_index} ]]; then
+            reuse="{input.sorted_index}"
+        elif [[ -f "${{orig}}.csi" ]] && [[ "$vcf_id" == "$(stat -c '%d:%i' "$orig")" ]]; then
+            reuse="${{orig}}.csi"
+        elif [[ -f "${{vcf}}.csi" ]]; then
+            reuse="${{vcf}}.csi"
+        fi
+        if [[ -n "$reuse" ]]; then
+            if ln -f "$reuse" {output.index} 2>/dev/null; then
+                echo "Reused existing CSI (hardlink): $reuse" > {log}
             else
-                ln -sfn "${{src}}.csi" {output.index}
-                echo "Reused existing CSI (symlink): ${{src}}.csi" > {log}
+                ln -sfn "$(readlink -f "$reuse")" {output.index}
+                echo "Reused existing CSI (symlink): $reuse" > {log}
             fi
         else
             bcftools index -f {input.vcf} &> {log}
