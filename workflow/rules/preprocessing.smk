@@ -64,7 +64,9 @@ def get_samples(wildcards):
     # Return empty list if not a string
     return []
 
-# Rule to sort input vcf
+# Rule to sort input vcf.
+# Already-bgzipped inputs with a CSI/TBI are treated as coordinate-sorted:
+# hardlink (or copy) instead of re-running vcf-sort on multi-GB files.
 rule sort_vcf:
     input:
         vcf=lambda wildcards: ipyrad_original_vcf(wildcards),
@@ -83,7 +85,20 @@ rule sort_vcf:
     shell:
         """
         set -euo pipefail
-        vcf-sort {input.vcf} 2> {log} | bgzip -c > {output.vcf}
+        mkdir -p "$(dirname {output.vcf})"
+        in="{input.vcf}"
+        # CSI/TBI implies coordinate-sorted for bcftools; avoid rewriting multi-GB inputs.
+        if [[ "$in" == *.vcf.gz ]] && {{ [[ -f "${{in}}.csi" ]] || [[ -f "${{in}}.tbi" ]]; }}; then
+            src="$(readlink -f "$in")"
+            if ln -f "$src" {output.vcf} 2>/dev/null; then
+                echo "Input already bgzipped and indexed; hardlinked (skipped vcf-sort): $src" > {log}
+            else
+                ln -sfn "$src" {output.vcf}
+                echo "Input already bgzipped and indexed; symlinked (skipped vcf-sort): $src" > {log}
+            fi
+        else
+            vcf-sort "$in" 2> {log} | bgzip -c > {output.vcf}
+        fi
         """
 
 rule index_vcf:
@@ -104,7 +119,19 @@ rule index_vcf:
         runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
     shell:
         """
-        bcftools index -f {input.vcf} &> {log}
+        set -euo pipefail
+        src="$(readlink -f {input.vcf})"
+        # Reuse an existing CSI next to the resolved input (e.g. after sort_vcf hardlink/symlink).
+        if [[ -f "${{src}}.csi" ]]; then
+            if ln -f "${{src}}.csi" {output.index} 2>/dev/null; then
+                echo "Reused existing CSI (hardlink): ${{src}}.csi" > {log}
+            else
+                ln -sfn "${{src}}.csi" {output.index}
+                echo "Reused existing CSI (symlink): ${{src}}.csi" > {log}
+            fi
+        else
+            bcftools index -f {input.vcf} &> {log}
+        fi
         """
 
 # Rule to create samples text file
@@ -140,7 +167,9 @@ rule create_samples_file:
         fi
         """
 
-# Rule to subset samples from VCF using bcftools
+# Rule to subset samples from VCF using bcftools.
+# With no samples: list, reuse the sorted VCF when INFO/AF is already present
+# (skip a full-file +fill-tags rewrite). Otherwise subset and/or refresh tags.
 rule subset_vcf:
     input:
         vcf=rules.sort_vcf.output.vcf,
@@ -164,9 +193,18 @@ rule subset_vcf:
         runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
     shell:
         """
+        set -euo pipefail
         if [ "{params.has_samples}" = "1" ]; then
             bcftools view -S {input.samples_file} -Ou {input.vcf} | \
             bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
+        elif bcftools view -h {input.vcf} 2>>{log} | grep -q 'ID=AF,'; then
+            src="$(readlink -f {input.vcf})"
+            if ln -f "$src" {output.vcf} 2>/dev/null; then
+                echo "No sample subset; INFO/AF present; hardlinked (skipped fill-tags): $src" > {log}
+            else
+                ln -sfn "$src" {output.vcf}
+                echo "No sample subset; INFO/AF present; symlinked (skipped fill-tags): $src" > {log}
+            fi
         else
             bcftools +fill-tags {input.vcf} -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
         fi
@@ -190,7 +228,18 @@ rule index_subset_vcf:
         runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
     shell:
         """
-        bcftools index -f {input.vcf} &> {log}
+        set -euo pipefail
+        src="$(readlink -f {input.vcf})"
+        if [[ -f "${{src}}.csi" ]]; then
+            if ln -f "${{src}}.csi" {output.index} 2>/dev/null; then
+                echo "Reused existing CSI (hardlink): ${{src}}.csi" > {log}
+            else
+                ln -sfn "${{src}}.csi" {output.index}
+                echo "Reused existing CSI (symlink): ${{src}}.csi" > {log}
+            fi
+        else
+            bcftools index -f {input.vcf} &> {log}
+        fi
         """
 
 # Rule to create samples list when relatedness filtering is disabled
