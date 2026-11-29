@@ -87,6 +87,9 @@ rule plot_pca_single:
     output:
         pdf="results/{project}/{pca_plot_dir}/plots/{project}.{pca_plot_tag}-PC{pc1}_PC{pc2}-{pca_style}.pdf",
         rds="results/{project}/{pca_plot_dir}/plots/{project}.{pca_plot_tag}-PC{pc1}_PC{pc2}-{pca_style}.rds",
+    wildcard_constraints:
+        # Keep ancestry barplot/map facets (e.g. snmf.barplot-facet-vertical) out of PCA rules.
+        pca_plot_dir="pcaone|pcaone_EMU|emupca|PCoA|pcaone_miss[^/]*",
     log:
         "logs/{project}/plot_pca_single_{pca_plot_dir}_{pca_plot_tag}_PC{pc1}_PC{pc2}_{pca_style}.log",
     params:
@@ -120,6 +123,8 @@ rule plot_pca_facet:
     output:
         pdf="results/{project}/{pca_plot_dir}/plots/{project}.{pca_plot_tag}-facet-{pca_style}.pdf",
         rds="results/{project}/{pca_plot_dir}/plots/{project}.{pca_plot_tag}-facet-{pca_style}.rds",
+    wildcard_constraints:
+        pca_plot_dir="pcaone|pcaone_EMU|emupca|PCoA|pcaone_miss[^/]*",
     log:
         "logs/{project}/plot_pca_facet_{pca_plot_dir}_{pca_plot_tag}_{pca_style}.log",
     params:
