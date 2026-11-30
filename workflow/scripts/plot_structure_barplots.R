@@ -274,7 +274,8 @@ ggsave_pdf(
   dpi = dpi
 )
 
-# Save barplot ggplot object as RDS (facet script reads panel layout attributes).
+# Capture pre-rendered facet grobs while the ggplot is still live. ggplot2 4.x
+# S7 plots do not reload from saveRDS (scales/theme properties break).
 bottom_margin_pt <- ifelse(
   site_labels_angle >= 45,
   max(30, site_labels_size * 5),
@@ -283,11 +284,23 @@ bottom_margin_pt <- ifelse(
 top_margin_pt <- 5
 site_label_height_in <- bottom_margin_pt / 72
 bar_height_in <- height - (bottom_margin_pt + top_margin_pt) / 72
-attr(structure_barplot, "panel_width") <- width
-attr(structure_barplot, "panel_height") <- height
-attr(structure_barplot, "panel_bottom_margin_pt") <- bottom_margin_pt
-attr(structure_barplot, "panel_bar_height_in") <- bar_height_in
-attr(structure_barplot, "panel_site_label_height_in") <- site_label_height_in
-saveRDS(structure_barplot, file = output_barplot_rds)
+
+facet_utils <- tryCatch({
+  script_dir <- dirname(normalizePath(snakemake@script))
+  file.path(script_dir, "plot_structure_barplot_facet_utils.R")
+}, error = function(e) "workflow/scripts/plot_structure_barplot_facet_utils.R")
+source(facet_utils)
+
+facet_panel <- capture_barplot_facet_panel(
+  structure_barplot,
+  flip_axis = flip_axis,
+  panel_gap_pt = 8,
+  panel_width = width,
+  panel_height = height,
+  bar_height_in = bar_height_in,
+  site_label_height_in = site_label_height_in,
+  bottom_margin_pt = bottom_margin_pt
+)
+saveRDS(facet_panel, file = output_barplot_rds)
 
 cat("Successfully created structure barplot\n")

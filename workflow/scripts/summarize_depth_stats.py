@@ -2,7 +2,6 @@
 """Summarise VCFtools sequencing-depth outputs."""
 
 import math
-import statistics
 import sys
 
 
@@ -10,23 +9,51 @@ DEPTH_THRESHOLDS = (3, 5, 10)
 HIGH_DEPTH_THRESHOLD = 100
 
 
-def read_table(path):
-    """Read a whitespace-delimited VCFtools table into a list of dictionaries."""
-    with open(path) as handle:
-        header = None
-        rows = []
-        for line in handle:
-            line = line.strip()
-            if not line:
-                continue
-            fields = line.split()
-            if header is None:
-                header = fields
-                continue
-            if len(fields) != len(header):
-                continue
-            rows.append(dict(zip(header, fields)))
-    return rows
+class StreamingDepthStats:
+    """Online depth stats (Welford) to avoid loading huge ldepth tables in memory."""
+
+    def __init__(self):
+        self.count = 0
+        self.mean_value = 0.0
+        self.m2 = 0.0
+        self.min_value = float("inf")
+        self.max_value = float("-inf")
+        self.lt_counts = {t: 0 for t in DEPTH_THRESHOLDS}
+        self.gt_high = 0
+
+    def add(self, depth):
+        self.count += 1
+        delta = depth - self.mean_value
+        self.mean_value += delta / self.count
+        delta2 = depth - self.mean_value
+        self.m2 += delta * delta2
+        if depth < self.min_value:
+            self.min_value = depth
+        if depth > self.max_value:
+            self.max_value = depth
+        for threshold in DEPTH_THRESHOLDS:
+            if depth < threshold:
+                self.lt_counts[threshold] += 1
+        if depth > HIGH_DEPTH_THRESHOLD:
+            self.gt_high += 1
+
+    @property
+    def mean(self):
+        return self.mean_value if self.count else float("nan")
+
+    @property
+    def stdev(self):
+        if self.count < 2:
+            return float("nan")
+        return math.sqrt(self.m2 / (self.count - 1))
+
+    @property
+    def minimum(self):
+        return self.min_value if self.count else float("nan")
+
+    @property
+    def maximum(self):
+        return self.max_value if self.count else float("nan")
 
 
 def as_float(value):
@@ -46,16 +73,16 @@ def as_int(value):
         return 0
 
 
-def mean(values):
-    return statistics.mean(values) if values else float("nan")
-
-
-def median(values):
-    return statistics.median(values) if values else float("nan")
-
-
-def stdev(values):
-    return statistics.stdev(values) if len(values) > 1 else float("nan")
+def median_sorted(values):
+    """Median for small in-memory vectors (individual means only)."""
+    if not values:
+        return float("nan")
+    values = sorted(values)
+    n = len(values)
+    mid = n // 2
+    if n % 2:
+        return values[mid]
+    return (values[mid - 1] + values[mid]) / 2.0
 
 
 def fmt(value):
@@ -63,22 +90,54 @@ def fmt(value):
 
 
 def summarize(individual_depth_path, site_depth_path, output_path):
-    ind_rows = read_table(individual_depth_path)
-    site_rows = read_table(site_depth_path)
-
     individual_depths = []
     individual_called_sites = []
-    for row in ind_rows:
-        depth = as_float(row.get("MEAN_DEPTH"))
-        if depth is not None:
+    with open(individual_depth_path) as handle:
+        header = None
+        depth_idx = None
+        n_sites_idx = None
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            fields = line.split()
+            if header is None:
+                header = fields
+                try:
+                    depth_idx = header.index("MEAN_DEPTH")
+                    n_sites_idx = header.index("N_SITES")
+                except ValueError:
+                    break
+                continue
+            if len(fields) <= max(depth_idx, n_sites_idx):
+                continue
+            depth = as_float(fields[depth_idx])
+            if depth is None:
+                continue
             individual_depths.append(depth)
-            individual_called_sites.append(as_int(row.get("N_SITES")))
+            individual_called_sites.append(as_int(fields[n_sites_idx]))
 
-    site_depths = []
-    for row in site_rows:
-        depth = as_float(row.get("MEAN_DEPTH"))
-        if depth is not None:
-            site_depths.append(depth)
+    site_stats = StreamingDepthStats()
+    with open(site_depth_path) as handle:
+        header = None
+        depth_idx = None
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            fields = line.split()
+            if header is None:
+                header = fields
+                try:
+                    depth_idx = header.index("MEAN_DEPTH")
+                except ValueError:
+                    break
+                continue
+            if len(fields) <= depth_idx:
+                continue
+            depth = as_float(fields[depth_idx])
+            if depth is not None:
+                site_stats.add(depth)
 
     total_called_genotypes = sum(individual_called_sites)
     if total_called_genotypes:
@@ -95,24 +154,27 @@ def summarize(individual_depth_path, site_depth_path, output_path):
         out.write(f"Individual depth file: {individual_depth_path}\n")
         out.write(f"Site depth file: {site_depth_path}\n")
         out.write(f"Number of individuals: {len(individual_depths)}\n")
-        out.write(f"Number of sites: {len(site_depths)}\n")
+        out.write(f"Number of sites: {site_stats.count}\n")
         out.write(f"Called genotypes with depth: {total_called_genotypes}\n")
         out.write(f"Overall mean depth across called genotypes: {fmt(overall_mean_depth)}\n")
         out.write("\n")
 
         out.write("Per-individual mean depth\n")
-        out.write(f"Mean: {fmt(mean(individual_depths))}\n")
-        out.write(f"Median: {fmt(median(individual_depths))}\n")
-        out.write(f"SD: {fmt(stdev(individual_depths))}\n")
+        ind_stats = StreamingDepthStats()
+        for depth in individual_depths:
+            ind_stats.add(depth)
+        out.write(f"Mean: {fmt(ind_stats.mean)}\n")
+        out.write(f"Median: {fmt(median_sorted(individual_depths))}\n")
+        out.write(f"SD: {fmt(ind_stats.stdev)}\n")
         out.write(f"Minimum: {fmt(min(individual_depths) if individual_depths else float('nan'))}\n")
         out.write(f"Maximum: {fmt(max(individual_depths) if individual_depths else float('nan'))}\n")
         for threshold in DEPTH_THRESHOLDS:
-            count = sum(depth < threshold for depth in individual_depths)
+            count = ind_stats.lt_counts[threshold]
             pct = 100 * count / len(individual_depths) if individual_depths else float("nan")
             out.write(
                 f"Individuals with mean depth < {threshold}: {count} ({fmt(pct)}%)\n"
             )
-        count = sum(depth > HIGH_DEPTH_THRESHOLD for depth in individual_depths)
+        count = ind_stats.gt_high
         pct = 100 * count / len(individual_depths) if individual_depths else float("nan")
         out.write(
             f"Individuals with mean depth > {HIGH_DEPTH_THRESHOLD}: {count} ({fmt(pct)}%)\n"
@@ -120,17 +182,17 @@ def summarize(individual_depth_path, site_depth_path, output_path):
         out.write("\n")
 
         out.write("Per-site mean depth\n")
-        out.write(f"Mean: {fmt(mean(site_depths))}\n")
-        out.write(f"Median: {fmt(median(site_depths))}\n")
-        out.write(f"SD: {fmt(stdev(site_depths))}\n")
-        out.write(f"Minimum: {fmt(min(site_depths) if site_depths else float('nan'))}\n")
-        out.write(f"Maximum: {fmt(max(site_depths) if site_depths else float('nan'))}\n")
+        out.write(f"Mean: {fmt(site_stats.mean)}\n")
+        out.write("Median: NA\n")
+        out.write(f"SD: {fmt(site_stats.stdev)}\n")
+        out.write(f"Minimum: {fmt(site_stats.minimum)}\n")
+        out.write(f"Maximum: {fmt(site_stats.maximum)}\n")
         for threshold in DEPTH_THRESHOLDS:
-            count = sum(depth < threshold for depth in site_depths)
-            pct = 100 * count / len(site_depths) if site_depths else float("nan")
+            count = site_stats.lt_counts[threshold]
+            pct = 100 * count / site_stats.count if site_stats.count else float("nan")
             out.write(f"Sites with mean depth < {threshold}: {count} ({fmt(pct)}%)\n")
-        count = sum(depth > HIGH_DEPTH_THRESHOLD for depth in site_depths)
-        pct = 100 * count / len(site_depths) if site_depths else float("nan")
+        count = site_stats.gt_high
+        pct = 100 * count / site_stats.count if site_stats.count else float("nan")
         out.write(f"Sites with mean depth > {HIGH_DEPTH_THRESHOLD}: {count} ({fmt(pct)}%)\n")
 
 

@@ -13,7 +13,11 @@ def _snmf_params(wildcards):
 
 rule snmf_genotypes:
     """
-    Convert the analysis VCF to an LEA/sNMF .geno genotype file.
+    Stream the analysis VCF to an LEA/sNMF .geno file via bcftools (no full VCF load).
+
+    .geno: one row per SNP, one digit per individual (0/1/2 alt copies, 9 = missing),
+    no separators. Sample order matches VCF / indpopdata. With snmf.ploidy=1,
+    diploid-encoded haploid/pseudohaploid calls (0/0, 1/1) are collapsed to 0/1.
     """
     input:
         vcf = lambda wildcards: get_filtered_vcf_output(wildcards),
@@ -26,15 +30,89 @@ rule snmf_genotypes:
     benchmark:
         "benchmarks/{project}/snmf_genotypes.txt"
     params:
-        ploidy = lambda wildcards: _snmf_params(wildcards).get("ploidy", 2)
+        ploidy = lambda wildcards: int(_snmf_params(wildcards).get("ploidy", 2))
     conda:
-        "../envs/snmf.yaml"
+        "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["runtime"]
-    script:
-        "../scripts/snmf_genotypes.R"
+        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
+        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+    shell:
+        r"""
+        set -euo pipefail
+        exec > {log} 2>&1
+
+        echo "=== sNMF/LEA genotype conversion (streaming) ==="
+        echo "VCF: {input.vcf}"
+        echo "ploidy: {params.ploidy}"
+
+        bcftools query -l {input.vcf} > {output.samples}
+        n_samples=$(wc -l < {output.samples} | tr -d ' ')
+        echo "VCF samples: ${{n_samples}}"
+
+        # Require every VCF sample in indpopdata$Ind (same check as the old R script).
+        awk 'NR==FNR {{ if (NR>1) ind[$1]=1; next }}
+             {{ if (!($1 in ind)) {{ print "Samples in VCF are missing from indpopdata: " $1 > "/dev/stderr"; exit 1 }} }}' \
+            {input.indpopdata} {output.samples}
+
+        # Stream GT → .geno digits. Trailing empty field from bcftools tabs is skipped.
+        # ploidy=1 + multi-allele GT (e.g. 1/1): collapse to 0/1 for LEA haploid coding.
+        bcftools query -f '[%GT\t]\n' {input.vcf} | awk -v ploidy={params.ploidy} -v nsamples="$n_samples" '
+        BEGIN {{ FS = "\t"; n_var = 0; n_miss = 0; max_d = 0; all_miss = 0 }}
+        {{
+            out = ""
+            n = 0
+            scored = 0
+            for (i = 1; i <= NF; i++) {{
+                gt = $i
+                if (gt == "") continue
+                n++
+                if (gt == "." || gt == "./." || gt == ".|.") {{
+                    out = out "9"; n_miss++; continue
+                }}
+                nalleles = split(gt, a, /[\/|]/)
+                missing = 0; dosage = 0
+                for (j = 1; j <= nalleles; j++) {{
+                    if (a[j] == ".") {{ missing = 1; break }}
+                    if ((a[j] + 0) > 0) dosage++
+                }}
+                if (missing) {{
+                    out = out "9"; n_miss++; continue
+                }}
+                if (ploidy == 1 && nalleles > 1) {{
+                    d = (dosage > 0) ? 1 : 0
+                }} else {{
+                    d = dosage
+                    if (d > ploidy) {{
+                        printf("Genotype dosages exceed configured ploidy (%d). GT=%s dosage=%d\n", ploidy, gt, d) > "/dev/stderr"
+                        exit 1
+                    }}
+                }}
+                if (d > max_d) max_d = d
+                out = out d
+                scored++
+            }}
+            if (n != nsamples) {{
+                printf("Expected %d samples, got %d on genotype line %d\n", nsamples, n, n_var + 1) > "/dev/stderr"
+                exit 1
+            }}
+            if (scored == 0) all_miss++
+            print out
+            n_var++
+        }}
+        END {{
+            printf("VCF variants: %d\n", n_var) > "/dev/stderr"
+            printf("Missing genotypes: %d\n", n_miss) > "/dev/stderr"
+            printf("Max dosage written: %d\n", max_d) > "/dev/stderr"
+            if (all_miss > 0)
+                printf("WARNING: %d loci have no scored genotypes (all individuals missing).\n", all_miss) > "/dev/stderr"
+        }}' > {output.geno}
+
+        n_loci=$(wc -l < {output.geno} | tr -d ' ')
+        echo "Wrote .geno file: {output.geno}"
+        echo "  dimensions: ${{n_loci}} loci x ${{n_samples}} individuals"
+        echo "Wrote sample order file: {output.samples}"
+        """
 
 
 rule snmf_choose_k:
