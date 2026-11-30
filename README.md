@@ -98,7 +98,7 @@ Column names are matched exactly, including spelling and case. If `popdata` cont
 
 ### Choosing Analyses
 
-Per-project analysis flags include `structure`, `faststructure`, `admixture`, `evaladmix`, `tess3`, `snmf`, `alstructure`, `construct`, `treemix`, `dapc`, `spca`, `winpca`, `pcaone`, `pcaone_emu`, `pcaone_miss`, `emupca`, `gen_dist`, `pcoa`, `neighbornet`, `mapi`, `pixy`, `genome_scan`, `relatedness`, `roh`, `amova`, `iqtree`, `iqtree_trimal`, `iqtree_robust`, `njtree`, `rapidnj_snp`, `fineradstructure`, `popgenstats`, `gone2`, `currentne2`, and `stairwayplot2`. Set a flag to `true` to request that module's final outputs. Flag names are checked against the `ANALYSES` list in `workflow/Snakefile`: an unknown flag stops the workflow and names the closest valid flag. The retired `plot_map` and `vcf2pcacluster` flags and the not-yet-wired `moments_sfs` and `moments_ld` only print a warning when enabled.
+Per-project analysis flags include `structure`, `faststructure`, `admixture`, `evaladmix`, `tess3`, `snmf`, `alstructure`, `construct`, `treemix`, `dapc`, `spca`, `winpca`, `pcaone`, `pcaone_emu`, `pcaone_miss`, `emupca`, `gen_dist`, `pcoa`, `neighbornet`, `mapi`, `pixy`, `genome_scan`, `relatedness`, `roh`, `amova`, `iqtree`, `iqtree_trimal`, `iqtree_robust`, `njtree`, `rapidnj_snp`, `fineradstructure`, `popgenstats`, `gone2`, `currentne2`, and `stairwayplot2`. Set a flag to `true` to request that module's final outputs. Flag names are checked against the `ANALYSES` list in `workflow/Snakefile`: an unknown flag stops the workflow and names the closest valid flag.
 
 Some flags need companion settings:
 
