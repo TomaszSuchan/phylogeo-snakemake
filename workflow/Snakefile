@@ -370,19 +370,38 @@ def _relatedness_color_by_columns(project_params):
     return ["none"]
 
 
+def _metadata_group_colors(project, group_col, default=None):
+    """Canonical named colours from parameters.group_colors.{group_col}.colors.
+
+    Also accepts a flat map under group_colors.{group_col} (level -> hex).
+    """
+    if not group_col or str(group_col).strip().lower() == "none":
+        return default
+    gc = config["projects"][project]["parameters"].get("group_colors", {})
+    group_cfg = gc.get(group_col)
+    if not isinstance(group_cfg, dict) or not group_cfg:
+        return default
+    colors = group_cfg.get("colors")
+    if colors:
+        return colors
+    # Flat form: Region: {Alps: "#...", ...} with no nested colors key.
+    if all(isinstance(v, str) for v in group_cfg.values()):
+        return group_cfg
+    return default
+
+
 def _relatedness_plot_group_colors(project, color_by):
     """Named node colors for a relatedness network `{color_by}` column.
 
-    Reads relatedness_plot.{color_by}.colors, then pca_plot.{color_by}.colors.
+    Prefers relatedness_plot.{color_by}.colors, then parameters.group_colors.
     """
     if not color_by or str(color_by).strip().lower() == "none":
         return None
     params = config["projects"][project]["parameters"]
-    for section in ("relatedness_plot", "pca_plot"):
-        group_cfg = params.get(section, {}).get(color_by)
-        if isinstance(group_cfg, dict) and group_cfg.get("colors"):
-            return group_cfg["colors"]
-    return None
+    group_cfg = params.get("relatedness_plot", {}).get(color_by)
+    if isinstance(group_cfg, dict) and group_cfg.get("colors"):
+        return group_cfg["colors"]
+    return _metadata_group_colors(project, color_by)
 
 
 def _neighbornet_color_by_columns(project_params):
@@ -730,13 +749,22 @@ def _roh_group_by_columns_from_params(params):
 
 
 def _roh_group_setting(project, group_col, key, default=None):
-    """Read per-group ROH settings from roh.{group_col}.{key}, with legacy roh.colors fallback."""
+    """Read per-group ROH settings from roh.{group_col}.{key}.
+
+    Colour lookup order: roh.{group_col}.colors → roh.colors.{group_col} →
+    parameters.group_colors.
+    """
     roh = config["projects"][project]["parameters"].get("roh", {})
     group_cfg = roh.get(group_col)
+    if isinstance(group_cfg, dict) and key in group_cfg and group_cfg.get(key) is not None:
+        return group_cfg.get(key)
+    if key == "colors":
+        legacy = roh.get("colors", {}).get(group_col)
+        if legacy:
+            return legacy
+        return _metadata_group_colors(project, group_col, default)
     if isinstance(group_cfg, dict):
         return group_cfg.get(key, default)
-    if key == "colors":
-        return roh.get("colors", {}).get(group_col, default)
     return default
 
 
@@ -792,27 +820,45 @@ def _genome_scan_plot_style_params(wildcards):
 
 
 def _neighbornet_group_setting(project, group_col, key, default=None):
-    """Read per-group NeighborNet settings from neighbornet.{group_col}.{key}, with legacy fallbacks."""
+    """Read per-group NeighborNet settings from neighbornet.{group_col}.{key}.
+
+    Colour lookup order: neighbornet.{group_col}.colors → legacy neighbornet
+    colour maps → parameters.group_colors.
+    """
     nn = config["projects"][project]["parameters"].get("neighbornet", {})
     group_cfg = nn.get(group_col)
-    if isinstance(group_cfg, dict):
-        return group_cfg.get(key, default)
+    if isinstance(group_cfg, dict) and key in group_cfg and group_cfg.get(key) is not None:
+        return group_cfg.get(key)
     if key == "colors":
         legacy = nn.get("neigbournet_colors") or nn.get("neighbornet_colors")
         if legacy:
             return legacy
-        return nn.get("colors", {}).get(group_col, default)
+        legacy_nested = nn.get("colors", {}).get(group_col)
+        if legacy_nested:
+            return legacy_nested
+        return _metadata_group_colors(project, group_col, default)
+    if isinstance(group_cfg, dict):
+        return group_cfg.get(key, default)
     return default
 
 
 def _pixy_group_setting(project, group_col, key, default=None):
-    """Read per-group pixy settings from pixy.{group_col}.{key}, with legacy pixy.colors fallback."""
+    """Read per-group pixy settings from pixy.{group_col}.{key}.
+
+    Colour lookup order: pixy.{group_col}.colors → pixy.colors.{group_col} →
+    parameters.group_colors.
+    """
     pixy = config["projects"][project]["parameters"].get("pixy", {})
     group_cfg = pixy.get(group_col)
+    if isinstance(group_cfg, dict) and key in group_cfg and group_cfg.get(key) is not None:
+        return group_cfg.get(key)
+    if key == "colors":
+        legacy = pixy.get("colors", {}).get(group_col)
+        if legacy:
+            return legacy
+        return _metadata_group_colors(project, group_col, default)
     if isinstance(group_cfg, dict):
         return group_cfg.get(key, default)
-    if key == "colors":
-        return pixy.get("colors", {}).get(group_col, default)
     return default
 
 
@@ -840,8 +886,16 @@ def _popgenstats_plot_style_params(wildcards):
 
 
 def _group_setting(section, project, column, key, default=None):
-    """Read per-group settings from parameters.{section}.{column}.{key}."""
+    """Read per-group settings from parameters.{section}.{column}.{key}.
+
+    For key \"colors\", falls back to parameters.group_colors when the section
+    block omits colours.
+    """
     group_cfg = config["projects"][project]["parameters"].get(section, {}).get(column)
+    if isinstance(group_cfg, dict) and key in group_cfg and group_cfg.get(key) is not None:
+        return group_cfg.get(key)
+    if key == "colors":
+        return _metadata_group_colors(project, column, default)
     if isinstance(group_cfg, dict):
         return group_cfg.get(key, default)
     return default
@@ -863,13 +917,20 @@ def _pca_plot_setting(project, key, default=None):
 
 
 def _fineradstructure_plot_setting(project, col, key, default=None):
-    """Read per-column fineRADstructure plot settings from fineradstructure.plot.{col}.{key}."""
+    """Read per-column fineRADstructure plot settings from fineradstructure.plot.{col}.{key}.
+
+    For colours, falls back to parameters.group_colors.
+    """
     plot_cfg = (
         config["projects"][project]["parameters"]
         .get("fineradstructure", {})
         .get("plot", {})
     )
     col_cfg = plot_cfg.get(col)
+    if isinstance(col_cfg, dict) and key in col_cfg and col_cfg.get(key) is not None:
+        return col_cfg.get(key)
+    if key == "colors":
+        return _metadata_group_colors(project, col, default)
     if isinstance(col_cfg, dict):
         return col_cfg.get(key, default)
     return default
@@ -951,13 +1012,22 @@ def _population_map_color_by_columns_from_params(params):
 
 
 def _population_map_group_setting(project, group_col, key, default=None):
-    """Read per-group population_map settings from population_map.{group_col}.{key}."""
+    """Read per-group population_map settings from population_map.{group_col}.{key}.
+
+    Colour lookup order: population_map.{group_col}.colors →
+    population_map.colors.{group_col} → parameters.group_colors.
+    """
     pm = config["projects"][project]["parameters"].get("population_map", {})
     group_cfg = pm.get(group_col)
+    if isinstance(group_cfg, dict) and key in group_cfg and group_cfg.get(key) is not None:
+        return group_cfg.get(key)
+    if key == "colors":
+        legacy = pm.get("colors", {}).get(group_col)
+        if legacy:
+            return legacy
+        return _metadata_group_colors(project, group_col, default)
     if isinstance(group_cfg, dict):
         return group_cfg.get(key, default)
-    if key == "colors":
-        return pm.get("colors", {}).get(group_col, default)
     return default
 
 
