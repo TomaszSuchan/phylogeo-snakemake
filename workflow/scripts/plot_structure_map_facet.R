@@ -54,6 +54,20 @@ message(sprintf("Building %s map facet from K = %s", method_label, paste(map_ks,
 map_panels <- lapply(snakemake@input[map_input_names], read_panel_grob)
 ncol_maps <- max(1L, min(ncol_maps, length(map_panels)))
 nrow_maps <- max(1L, ceiling(length(map_panels) / ncol_maps))
+page_width <- ncol_maps * panel_width
+page_height <- nrow_maps * panel_height
+
+# Widen the grid if the page would be extremely tall (many K × tall map panels).
+max_page_in <- 49
+if (page_height > max_page_in && panel_height > 0) {
+  nrow_max <- max(1L, floor(max_page_in / panel_height))
+  ncol_maps <- max(ncol_maps, as.integer(ceiling(length(map_panels) / nrow_max)))
+  ncol_maps <- min(ncol_maps, length(map_panels))
+  nrow_maps <- max(1L, ceiling(length(map_panels) / ncol_maps))
+  page_width <- ncol_maps * panel_width
+  page_height <- nrow_maps * panel_height
+  message(sprintf("Adjusted map facet to %d columns to keep height near %.0f in", ncol_maps, max_page_in))
+}
 
 combined_plot <- wrap_plots(map_panels, ncol = ncol_maps) +
   plot_layout(widths = 1, heights = 1) +
@@ -64,9 +78,6 @@ combined_plot <- wrap_plots(map_panels, ncol = ncol_maps) +
       plot.tag.position = c(0.5, 1)
     )
   )
-
-page_width <- ncol_maps * panel_width
-page_height <- nrow_maps * panel_height
 
 message(sprintf(
   "Saving facet PDF: %s (%d columns, %.1f x %.1f in)",

@@ -12,12 +12,15 @@ ggsave_pdf <- function(
   filename,
   plot = ggplot2::last_plot(),
   ...,
-  device = cairo_pdf_device()
+  device = cairo_pdf_device(),
+  limitsize = FALSE
 ) {
+  # Facet PDFs (many K panels) routinely exceed ggplot2's 50-inch default cap.
   ggplot2::ggsave(
     filename = filename,
     plot = plot,
     device = device,
+    limitsize = limitsize,
     ...
   )
 }

@@ -67,22 +67,14 @@ message(sprintf(
 ))
 
 barplot_paths <- snakemake@input[barplot_input_names]
-panels_raw <- lapply(barplot_paths, function(path) {
-  p <- readRDS(path)
-  if (!inherits(p, "ggplot")) {
-    stop("Expected ggplot in ", path)
-  }
-  p
-})
+panels <- lapply(barplot_paths, read_barplot_facet_panel)
 
 # Build the column-layout gtable (no legend padding; the vertical facet has no
 # legend), then rotate it 90 degrees clockwise.
 facet <- build_barplot_facet_gtable(
-  panels_raw = panels_raw,
+  panels = panels,
   barplot_ks = barplot_ks,
-  flip_axis = FALSE,
   label_width_in = label_width,
-  panel_gap_pt = panel_gap_pt,
   legend_pad_in = 0
 )
 

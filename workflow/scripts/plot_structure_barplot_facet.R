@@ -60,20 +60,15 @@ message(sprintf(
 ))
 
 barplot_paths <- snakemake@input[barplot_input_names]
-panels_raw <- lapply(barplot_paths, function(path) {
-  p <- readRDS(path)
-  if (!inherits(p, "ggplot")) {
-    stop("Expected ggplot in ", path)
-  }
-  p
-})
+panels <- lapply(barplot_paths, read_barplot_facet_panel)
+if (isTRUE(flip_axis) && !isTRUE(panels[[1L]]$flip_axis)) {
+  stop("Facet flip_axis=TRUE but barplot panels were captured with flip_axis=FALSE; re-run barplots.")
+}
 
 facet <- build_barplot_facet_gtable(
-  panels_raw = panels_raw,
+  panels = panels,
   barplot_ks = barplot_ks,
-  flip_axis = flip_axis,
   label_width_in = label_width,
-  panel_gap_pt = panel_gap_pt,
   legend_pad_in = legend_pad_in
 )
 
