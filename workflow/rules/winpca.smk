@@ -10,7 +10,11 @@ def _winpca_resources(wildcards, key):
 
 
 def _winpca_color_flag(wildcards):
+    # Prefer winpca.colors; else parameters.group_colors for winpca.color_by.
     colors = _winpca_params(wildcards).get("colors") or {}
+    if not colors:
+        color_by = _winpca_params(wildcards).get("color_by", "Region")
+        colors = _metadata_group_colors(wildcards.project, color_by) or {}
     if not colors:
         return ""
     parts = [f"{g}:{h.lstrip('#')}" for g, h in colors.items()]

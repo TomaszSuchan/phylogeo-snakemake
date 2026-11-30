@@ -70,7 +70,7 @@ rule snmf_genotypes:
                 if (gt == "." || gt == "./." || gt == ".|.") {{
                     out = out "9"; n_miss++; continue
                 }}
-                nalleles = split(gt, a, /[\/|]/)
+                nalleles = split(gt, a, "[/|]")
                 missing = 0; dosage = 0
                 for (j = 1; j <= nalleles; j++) {{
                     if (a[j] == ".") {{ missing = 1; break }}

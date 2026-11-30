@@ -22,6 +22,19 @@ parameters: &global_params
   # pop1  52.23 21.01 region1
   # pop2  51.50 -0.13 region2
   # popdata: "data/myproject.popdata.txt"
+
+  ## Named colours for metadata columns (PCA, maps, ROH, pixy, NeighborNet, …)
+  # Single source for categorical level → hex. Analysis sections may still set
+  # {section}.{Column}.colors to override; otherwise they read this block.
+  # group_colors:
+  #   Region:
+  #     colors:
+  #       North: "#E41A1C"
+  #       South: "#377EB8"
+  #   Site:
+  #     colors:
+  #       SiteA: "#4DAF4A"
+  #       SiteB: "#984EA3"
   
   ## Preprocessing parameters
   #
@@ -231,15 +244,7 @@ parameters: &global_params
     map_outline: true
     color_by: ["Region"]
     color_point_size: 2
-    # Categorical columns use optional per-group colours below (same pattern as roh.{group_col}.colors).
-    # Region:
-    #   colors:
-    #     North: "#E41A1C"
-    #     South: "#377EB8"
-    # Site:
-    #   colors:
-    #     SiteA: "#4DAF4A"
-    #     SiteB: "#984EA3"
+    # Per-group colours: parameters.group_colors (or population_map.{col}.colors override).
 
   ## MAPI parameters
   # Spatial MAPI maps highlight areas where genetic distances are unusually high or low.
@@ -338,6 +343,7 @@ parameters: &global_params
   # Discriminant analysis of principal components for genotype-based clustering.
   # K range is driven by the top-level k_values list (K >= 2; K=1 is skipped as DAPC requires at least 2 clusters)
   dapc:
+    ploidy: 2            # max allele dosage in the analysis VCF (1 for haploid/pseudohaploid)
     n_pca: 50            # number of PCA axes to retain (can be informed by PCAone outputs)
     n_da: 10             # number of discriminant axes to retain
     n_rep: 30            # number of cross-validation replicates (reserved for future use)
@@ -435,6 +441,7 @@ parameters: &global_params
     snp_windows: false
     color_by: Region
     numeric: false
+    # Empty → use parameters.group_colors for color_by; or set an explicit map here.
     colors: {}
 
   spca_map:
@@ -480,27 +487,14 @@ parameters: &global_params
                # e.g., pc_max=4 generates: 1/2, 2/3, 3/4, 1/3, 2/4, 1/4
     color_by: ["Region"]  # columns in indpopdata to color points by (must match your column names!)
     # Numeric columns (e.g. Lon, Lat) use a continuous viridis fill scale automatically.
-    # Categorical columns use optional per-group colours below (same pattern as roh.{group_col}.colors).
-    # Region:
-    #   colors:
-    #     North: "#E41A1C"
-    #     South: "#377EB8"
-    # Site:
-    #   colors:
-    #     SiteA: "#4DAF4A"
-    #     SiteB: "#984EA3"
+    # Categorical colours: parameters.group_colors (or pca_plot.{col}.colors override).
   # Pairwise kinship/IBD network plot settings for the relatedness analysis.
   relatedness_plot:
     color_by: ["none"]          # columns in indpopdata used to color network nodes; "none" disables node coloring
     plot_all: false             # when true, include unrelated individuals as isolated nodes in network plots
     width: 30.48                # network plot width in cm (12 in)
     height: 25.4                # network plot height in cm (10 in)
-    # Optional per-group colours for each color_by column (same pattern as roh.{group_col}.colors).
-    # Falls back to pca_plot.{group_col}.colors when unset.
-    # Region:
-    #   colors:
-    #     North: "#E41A1C"
-    #     South: "#377EB8"
+    # Node colours: parameters.group_colors (or relatedness_plot.{col}.colors override).
 
   # Shared population stratification for vcftools, PLINK --genome, and R related.
   # Not used by KING or PC-Relate (full-sample estimators).
@@ -558,22 +552,11 @@ parameters: &global_params
     point_size: 3        # size of points on genetic diversity maps
     map_outline: true    # add point outlines (true/false, default: true)
     # One block per group_by column. Omit a column for grey bars and alphabetical order.
-    # sort_order: values from that column, in the order to plot them. Values left
-    # out are appended alphabetically.
-    # sort_by: an indpopdata column, used only when sort_order is empty.
-    # colors: fill for each value of that column.
+    # sort_order / sort_by: order levels; colours come from parameters.group_colors
+    # (or pixy.{col}.colors override).
     # Region:
     #   sort_order: ["South", "North"]
     #   sort_by: ["Site"]
-    #   colors:
-    #     North: "#E41A1C"
-    #     South: "#377EB8"
-    # Site:
-    #   sort_order: ["SiteB", "SiteA"]
-    #   sort_by: ["Region"]
-    #   colors:
-    #     SiteA: "#E41A1C"
-    #     SiteB: "#377EB8"
 
   popgenstats:
     width: 20.32              # plot width in cm
@@ -584,16 +567,9 @@ parameters: &global_params
     min_individuals: 2
     # Bootstrap replicates for pairwise WC Fst confidence intervals (boot.ppfst)
     nboot: 1000
-    #Region:
-    #  sort_by:
-    #  colors:
-    #    'North': '#E41A1C'
-    #    'South': '#377EB8'
-    #Region2:
-    #  sort_by: ["Region"]
-    #  colors:
-    #    'North': '#E41A1C'
-    #    'South': '#377EB8'
+    # Optional sort_by per group_by column; colours from parameters.group_colors.
+    # Region:
+    #   sort_by:
 
   ## Stairway Plot 2 (per-population folded SFS under results/<project>/stairwayplot2/easysfs/)
   stairwayplot2:
@@ -603,11 +579,9 @@ parameters: &global_params
       min_individuals: 5
       project_to_n_diploids: null   # null = min(n_individuals, max_project_diploids)
       max_project_diploids: 40
-    # Optional per-group plot styling (one block per group_by column):
+    # Optional sort_by per group_by column; colours from parameters.group_colors.
     # Site:
     #   sort_by:
-    #   colors:
-    #     SiteA: "#E41A1C"
     exclude_singletons: false
     pct_training: 0.67
     ninput: 200
@@ -643,17 +617,10 @@ parameters: &global_params
     # Map-specific parameters for mean F_ROH per Site maps (when popdata coordinates exist)
     point_size: 1        # size of points on F_ROH maps and ROH scatter/jitter points
     map_outline: true    # add point outlines (true/false, default: true)
-    # Optional per-group settings for group boxplots (froh_by_{X}, nroh_by_{X}, *_classes).
-    # One block per group_by column; omit a column for default grey boxplots and alphabetical order.
+    # Optional sort_by / sort_order per group_by column; colours from parameters.group_colors
+    # (or roh.{col}.colors override).
     # Site:
-    #   sort_by: ["Region"]   # indpopdata column to order x-axis; null/empty = alphabetical
-    #   colors:
-    #     SiteA: "#E41A1C"
-    #     SiteB: "#377EB8"
-    # Massif:
-    #   sort_by: ["Malá Fatra", "Nízke Tatry"]  # explicit level order; null/empty = alphabetical
-    #   colors:
-    #     MassifA: "#4DAF4A"
+    #   sort_by: ["Region"]
 
   ## Genome scan parameters
   # Sliding-window FST, pi, and dXY between two metadata groups.
@@ -683,11 +650,7 @@ parameters: &global_params
     linewidth: 0.5       # split-network edge width (ggplot units; phangorn scaled to match)
     tip_label_size: 2.2  # tip label font size (ggplot geom_text mm; phangorn cex = size/3.5)
     legend_size: 10      # legend title size in pt (legend text is 0.9× this)
-    # Optional per-group colours for each color_by column (same pattern as roh.{group_col}.colors).
-    # Region:
-    #   colors:
-    #     North: "#E41A1C"
-    #     South: "#377EB8"
+    # Tip colours: parameters.group_colors (or neighbornet.{col}.colors override).
 
   ## fineRADstructure parameters
   # RADpainter/fineRADstructure coancestry and clustering.
@@ -709,16 +672,7 @@ parameters: &global_params
       labeled_height: 63.5      # labeled coancestry plot height in cm (25 in)
       population_columns: ["Site"] # indpopdata columns for annotation bars and cluster labels;
                                    # null = skip the labeled plot entirely
-      # Per-column color settings (same structure as roh / pixy).
-      # One block per entry in population_columns; omit a column for auto-generated colors.
-      # Site:
-      #   colors:
-      #     Pop1: "#E41A1C"
-      #     Pop2: "#377EB8"
-      # Region:
-      #   colors:
-      #     North: "#4DAF4A"
-      #     South: "#FF7F00"
+      # Annotation-bar colours: parameters.group_colors (or fineradstructure.plot.{col}.colors).
 
   ## OrientAGraph parameters
   # Historical population graph inference from population allele counts.
@@ -763,11 +717,9 @@ parameters: &global_params
     mac_threshold: 1                         # per-pop MAC > threshold; input is biallelic SNPs before global MAC/MAF
     min_individuals: 10
     min_snps: 1000
-    # Optional per-group plot styling (one block per group_by column):
+    # Optional sort_by per group_by column; colours from parameters.group_colors.
     # Site:
     #   sort_by:
-    #   colors:
-    #     SiteA: "#E41A1C"
 
   ## GONE2 parameters
   # Historical Ne trajectories; uses shared gone2_currentne2_common inputs.

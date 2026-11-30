@@ -1,7 +1,42 @@
-# DAPC (Discriminant Analysis of Principal Components) rule - run for each K
-rule dapc_analysis:
+# DAPC (Discriminant Analysis of Principal Components)
+
+
+def _dapc_params(wildcards):
+    return config["projects"][wildcards.project]["parameters"].get("dapc", {})
+
+
+def _dapc_res(wildcards, key):
+    return config["projects"][wildcards.project]["parameters"]["resources"]["dapc"][key]
+
+
+rule dapc_genotypes:
+    """
+    Stream the analysis VCF to a shared adegenet genlight RDS (avoids per-K vcfR loads).
+    """
     input:
         vcf = lambda wildcards: get_filtered_vcf_output(wildcards)
+    output:
+        genlight_rds = "results/{project}/dapc/{project}.dapc.genlight.rds"
+    params:
+        ploidy = lambda wildcards: int(_dapc_params(wildcards).get("ploidy", 2))
+    conda:
+        "../envs/adegenet.yaml"
+    threads: 1
+    resources:
+        mem_mb = lambda wildcards: _dapc_res(wildcards, "mem_mb"),
+        runtime = lambda wildcards: _dapc_res(wildcards, "runtime")
+    log:
+        "logs/{project}/dapc_genotypes.log"
+    benchmark:
+        "benchmarks/{project}/dapc_genotypes.txt"
+    script:
+        "../scripts/dapc_genotypes.R"
+
+
+# DAPC analysis for each K >= 2
+rule dapc_analysis:
+    input:
+        genlight_rds = rules.dapc_genotypes.output.genlight_rds
     wildcard_constraints:
         # K>=2 as decimal strings: [2-9]\d* wrongly rejects 10,11,... (first digit is 1).
         k = r"(?:[2-9]|[1-9]\d+)"
@@ -13,17 +48,17 @@ rule dapc_analysis:
         scatter_plot_rds = "results/{project}/dapc/plots/{project}.dapc.K{k}.scatter.rds"
     params:
         k = lambda wildcards: int(wildcards.k),
-        n_pca = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("dapc", {}).get("n_pca", "retained"),
-        n_da = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("dapc", {}).get("n_da", "all"),
-        criterion = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("dapc", {}).get("criterion", "diffNgroup"),
+        n_pca = lambda wildcards: _dapc_params(wildcards).get("n_pca", "retained"),
+        n_da = lambda wildcards: _dapc_params(wildcards).get("n_da", "all"),
+        criterion = lambda wildcards: _dapc_params(wildcards).get("criterion", "diffNgroup"),
         width = lambda wildcards: _project_param_inches(wildcards.project, ("dapc", "scatter_width"), 20.32),
         height = lambda wildcards: _project_param_inches(wildcards.project, ("dapc", "scatter_height"), 15.24),
     conda:
         "../envs/adegenet.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["dapc"]["threads"]
+    threads: lambda wildcards: _dapc_res(wildcards, "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["dapc"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["dapc"]["runtime"]
+        mem_mb = lambda wildcards: _dapc_res(wildcards, "mem_mb"),
+        runtime = lambda wildcards: _dapc_res(wildcards, "runtime")
     log:
         "logs/{project}/dapc.K{k}.log.txt"
     benchmark:
@@ -36,21 +71,21 @@ rule dapc_analysis:
 # has a no-structure baseline.
 rule dapc_bic_k1:
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards)
+        genlight_rds = rules.dapc_genotypes.output.genlight_rds
     output:
         bic = "results/{project}/dapc/{project}.dapc.K1.bic.txt"
     params:
         k = 1,
         bic_only = True,
-        n_pca = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("dapc", {}).get("n_pca", "retained"),
-        n_da = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("dapc", {}).get("n_da", "all"),
-        criterion = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("dapc", {}).get("criterion", "diffNgroup"),
+        n_pca = lambda wildcards: _dapc_params(wildcards).get("n_pca", "retained"),
+        n_da = lambda wildcards: _dapc_params(wildcards).get("n_da", "all"),
+        criterion = lambda wildcards: _dapc_params(wildcards).get("criterion", "diffNgroup"),
     conda:
         "../envs/adegenet.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["dapc"]["threads"]
+    threads: lambda wildcards: _dapc_res(wildcards, "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["dapc"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["dapc"]["runtime"]
+        mem_mb = lambda wildcards: _dapc_res(wildcards, "mem_mb"),
+        runtime = lambda wildcards: _dapc_res(wildcards, "runtime")
     log:
         "logs/{project}/dapc.K1.log.txt"
     benchmark:

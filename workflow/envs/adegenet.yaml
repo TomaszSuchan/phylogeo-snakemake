@@ -9,4 +9,5 @@ dependencies:
   - r-poppr
   - r-geosphere
   - r-ggplot2
+  - bcftools=1.22
   # conStruct is installed from CRAN in workflow/scripts/construct_analysis.R if not available.
