@@ -153,7 +153,7 @@ def parse_depth_summary(path):
 
 
 def parse_samples_removed(path):
-    """Rows of (sample, reason) from the two-column KING exclusion table."""
+    """Rows of (sample, reason) from the combined exclusion table."""
     rows = []
     try:
         with open(path) as fh:
@@ -170,11 +170,11 @@ def parse_samples_removed(path):
     return rows
 
 
-def samples_removed_sentence(rows, project):
-    """One methods sentence naming each KING exclusion and its cause."""
+def samples_removed_sentence(rows, project, empty_msg=None):
+    """One methods sentence naming each exclusion and its cause."""
     table = f"stats_samples/{project}.samples_removed.txt"
     if not rows:
-        return "No individual was excluded, because no pair exceeded this threshold."
+        return empty_msg or "No individual was excluded."
     listed = "; ".join(f"{sample}, {reason}" for sample, reason in rows)
     if len(rows) == 1:
         opening = "One individual was excluded"
@@ -182,8 +182,21 @@ def samples_removed_sentence(rows, project):
         opening = f"The following {len(rows)} individuals were excluded"
     return (
         f"{opening}: {listed}. "
-        f"The same two-column list (sample, reason) is written to {table}."
+        f"These exclusions (together with any other sample removals) are listed "
+        f"in {table}."
     )
+
+
+def _split_removed_rows(rows):
+    """Split combined removals into relatedness vs individual-missingness rows."""
+    rel, imiss = [], []
+    for sample, reason in rows:
+        if "missingness" in reason.lower():
+            imiss.append((sample, reason))
+        else:
+            rel.append((sample, reason))
+    return rel, imiss
+
 
 
 def parse_imiss(path):
@@ -387,6 +400,10 @@ sections = []
 vcf_filt  = _req_path(p, "vcf_filtering", project=project)
 f_missing = _req(vcf_filt, "f_missing", project=project, prefix=("vcf_filtering",))
 maf       = _req(vcf_filt, "maf", project=project, prefix=("vcf_filtering",))
+mac       = int(_req(vcf_filt, "mac", project=project, prefix=("vcf_filtering",)))
+max_ind_missing = float(
+    _req(vcf_filt, "max_ind_missing", project=project, prefix=("vcf_filtering",))
+)
 rel_filt  = _req_path(p, "relatedness_filtering", project=project)
 rel_on    = bool(_req(rel_filt, "enabled", project=project, prefix=("relatedness_filtering",)))
 king_thr  = _req(rel_filt, "king_threshold", project=project, prefix=("relatedness_filtering",))
@@ -396,6 +413,8 @@ thin_meth = _req(vcf_thin, "method", project=project, prefix=("vcf_thinning",))
 ld        = _req_path(p, "ld_pruning", project=project)
 ld_r2     = _req(ld, "r2", project=project, prefix=("ld_pruning",))
 ld_win    = _req(ld, "window_size", project=project, prefix=("ld_pruning",))
+
+rel_removed, imiss_removed = _split_removed_rows(samples_removed)
 
 filt_parts = []
 
@@ -415,7 +434,15 @@ if rel_on:
         f"pair had a kinship coefficient exceeding {king_thr}, the conventional "
         f"threshold corresponding to approximately second-degree relatives "
         f"(e.g. half-siblings, avuncular or grandparent-grandchild pairs). "
-        f"{samples_removed_sentence(samples_removed, project)}"
+        f"{samples_removed_sentence(rel_removed, project, empty_msg='No individual was excluded by relatedness filtering.')}"
+    )
+
+if max_ind_missing < 1.0:
+    filt_parts.append(
+        f"Individuals with genotype missingness exceeding {max_ind_missing:g} "
+        f"were then removed so that poorly genotyped samples would not inflate "
+        f"site-level missingness or distort allele-frequency estimates. "
+        f"{samples_removed_sentence(imiss_removed, project, empty_msg='No individual exceeded this missingness threshold.')}"
     )
 
 miss_clause = (f"Sites with more than {100*f_missing:.0f}% missing genotype calls "
@@ -427,13 +454,15 @@ miss_clause = (f"Sites with more than {100*f_missing:.0f}% missing genotype call
 # Filtering steps that define the all-SNP dataset, listed only when enabled.
 _all_snp_steps = (["sample"]
                   + (["relatedness"] if rel_on else [])
-                  + (["missingness"] if f_missing < 1.0 else []))
+                  + (["individual-missingness"] if max_ind_missing < 1.0 else [])
+                  + (["site-missingness"] if f_missing < 1.0 else []))
 all_snp_filters = (" and ".join([", ".join(_all_snp_steps[:-1]), _all_snp_steps[-1]])
                    if len(_all_snp_steps) > 1 else _all_snp_steps[0])
+mac_clause = f"a minor allele count greater than {mac} (MAC > {mac})"
 if maf > 0:
     maf_clause = (
-        f", and a minimum minor allele frequency (MAF) of {maf:g} was imposed "
-        f"to further exclude very rare variants"
+        f", and a minimum minor allele frequency (MAF) of {maf:g} "
+        f"(filters stacked with MAC)"
     )
 else:
     maf_clause = (
@@ -447,12 +476,13 @@ filt_parts.append(
     f"the **all-SNP dataset**. "
     f"From it, variant sites were restricted to biallelic single-nucleotide "
     f"polymorphisms (i.e. sites with exactly two alleles, as required by most "
-    f"downstream population-genetic software) with a minor allele count greater "
-    f"than one (MAC > 1){maf_clause}, giving the **biallelic SNP dataset**. "
-    f"Removing singletons (MAC = 1) discards variants seen "
-    f"in only a single allele copy, which carry little information for "
-    f"population-level inference and are disproportionately likely to represent "
-    f"sequencing or genotyping error."
+    f"downstream population-genetic software) with {mac_clause}{maf_clause}, "
+    f"giving the **biallelic SNP dataset**. "
+    f"Removing alleles at or below MAC = {mac} discards the rarest variants, "
+    f"which carry little information for population-level inference and are "
+    f"disproportionately likely to represent sequencing or genotyping error. "
+    f"Filter settings and site/sample counts are summarised in "
+    f"stats_vcf/{project}.filter_ledger.tsv."
 )
 
 if thinning_strat == "thinning":
@@ -508,25 +538,26 @@ if (analyses.get("pixy", False) or analyses.get("genome_scan", False)
     allsites_freq = bool(
         _req(vcf_filt, "allsites_polymorphic_filter", project=project, prefix=("vcf_filtering",))
     )
-    if allsites_freq and maf > 0:
+    if allsites_freq:
+        bits = [f"MAC > {mac}"]
+        if maf > 0:
+            bits.append(f"MAF >= {maf:g}")
         allsites_freq_clause = (
             f"Polymorphic rows were then restricted to biallelic SNPs with "
-            f"minor allele frequency at least {maf:g}. Invariant rows "
-            f"(INFO/INVARIANT, ALT '.') were kept, so a frequency filter was "
-            f"not applied to monomorphic sites."
-        )
-    elif allsites_freq:
-        allsites_mac = _req(vcf_filt, "mac", project=project, prefix=("vcf_filtering",))
-        allsites_freq_clause = (
-            f"Polymorphic rows were then restricted to biallelic SNPs with "
-            f"minor allele count greater than {allsites_mac}. Invariant rows "
-            f"(INFO/INVARIANT, ALT '.') were kept, so the frequency filter was "
+            f"{' and '.join(bits)} (filters stacked when both apply). Invariant rows "
+            f"(INFO/INVARIANT, ALT '.') were kept, so frequency filters were "
             f"not applied to monomorphic sites."
         )
     else:
         allsites_freq_clause = (
             "This dataset was not subjected to MAF or MAC filtering, so "
             "invariant and rare sites were retained."
+        )
+    if f_missing < 1.0:
+        allsites_freq_clause = (
+            f"The same per-site missingness threshold (F_MISSING > {f_missing:g}) "
+            f"was applied to the all-sites VCF before downstream use. "
+            + allsites_freq_clause
         )
     filt_parts.append(
         f"Estimators of nucleotide diversity, absolute divergence and the site "

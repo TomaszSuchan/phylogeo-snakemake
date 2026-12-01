@@ -6,8 +6,8 @@ rule prepare_invariant_vcf:
     input:
         loci = lambda wildcards: config["projects"][wildcards.project]["ipyrad_prefix"] + ".loci",
         template_vcf = lambda wildcards: ipyrad_original_vcf(wildcards),
-        # Use canonical keep list (already includes relatedness filtering when enabled)
-        samples_file = rules.filter_related_individuals.output.samples_to_keep,
+        # Post-relatedness and post-individual-missingness keep list
+        samples_file = rules.filter_individuals_by_missingness.output.samples,
         script = "workflow/scripts/extract-invariant-vcf/extract_invariant_vcf.py"
     output:
         allsites_vcf = temporary("results/{project}/filtered_data/{project}.allsites.vcf")
@@ -51,54 +51,44 @@ def _allsites_filter_enabled(wildcards):
     return bool(vf.get("allsites_polymorphic_filter", False))
 
 
+def _allsites_f_missing(wildcards):
+    return float(_vcf_filtering(wildcards).get("f_missing", 1) or 1)
+
+
+def _allsites_miss_enabled(wildcards):
+    return _allsites_f_missing(wildcards) < 1.0
+
+
 def _allsites_polymorphic_expr(wildcards):
-    """MAC or MAF for polymorphic rows. INFO/INVARIANT rows are kept by the view expression."""
-    vf = config["projects"][wildcards.project]["parameters"].get("vcf_filtering", {})
+    """Stacked MAC + optional MAF for polymorphic rows (INVARIANT rows kept separately)."""
+    vf = _vcf_filtering(wildcards)
     maf = float(vf.get("maf", 0) or 0)
-    mac = vf.get("mac", 1)
+    mac = int(vf.get("mac", 1))
+    parts = [f"N_ALT==1", f"MAC>{mac}"]
     if maf > 0:
-        return f"N_ALT==1 && AF[0]>={maf} && AF[0]<=1-{maf}"
-    return f"N_ALT==1 && MAC>{mac}"
+        parts.append(f"AF[0]>={maf} && AF[0]<=1-{maf}")
+    return " && ".join(parts)
+
+
+def allsites_miss_vcf(wildcards):
+    """All-sites VCF after optional global f_missing pass."""
+    project = wildcards.project
+    if _allsites_miss_enabled(wildcards):
+        return f"results/{project}/filtered_data/{project}.allsites.miss.vcf.gz"
+    return f"results/{project}/filtered_data/{project}.allsites.vcf.gz"
 
 
 def allsites_analysis_vcf(wildcards):
-    """Sorted all-sites VCF, or the frequency-filtered copy when the flag is on."""
+    """All-sites product consumed by pixy / genome-scan / Stairway."""
     project = wildcards.project
-    name = "allsites.freq" if _allsites_filter_enabled(wildcards) else "allsites"
-    return f"results/{project}/filtered_data/{project}.{name}.vcf.gz"
+    if _allsites_filter_enabled(wildcards):
+        return f"results/{project}/filtered_data/{project}.allsites.freq.vcf.gz"
+    return allsites_miss_vcf(wildcards)
 
 
 def allsites_analysis_index(wildcards):
     return allsites_analysis_vcf(wildcards) + ".csi"
 
-
-rule filter_allsites_frequency:
-    """Keep INFO/INVARIANT rows. Apply MAC or MAF only to polymorphic rows.
-
-    Scheduled only when vcf_filtering.allsites_polymorphic_filter is true.
-    A bare MAC/MAF filter on the whole file would drop ALT='.' rows.
-    """
-    input:
-        vcf = rules.prepare_invariant_vcf_gz.output.vcf
-    output:
-        vcf = "results/{project}/filtered_data/{project}.allsites.freq.vcf.gz"
-    log:
-        "logs/{project}/filter_allsites_frequency.log"
-    benchmark:
-        "benchmarks/{project}/filter_allsites_frequency.txt"
-    params:
-        expr = _allsites_polymorphic_expr,
-    conda:
-        "../envs/bcftools.yaml"
-    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
-    resources:
-        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
-        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
-    shell:
-        """
-        bcftools view -i 'INFO/INVARIANT=1 || ({params.expr})' \
-            -Oz -o {output.vcf} {input.vcf} &> {log}
-        """
 
 rule prepare_invariant_vcf_gz_index:
     input:
@@ -120,6 +110,84 @@ rule prepare_invariant_vcf_gz_index:
         bcftools index {input.vcf}  &> {log}
         """
 
+
+rule filter_allsites_missing:
+    """Apply the same global f_missing threshold used on the SNP branch."""
+    input:
+        vcf = rules.prepare_invariant_vcf_gz.output.vcf,
+        index = rules.prepare_invariant_vcf_gz_index.output.index,
+    output:
+        vcf = "results/{project}/filtered_data/{project}.allsites.miss.vcf.gz"
+    log:
+        "logs/{project}/filter_allsites_missing.log"
+    benchmark:
+        "benchmarks/{project}/filter_allsites_missing.txt"
+    params:
+        missing_threshold = _allsites_f_missing,
+    conda:
+        "../envs/bcftools.yaml"
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
+    resources:
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
+    shell:
+        """
+        bcftools +fill-tags {input.vcf} -Ou -- -t F_MISSING,NS,AC,AN,AF 2>> {log} | \
+        bcftools filter -e 'F_MISSING > {params.missing_threshold}' -Oz -o {output.vcf} >> {log} 2>&1
+        """
+
+
+rule index_allsites_missing:
+    input:
+        vcf = rules.filter_allsites_missing.output.vcf
+    output:
+        index = "results/{project}/filtered_data/{project}.allsites.miss.vcf.gz.csi"
+    log:
+        "logs/{project}/index_allsites_missing.log"
+    benchmark:
+        "benchmarks/{project}/index_allsites_missing.txt"
+    conda:
+        "../envs/bcftools.yaml"
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
+    resources:
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
+    shell:
+        """
+        bcftools index -f {input.vcf} &> {log}
+        """
+
+
+rule filter_allsites_frequency:
+    """Keep INFO/INVARIANT rows. Apply stacked MAC/MAF only to polymorphic rows.
+
+    Scheduled only when vcf_filtering.allsites_polymorphic_filter is true.
+    """
+    input:
+        vcf = allsites_miss_vcf,
+        index = lambda wildcards: allsites_miss_vcf(wildcards) + ".csi",
+    output:
+        vcf = "results/{project}/filtered_data/{project}.allsites.freq.vcf.gz"
+    log:
+        "logs/{project}/filter_allsites_frequency.log"
+    benchmark:
+        "benchmarks/{project}/filter_allsites_frequency.txt"
+    params:
+        expr = _allsites_polymorphic_expr,
+    conda:
+        "../envs/bcftools.yaml"
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
+    resources:
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
+    shell:
+        """
+        bcftools +fill-tags {input.vcf} -Ou -- -t NS,AC,AN,AF 2>> {log} | \
+        bcftools view -i 'INFO/INVARIANT=1 || ({params.expr})' \
+            -Oz -o {output.vcf} - >> {log} 2>&1
+        """
+
+
 rule index_allsites_frequency:
     input:
         vcf = rules.filter_allsites_frequency.output.vcf
@@ -137,7 +205,7 @@ rule index_allsites_frequency:
         runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
-        bcftools index {input.vcf}  &> {log}
+        bcftools index -f {input.vcf} &> {log}
         """
 
 rule generate_pixy_popmap:
