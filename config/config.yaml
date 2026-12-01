@@ -42,9 +42,10 @@ parameters: &global_params
   # 1. Sort, bgzip, and index the raw ipyrad VCF.
   # 2. Optionally subset samples with projects.<project>.samples.
   # 3. Optionally remove close relatives with KING.
-  # 4. Filter variants by missingness.
-  # 5. Keep biallelic SNPs with MAC > 1 and optional MAF filtering.
-  # 6. Choose the downstream SNP set: one SNP per RAD locus, LD pruning, or all biallelic SNPs.
+  # 4. Optionally drop high-missingness individuals (max_ind_missing).
+  # 5. Filter variants by site missingness (f_missing).
+  # 6. Keep biallelic SNPs with stacked MAC / optional MAF.
+  # 7. Choose the downstream SNP set: one SNP per RAD locus, LD pruning, or all biallelic SNPs.
   #
   # Step 2 is project-specific:
   #   samples: "ind001,ind002,ind003"  # optional comma-separated VCF sample IDs
@@ -57,16 +58,21 @@ parameters: &global_params
     mac_threshold: 2          # minimum MAC used for KING calculation
     group_by: ["Region"]      # grouping columns for removed-individual plots
 
-  # Steps 4-5: variant-level filtering before thinning/LD pruning.
-  # f_missing is the maximum allowed fraction of missing genotypes per variant.
-  #   1.0 = keep variants regardless of missingness; 0.5 = require data in >=50% of samples.
-  # maf is applied after missingness filtering while selecting biallelic SNPs with MAC > 1.
+  # Steps 4-7: individual- then variant-level filtering before thinning/LD pruning.
+  # max_ind_missing: drop individuals whose genotype missingness exceeds this fraction
+  #   (computed on the post-relatedness sample set). 1.0 = keep all individuals.
+  # f_missing: max allowed fraction of missing genotypes per site.
+  #   1.0 = keep sites regardless of missingness; 0.5 = require data in >=50% of samples.
+  # Biallelic SNP stage stacks MAC and MAF when both apply:
+  #   MAC > mac (default mac: 1 drops singletons), and if maf > 0 also
+  #   AF[0] >= maf && AF[0] <= 1-maf.
   vcf_filtering:
-    f_missing: 1.0            # max missing-data threshold; 1.0 disables missingness filtering
-    maf: 0.0                  # minimum minor allele frequency filter
-    mac: 1                    # all-sites polymorphic filter: keep SNPs with MAC > mac when maf is 0
+    max_ind_missing: 1.0      # max per-individual missingness; 1.0 disables
+    f_missing: 1.0            # max per-site missingness; 1.0 disables
+    maf: 0.0                  # minimum MAF at biallelic SNP stage; 0 = no MAF filter
+    mac: 1                    # keep SNPs with MAC > mac (1 = drop singletons)
     # Off by default. When true, pixy / genome scan / Stairway all-sites VCF keeps
-    # INFO/INVARIANT rows and applies maf (if > 0) or mac to polymorphic rows only.
+    # INFO/INVARIANT rows and applies stacked mac/maf filters to polymorphic rows only.
     allsites_polymorphic_filter: false
 
   # Step 6: choose the final SNP set used by most downstream analyses.

@@ -171,24 +171,31 @@ The pipeline applies filtering steps in the following order:
     - Common values: `0.354` (duplicates/twins), `0.177` (1st-degree), `0.0884` (2nd-degree), `0.0442` (3rd-degree). Lower values are stricter and remove more distant relatives.
   - `parameters.relatedness_filtering.mac_threshold` <INTEGER>: Minimum Minor Allele Count (MAC) for KING calculation (default: `2`, which drops singletons). Raising this further excludes rarer variants from the kinship calculation.
   - `parameters.relatedness_filtering.group_by` <LIST[STRING]>: List of columns from popdata to group barplots by (`config/config.yaml`: `["Region"]`). If the key is missing, no grouped barplots are made. These columns must exist in `indpopdata`.
-- **Output**: Generates the retained sample list (`filtered_data/<project>.samples_to_keep.txt`) and the KING relatedness table. Who was removed, and why, is written under `stats_samples/`: `<project>.samples_removed.txt` (sample and the relative that caused the exclusion), `<project>.relatedness_filtered_samples.txt` (relationship category), and barplots `plots/<project>.removed_individuals_by_<group>.pdf` for each column in `parameters.relatedness_filtering.group_by`. These files are default targets when relatedness filtering is enabled. The exclusion list is also summarised in `methods.md`.
+- **Output**: Retained samples in `filtered_data/<project>.samples_to_keep.txt` plus the KING table. Relatedness-only removals are written to `stats_samples/<project>.samples_removed_relatedness.txt` and categorised in `<project>.relatedness_filtered_samples.txt`, with barplots `plots/<project>.removed_individuals_by_<group>.pdf`. The combined exclusion list (relatedness + individual missingness) is `stats_samples/<project>.samples_removed.txt` and is summarised in `methods.md`.
 
-#### 4. Missing Data Filtering (After Relatedness)
-- **Variant-level missing data filter**: Applied after relatedness filtering (if enabled)
+#### 4. Individual Missingness Filtering (After Relatedness)
+- **Filter**: Drop individuals whose genotype missingness exceeds `parameters.vcf_filtering.max_ind_missing` (computed on the post-relatedness sample set).
+- **Parameters**:
+  - `parameters.vcf_filtering.max_ind_missing` <FLOAT>: Max allowed per-individual missingness (default: `1.0` = keep all). Example: `0.75` removes samples missing >75% of genotypes.
+- **Output**: `filtered_data/<project>.samples_after_ind_missing.txt` (downstream keep list), `stats_samples/<project>.imiss_filter_report.tsv`, and removals in `stats_samples/<project>.samples_removed_imiss.txt`. Those removals are compiled into `samples_removed.txt` and named in `methods.md`.
+
+#### 5. Site Missing Data Filtering (After Individual Missingness)
+- **Variant-level missing data filter**: Applied after relatedness and individual-missingness filtering
 - **Parameters** (from `parameters.vcf_filtering`):
   - `parameters.vcf_filtering.f_missing` <FLOAT>: Maximum missing data threshold for variant filtering (default: `1.0`)
     - Variants missing in > `f_missing` proportion of samples are filtered out
     - `1` keeps all variants, `0.5` keeps variants genotyped in at least half of samples, and `0` removes variants with any missing data. Lower values are stricter and reduce missingness but also reduce SNP count. This is a site-level filter that drops poorly-genotyped loci, not rare alleles. 
-- **Note**: If `f_missing >= 1`, missing data filtering is skipped
+- **Note**: If `f_missing >= 1`, site missing-data filtering is skipped. The same threshold is also applied to the all-sites VCF used by pixy / genome scan / Stairway when enabled.
 
-#### 5. Biallelic SNP Filtering
-- **Filter**: Retains only biallelic SNPs with Minor Allele Count (MAC) > 1 and, optionally, a minor allele frequency filter
+#### 6. Biallelic SNP Filtering
+- **Filter**: Retains biallelic SNPs with `MAC > mac` and, when `maf > 0`, also `AF[0] >= maf && AF[0] <= 1-maf` (filters are stacked).
 - **Parameters** (from `parameters.vcf_filtering`):
-  - `parameters.vcf_filtering.maf` <FLOAT>: Minimum minor allele frequency threshold for variant filtering (default: `0`, i.e. no MAF filter)
-    - Implemented as `AF[0] >= maf && AF[0] <= 1-maf` in `bcftools`
-    - `0` applies no MAF filter, `0.01` is a light filter, and `0.05` focuses on common variants. Higher values can stabilise ordination and clustering but remove rare/local variants. Note that `0` does **not** keep the very rarest variants: the hardcoded `MAC > 1` filter in this step always drops singletons (alleles seen in a single copy) regardless of `maf`.
+  - `parameters.vcf_filtering.mac` <INTEGER>: Keep SNPs with MAC > this value (default: `1`, which drops singletons).
+  - `parameters.vcf_filtering.maf` <FLOAT>: Minimum minor allele frequency (default: `0`, i.e. no MAF filter). `0.01` is a light filter; `0.05` focuses on common variants.
+  - `parameters.vcf_filtering.allsites_polymorphic_filter` <BOOLEAN>: When true, apply the same stacked MAC/MAF filters to polymorphic rows of the all-sites VCF (invariant rows kept). Default: `false`.
+- **Ledger**: `stats_vcf/<project>.filter_ledger.tsv` records filter settings and sample/site counts used by `methods.md`.
 
-#### 6. VCF Thinning (One SNP per RAD Fragment)
+#### 7. VCF Thinning (One SNP per RAD Fragment)
 - **Thinning / LD-pruning strategy**: Controlled by `parameters.thinning_strategy`:
   - `"thinning"`: Select one SNP per RAD fragment to ensure unlinked markers (default)
   - `"ld_pruning"`: Perform LD-based pruning using `plink` (see LD pruning parameters below)
@@ -210,7 +217,7 @@ The pipeline applies filtering steps in the following order:
   - `.../{project}.biallelic_snps_thinned.vcf.gz` or `.../{project}.biallelic_snps_ld_pruned.vcf.gz` (depending on strategy)
   - Corresponding PLINK files: `.../{project}.biallelic_snps_{thinned|ld_pruned|all_snps}.bed/.bim/.fam`
 
-#### 7. Format Conversion
+#### 8. Format Conversion
 - **PLINK format**: Export thinned VCF to PLINK format (`.bed/.bim/.fam`)
 - **Structure format**: Export thinned VCF to Structure format (`.str`)
 - **Missing data filtered PLINK files**: Generate PLINK files filtered by missing data thresholds defined in `parameters.PCAone.miss` for PCAone robustness analysis
@@ -220,11 +227,12 @@ The pipeline applies filtering steps in the following order:
 1. Sort and index input VCF
 2. (Optional) Subset to user-specified samples
 3. (Optional) Filter related individuals using KING method
-4. Filter variants by missing data threshold (`parameters.vcf_filtering.f_missing`)
-5. Filter to biallelic SNPs with MAC > 1 (and optional MAF filter)
-6. Apply thinning / LD-based pruning strategy (`parameters.thinning_strategy`)
-7. Export to various formats (PLINK, Structure)
-8. (For PCAone) Generate additional VCFs filtered by multiple missing data thresholds
+4. (Optional) Filter individuals by missingness (`parameters.vcf_filtering.max_ind_missing`)
+5. Filter variants by site missingness (`parameters.vcf_filtering.f_missing`)
+6. Filter to biallelic SNPs with stacked MAC / optional MAF (`mac`, `maf`)
+7. Apply thinning / LD-based pruning strategy (`parameters.thinning_strategy`)
+8. Export to various formats (PLINK, Structure)
+9. (For PCAone) Generate additional VCFs filtered by multiple missing data thresholds
 
 ### VCF statistics, missingness, and sequencing depth
 

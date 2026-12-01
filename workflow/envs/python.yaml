@@ -9,3 +9,4 @@ dependencies:
   - scipy
   - bed-reader
   - vcfpy=0.13.8
+  - bcftools=1.22

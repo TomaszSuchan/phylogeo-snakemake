@@ -10,6 +10,28 @@ def ipyrad_original_vcf(wildcards):
     return f"{prefix}.vcf"
 
 
+def _vcf_filtering(wildcards):
+    return config["projects"][wildcards.project]["parameters"].get("vcf_filtering", {})
+
+
+def biallelic_snp_include_expr(wildcards):
+    """Stacked MAC + optional MAF expression for bcftools -i (biallelic SNP stage)."""
+    vf = _vcf_filtering(wildcards)
+    mac = int(vf.get("mac", 1))
+    maf = float(vf.get("maf", 0) or 0)
+    parts = [f"MAC > {mac}"]
+    if maf > 0:
+        parts.append(f"AF[0] >= {maf} && AF[0] <= 1-{maf}")
+    return " && ".join(parts)
+
+
+def samples_after_ind_missing_path(wildcards):
+    return (
+        f"results/{wildcards.project}/filtered_data/"
+        f"{wildcards.project}.samples_after_ind_missing.txt"
+    )
+
+
 # Helper function to get thinning strategy for a project
 def get_thinning_strategy(wildcards):
     """Get thinning strategy for a project, default to 'thinning'."""
@@ -445,14 +467,14 @@ rule filter_related_individuals:
         fi
         """
 
-# Rule to categorize removed individuals by relationship type
+# Rule to categorize individuals removed by KING relatedness
 rule categorize_removed_individuals:
     input:
         king_table=rules.filter_related_individuals.output.king_table,
         samples_to_keep=rules.filter_related_individuals.output.samples_to_keep
     output:
         categorized="results/{project}/stats_samples/{project}.relatedness_filtered_samples.txt",
-        samples_removed="results/{project}/stats_samples/{project}.samples_removed.txt"
+        samples_removed="results/{project}/stats_samples/{project}.samples_removed_relatedness.txt"
     log:
         "logs/{project}/categorize_removed_individuals.log"
     params:
@@ -480,10 +502,67 @@ rule categorize_removed_individuals:
                 --first-degree-threshold {params.first_degree_threshold} \
                 --second-degree-threshold {params.second_degree_threshold} &> {log} || exit 1
         else
-            # If filtering is disabled, create empty files
             echo -e "individual\tmax_KING\tcategory" > {output.categorized} 2> {log} || exit 1
             echo -e "sample\treason" > {output.samples_removed} 2>> {log} || exit 1
         fi
+        """
+
+# Drop individuals with genotype missingness above max_ind_missing (default 1.0 = off).
+rule filter_individuals_by_missingness:
+    input:
+        vcf=rules.subset_vcf.output.vcf,
+        index=rules.index_subset_vcf.output.index,
+        samples=rules.filter_related_individuals.output.samples_to_keep,
+    output:
+        samples="results/{project}/filtered_data/{project}.samples_after_ind_missing.txt",
+        report="results/{project}/stats_samples/{project}.imiss_filter_report.tsv",
+        samples_removed="results/{project}/stats_samples/{project}.samples_removed_imiss.txt",
+    log:
+        "logs/{project}/filter_individuals_by_missingness.log"
+    benchmark:
+        "benchmarks/{project}/filter_individuals_by_missingness.txt"
+    params:
+        max_ind_missing=lambda wildcards: float(
+            _vcf_filtering(wildcards).get("max_ind_missing", 1.0)
+        ),
+    conda:
+        "../envs/python.yaml"
+    threads: 1
+    resources:
+        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
+        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+    shell:
+        """
+        python workflow/scripts/filter_individuals_by_missingness.py \
+            --vcf {input.vcf} \
+            --samples {input.samples} \
+            --max-ind-missing {params.max_ind_missing} \
+            --out-samples {output.samples} \
+            --out-report {output.report} \
+            --out-removed {output.samples_removed} &> {log}
+        """
+
+# Combined exclusion table for methods.md (relatedness + individual missingness).
+rule compile_samples_removed:
+    input:
+        relatedness=rules.categorize_removed_individuals.output.samples_removed,
+        imiss=rules.filter_individuals_by_missingness.output.samples_removed,
+    output:
+        samples_removed="results/{project}/stats_samples/{project}.samples_removed.txt"
+    log:
+        "logs/{project}/compile_samples_removed.log"
+    conda:
+        "../envs/python.yaml"
+    threads: 1
+    resources:
+        mem_mb = 1000,
+        runtime = 5,
+    shell:
+        """
+        python workflow/scripts/compile_samples_removed.py \
+            --relatedness {input.relatedness} \
+            --imiss {input.imiss} \
+            --out {output.samples_removed} &> {log}
         """
 
 # Rule to plot removed individuals barplot grouped by configurable column
@@ -513,14 +592,12 @@ rule plot_removed_individuals_barplot:
     script:
         "../scripts/plot_removed_individuals_barplot.R"
 
-# Rule to subset VCF after relatedness filtering (if enabled)
+# Subset to post-relatedness / post-imiss samples, then optional per-site f_missing.
 rule subset_vcf_after_relatedness:
     input:
-        # Take the user-subset VCF, then apply relatedness-filtered sample list,
-        # then apply missingness filtering (after relatedness), and write final VCF.
         vcf=rules.subset_vcf.output.vcf,
         index=rules.index_subset_vcf.output.index,
-        samples_file=rules.filter_related_individuals.output.samples_to_keep
+        samples_file=rules.filter_individuals_by_missingness.output.samples,
     output:
         vcf="results/{project}/filtered_data/{project}.filtered.vcf.gz"
     log:
@@ -528,8 +605,8 @@ rule subset_vcf_after_relatedness:
     benchmark:
         "benchmarks/{project}/subset_vcf_after_relatedness.txt"
     params:
-        missing_threshold=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("vcf_filtering", {}).get("f_missing", 1),
-        skip_missing_filter=lambda wildcards: "1" if config["projects"][wildcards.project]["parameters"].get("vcf_filtering", {}).get("f_missing", 1) >= 1 else "0"
+        missing_threshold=lambda wildcards: _vcf_filtering(wildcards).get("f_missing", 1),
+        skip_missing_filter=lambda wildcards: "1" if float(_vcf_filtering(wildcards).get("f_missing", 1)) >= 1 else "0"
     conda:
         "../envs/bcftools.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
@@ -547,7 +624,6 @@ rule subset_vcf_after_relatedness:
             bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
         fi
         """
-
 # Rule to index VCF after relatedness filtering
 rule index_vcf_after_relatedness:
     input:
@@ -570,7 +646,7 @@ rule index_vcf_after_relatedness:
         """
 
 ## Rules to filter VCF for biallelic unlinked markers
-# Rule to select only biallelic SNPs with MAC>1 from VCF
+# Stacked MAC (> mac, default 1) and optional MAF from vcf_filtering.
 rule select_biallelic_snps:
     input:
         vcf=rules.subset_vcf_after_relatedness.output.vcf,
@@ -582,7 +658,7 @@ rule select_biallelic_snps:
     benchmark:
         "benchmarks/{project}/select_biallelic_snps.txt"
     params:
-        maf_threshold=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("vcf_filtering", {}).get("maf", 0)
+        include_expr=biallelic_snp_include_expr,
     conda:
         "../envs/bcftools.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
@@ -591,11 +667,10 @@ rule select_biallelic_snps:
         runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
     shell:
         """
-        bcftools view -i 'MAC > 1 && AF[0] >= {params.maf_threshold} && AF[0] <= 1-{params.maf_threshold}' -m2 -M2 \
+        bcftools view -i '{params.include_expr}' -m2 -M2 \
         -v snps {input.vcf} \
         -Oz -o {output.biallelic_vcf} &> {log}
         """
-
 # Rule to thin VCF using Python script (strategy: "thinning")
 rule thin_vcf:
     input:

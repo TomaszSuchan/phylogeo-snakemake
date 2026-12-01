@@ -1532,6 +1532,7 @@ include: "rules/preprocessing_ld_pruning.smk"
 include: "rules/preprocessing_exports.smk"
 include: "rules/popdata.smk"
 include: "rules/vcfstats.smk"
+include: "rules/filter_reports.smk"
 include: "rules/missingness.smk"
 include: "rules/faststructure.smk"
 include: "rules/admixture.smk"
@@ -1772,13 +1773,19 @@ def get_all_targets():
                 f"results/{project}/stats_vcf/loci/{project}.loci_length_stats.txt"
             )
 
-        # KING exclusions: who was removed, why, and barplots by group_by.
+        # Sample exclusions (relatedness and/or individual missingness) + filter ledger.
+        targets.extend([
+            f"results/{project}/stats_samples/{project}.samples_removed.txt",
+            f"results/{project}/stats_samples/{project}.imiss_filter_report.tsv",
+            f"results/{project}/stats_vcf/{project}.filter_ledger.tsv",
+            f"results/{project}/stats_vcf/{project}.within_pop_missingness.tsv",
+            f"results/{project}/stats_vcf/{project}.ploidy_validation.tsv",
+        ])
         rel_filt = params.get("relatedness_filtering", {})
         if rel_filt.get("enabled", False):
-            targets.extend([
-                f"results/{project}/stats_samples/{project}.samples_removed.txt",
+            targets.append(
                 f"results/{project}/stats_samples/{project}.relatedness_filtered_samples.txt",
-            ])
+            )
             rel_groups = _as_columns(rel_filt.get("group_by", []))
             for group in rel_groups:
                 targets.extend(

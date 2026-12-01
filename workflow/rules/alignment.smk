@@ -4,12 +4,12 @@
 
 rule loci_to_alignment:
     """
-    Stream the ipyrad .loci file, keep only samples in samples_to_keep.txt, and
-    write a concatenated relaxed-PHYLIP alignment plus FASTA.
+    Stream the ipyrad .loci file, keep only samples after relatedness + imiss
+    filtering, and write a concatenated relaxed-PHYLIP alignment plus FASTA.
     """
     input:
         loci=lambda wildcards: config["projects"][wildcards.project]["ipyrad_prefix"] + ".loci",
-        samples=rules.filter_related_individuals.output.samples_to_keep,
+        samples=rules.filter_individuals_by_missingness.output.samples,
     output:
         phy="results/{project}/filtered_data/{project}.loci.phy",
         fasta="results/{project}/filtered_data/{project}.loci.fasta",

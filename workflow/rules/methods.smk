@@ -23,8 +23,10 @@ def _methods_inputs(wildcards):
     base = f"results/{proj}"
     inputs = {
         "mainparams": "data/mainparams",
-        "samples_to_keep": f"{base}/filtered_data/{proj}.samples_to_keep.txt",
+        "samples_to_keep": f"{base}/filtered_data/{proj}.samples_after_ind_missing.txt",
         "samples_removed": f"{base}/stats_samples/{proj}.samples_removed.txt",
+        "imiss_filter_report": f"{base}/stats_samples/{proj}.imiss_filter_report.tsv",
+        "filter_ledger": f"{base}/stats_vcf/{proj}.filter_ledger.tsv",
         # Analysis (unlinked biallelic / thinned) dataset
         "vcf_stats": f"{base}/stats_vcf/thinned/{proj}.biallelic_snps.vcf_stats.txt",
         "imiss_thinned": f"{base}/stats_vcf/thinned/{proj}.biallelic_snps.imiss",
