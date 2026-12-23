@@ -21,7 +21,7 @@ jobs:
           micromamba-version: "2.3.3-0"
           environment-name: ci
           create-args: >-
-            -c conda-forge -c bioconda snakemake>=8
+            -c conda-forge -c bioconda snakemake>=8 bcftools=1.22 vcftools vcfpy pandas numpy
           init-shell: bash
           cache-environment: true
 
@@ -36,7 +36,15 @@ jobs:
             exit "$status"
           fi
 
-      - name: Dry-run workflow
+      - name: Dry-run default and all-analyses configs
         shell: bash -l {0}
         run: |
-          snakemake -s workflow/Snakefile -n --configfile .test/config.yaml --rerun-triggers mtime
+          snakemake -n --configfile .test/config.yaml --rerun-triggers mtime
+          for strategy in thinning ld_pruning none; do
+            snakemake -n -q --configfile .test/config_all.yaml --rerun-triggers mtime \
+              --config "projects={test: {parameters: {thinning_strategy: $strategy}}}"
+          done
+
+      - name: Run the filters on the fixture and check the results
+        shell: bash -l {0}
+        run: bash .test/check_filters.sh

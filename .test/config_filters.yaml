@@ -1,0 +1,14 @@
+# Filters switched on. check_filters.sh runs this on the fixture.
+projects:
+  test:
+    ipyrad_prefix: ".test/data/Doc_WestCarp"
+    analyses: {}
+    parameters:
+      popseparator: "-"
+      popmap: ".test/data/popmap.txt"
+      popdata: ".test/data/popdata.txt"
+      relatedness_filtering:
+        enabled: false
+      vcf_filtering:
+        max_ind_missing: 0.16
+        allsites_polymorphic_filter: true
