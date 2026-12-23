@@ -4,8 +4,9 @@ Folded site frequency spectra with easySFS (https://github.com/isaacovercast/eas
 Prep for Stairway Plot 2. Outputs live under
 results/{project}/stairwayplot2/easysfs/{grouping}/.
 Config: parameters.stairwayplot2.easysfs.group_by.
-SNPs are taken from the all-sites VCF (no MAC/MAF filters from select_biallelic_snps)
-so rare variants are retained and L is counted over the same samples and loci as the SNPs.
+SNPs and L come from the same all-sites VCF. Filters set in vcf_filtering reach it: f_missing
+always, MAC/MAF only with allsites_polymorphic_filter. MAC/MAF filtering removes rare variants
+and distorts the SFS; use it here only to test that effect.
 """
 
 
@@ -62,7 +63,7 @@ checkpoint easysfs_prepare_samples:
 
 
 rule easysfs_subset_vcf:
-    """Per-population biallelic SNPs, unfiltered by allele frequency."""
+    """Per-population biallelic SNPs."""
     input:
         vcf=allsites_analysis_vcf,
         vcf_index=allsites_analysis_index,

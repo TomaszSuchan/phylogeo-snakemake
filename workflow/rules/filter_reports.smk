@@ -58,15 +58,7 @@ rule within_pop_missingness_report:
     log:
         "logs/{project}/within_pop_missingness_report.log",
     params:
-        group_by=lambda wildcards: (
-            config["projects"][wildcards.project]["parameters"]
-            .get("relatedness_filtering", {})
-            .get("group_by", ["Site"])[0]
-            if config["projects"][wildcards.project]["parameters"]
-            .get("relatedness_filtering", {})
-            .get("group_by")
-            else "Site"
-        ),
+        group_by="Site",
     conda:
         "../envs/python.yaml"
     threads: 1

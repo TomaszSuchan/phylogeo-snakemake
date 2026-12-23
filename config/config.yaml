@@ -56,7 +56,7 @@ parameters: &global_params
     enabled: true             # enable KING-based relatedness filtering in preprocessing
     king_threshold: 0.0884    # 2nd-degree relatives threshold
     mac_threshold: 2          # minimum MAC used for KING calculation
-    group_by: ["Region"]      # grouping columns for removed-individual plots
+    group_by: ["Site"]        # grouping columns for removed-individual plots
 
   # Steps 4-7: individual- then variant-level filtering before thinning/LD pruning.
   # max_ind_missing: drop individuals whose genotype missingness exceeds this fraction
@@ -548,12 +548,9 @@ parameters: &global_params
     fst_types: ["wc"]
     window_size: 10000  # size of the sliding window in bp
     bootstrap_replicates: 1000  # number of bootstrap replicates for confidence intervals
-    group_by: ["Region", "Region2"]  # columns in indpopdata/popdata defining hierarchical groupings for pixy
-                          # The first entry is used as the default grouping column to build the pixy popmap
-                          # (i.e. the populations that pixy uses internally).
-                          # The full list is used to define which groupings are available for pixy plots.
-                          # Include "Site" in this list to run per-site pixy π and build the geographic π map
-                          # (e.g. ["Site", "Region", "Region2"]).
+    group_by: ["Site"]    # columns in indpopdata defining the populations pixy compares
+                          # One full set of pixy results per column, e.g. ["Site", "Region"].
+                          # The geographic π map needs "Site" in this list.
     # Map-specific parameters for pixy PI maps
     point_size: 3        # size of points on genetic diversity maps
     map_outline: true    # add point outlines (true/false, default: true)
@@ -569,7 +566,7 @@ parameters: &global_params
     height: 15.24             # plot height in cm
     axis_title_size: 10
     axis_text_size: 8
-    group_by: ["Region", "Region2"]
+    group_by: ["Site"]
     min_individuals: 2
     # Bootstrap replicates for pairwise WC Fst confidence intervals (boot.ppfst)
     nboot: 1000
@@ -583,7 +580,8 @@ parameters: &global_params
       # One Stairway/easySFS tree per grouping column (like pixy.group_by).
       group_by: ["Site"]
       min_individuals: 5
-      project_to_n_diploids: null   # null = min(n_individuals, max_project_diploids)
+      project_to_n_diploids: null   # null = min(n_individuals, max_project_diploids). With missing data, set about 70-80% of n:
+                                    # SNPs with fewer called individuals than this are dropped from the SFS.
       max_project_diploids: 40
     # Optional sort_by per group_by column; colours from parameters.group_colors.
     # Site:
@@ -935,7 +933,7 @@ parameters: &global_params
 ##############################
 projects:
   test:
-    ipyrad_prefix: ".test/data/test"
+    ipyrad_prefix: ".test/data/Doc_WestCarp"
     # Optional comma-separated sample subset. Leave unset/empty to use all samples in the input VCF.
     # samples: "sample_001,sample_002,sample_003"
     ## Analysis selection - set to true/false to enable/disable

@@ -98,7 +98,7 @@ def main() -> None:
             "",
             str(args.samples_removed),
         ),
-        ("n_sites_subset", _n_records(args.vcf_subset), _md5(args.vcf_subset), str(args.vcf_subset)),
+        ("n_sites_subset", _n_records(args.vcf_subset), "", str(args.vcf_subset)),
         ("n_sites_filtered", _n_records(args.vcf_filtered), _md5(args.vcf_filtered), str(args.vcf_filtered)),
         ("n_sites_biallelic", _n_records(args.vcf_biallelic), _md5(args.vcf_biallelic), str(args.vcf_biallelic)),
         ("n_sites_analysis", _n_records(args.vcf_analysis), _md5(args.vcf_analysis), str(args.vcf_analysis)),
