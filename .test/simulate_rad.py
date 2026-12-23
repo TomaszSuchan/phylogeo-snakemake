@@ -3,7 +3,7 @@
 
     python .test/simulate_rad.py OUTPUT_PREFIX [LOCI_PER_CHROMOSOME]
 
-Writes PREFIX.vcf, .loci, .popmap.txt and .popdata.txt: 48 diploids from 4 sites in 2 regions,
+Writes PREFIX.vcf, .loci, .popmap.txt and .popdata.txt: 48 diploids from 6 sites in 2 regions,
 3 chromosomes of 40 Mb, missing data, sites with three alleles, one badly genotyped individual,
 one clone pair (12, 13) and one pair of full siblings (25, 27).
 """
@@ -16,9 +16,10 @@ prefix = sys.argv[1]
 n_loci = int(sys.argv[2]) if len(sys.argv) > 2 else 1800
 SITES = [
     ("Dolina-A", "Západ (W)", 49.23, 19.98), ("Dolina-B", "Západ (W)", 49.20, 20.05),
-    ("Hora_C", "East", 48.95, 21.50), ("Hora_D", "East", 49.02, 21.90),
+    ("Dolina-C", "Západ (W)", 48.90, 19.40), ("Hora_D", "East", 48.95, 21.50),
+    ("Hora_E", "East", 49.02, 21.90), ("Hora_F", "East", 48.60, 22.30),
 ]
-PER_SITE, LENGTH, WIDTH, NE = 12, 40_000_000, 150, 5000
+PER_SITE, LENGTH, WIDTH, NE = 8, 40_000_000, 150, 5000
 IUPAC = {frozenset(k): v for k, v in (("AG", "R"), ("CT", "Y"), ("CG", "S"), ("AT", "W"), ("GT", "K"), ("AC", "M"))}
 HEADER = """##fileformat=VCFv4.0
 ##source=ipyrad_v.0.9.107
@@ -36,10 +37,10 @@ missingness = rng.uniform(0.02, 0.12, n)
 missingness[5] = 0.6
 
 demography = msprime.Demography()
-for population in ("A", "B", "C", "D", "West", "East", "Root"):
+for population in ("A", "B", "C", "D", "E", "F", "West", "East", "Root"):
     demography.add_population(name=population, initial_size=NE)
-demography.add_population_split(time=600, derived=["A", "B"], ancestral="West")
-demography.add_population_split(time=600, derived=["C", "D"], ancestral="East")
+demography.add_population_split(time=600, derived=["A", "B", "C"], ancestral="West")
+demography.add_population_split(time=600, derived=["D", "E", "F"], ancestral="East")
 demography.add_population_split(time=2500, derived=["West", "East"], ancestral="Root")
 
 
@@ -59,7 +60,7 @@ with open(prefix + ".vcf", "w") as vcf, open(prefix + ".loci", "w") as loci:
         starts = np.sort(rng.choice(np.arange(10, LENGTH // 1000 - 10), n_loci, replace=False)) * 1000
         starts += rng.integers(0, 700, n_loci)
         trees = msprime.sim_ancestry(
-            dict.fromkeys("ABCD", PER_SITE), demography=demography, sequence_length=LENGTH,
+            dict.fromkeys("ABCDEF", PER_SITE), demography=demography, sequence_length=LENGTH,
             recombination_rate=2.5e-8, random_seed=chrom,
         )
         # Mutations only inside the RAD loci

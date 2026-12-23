@@ -188,6 +188,14 @@ if (!(length(boundary) == 0 || is.null(boundary) || boundary == "NULL")) {
 map_polygon <- tess3_map_polygon()
 palette <- tess3_cluster_palette(structure_colors, n_clusters)
 
+if (nrow(unique(coords)) < 5) {
+  p <- ggplot() + theme_void() +
+    annotate("text", x = 0, y = 0, label = "The interpolated map needs at least 5 different coordinates")
+  ggsave(output_pdf, p, width = 8, height = 6)
+  saveRDS(p, output_rds)
+  quit(status = 0)
+}
+
 cat("Building mapmixture basemap...\n")
 base_plt <- create_basemap(coords_df, map_params)
 
