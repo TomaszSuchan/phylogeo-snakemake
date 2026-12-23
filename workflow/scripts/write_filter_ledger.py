@@ -34,7 +34,7 @@ def _n_records(vcf: Path) -> str:
         return "NA"
     try:
         out = subprocess.check_output(
-            ["bcftools", "index", "-n", str(vcf)],
+            ["bash", "-c", f"bcftools query -f '\n' '{vcf}' | wc -l"],
             text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
