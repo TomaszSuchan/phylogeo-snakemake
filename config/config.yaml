@@ -178,7 +178,10 @@ parameters: &global_params
 
   ## Shared map background parameters (used by all mapping functions)
   # This section is read by mapmixture/population_map/pixy/dapc and other map rules.
-  map_boundary: null                # optional map boundary extent e.g. c(xmin=18.5, xmax=23.4, ymin=48.8, ymax=49.8)
+  # Extent of all maps in degrees, e.g. "c(xmin=18.5, xmax=23.4, ymin=48.8, ymax=49.8)". Best set by hand:
+  # null adds 10% of the coordinates themselves, about 5 degrees at latitude 49. mapmixture.pie_size is in
+  # degrees too and has to suit the extent.
+  map_boundary: null
 
   map_background:
     width: 25.4                       # plot width in cm
@@ -489,8 +492,8 @@ parameters: &global_params
     PCnum: 10     # number of principal components to compute
   # Standalone EMU PCA for low-coverage or uncertain genotypes.
   EMU:
-    eig: 2        # first principal component to output (EMU --eig)
-    eig_out: 10   # number of principal components to output (EMU --eig-out)
+    eig: 2        # components used to estimate missing genotypes (--eig), about K - 1
+    eig_out: 10   # components in the output (--eig-out)
   # PCA plot params:
   pca_plot:
     width: 15.24             # single-plot width in cm (~6 in); facet panels use this per panel
@@ -633,7 +636,7 @@ parameters: &global_params
     #   sort_by: ["Region"]
 
   ## Genome scan parameters
-  # Sliding-window FST, pi, and dXY between two metadata groups.
+  # FST, pi, and dXY in windows between two metadata groups.
   genome_scan:
     plot:
       width: 30.48
@@ -987,7 +990,7 @@ projects:
       relatedness: false      # Whole-sample (KING, PC-Relate) and within-population relatedness (+ network plots).
       roh: false              # Runs of homozygosity calls and group summaries.
       amova: false            # AMOVA variance partitioning across metadata strata.
-      genome_scan: false      # Sliding-window FST, pi, and dXY between two metadata groups.
+      genome_scan: false      # FST, pi, and dXY in windows between two metadata groups.
       evaladmix: false        # Residual-correlation diagnostics for ancestry models and pcaone.
       iqtree: false           # Maximum-likelihood phylogeny from the filtered ipyrad .loci alignment.
       iqtree_trimal: false    # trimAl alignment trimming followed by IQ-TREE inference.
@@ -1007,6 +1010,8 @@ projects:
       <<: *global_params
       popmap: ".test/data/popmap.txt"
       popdata: ".test/data/popdata.txt"
+      map_boundary: "c(xmin=18.6, xmax=21.0, ymin=48.9, ymax=49.7)"
+      mapmixture: {pie_size: 0.15}  # in degrees, for the small map
 
   # -------------------------------------------------------------------------
   # Example study template
@@ -1052,7 +1057,7 @@ projects:
   #     roh: false              # Runs of homozygosity calls and group summaries.
   #     amova: true             # AMOVA variance partitioning across metadata strata.
   #     mapi: false             # Spatial MAPI maps of unusually high/low genetic distances.
-  #     genome_scan: false      # Sliding-window FST, pi, and dXY between two metadata groups.
+  #     genome_scan: false      # FST, pi, and dXY in windows between two metadata groups.
   #     iqtree: false           # Maximum-likelihood phylogeny from the filtered ipyrad .loci alignment.
   #     iqtree_trimal: false    # trimAl alignment trimming followed by IQ-TREE inference.
   #     iqtree_robust: false    # Robust IQ-TREE output selection based on support threshold.

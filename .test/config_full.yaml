@@ -41,6 +41,8 @@ projects:
     parameters:
       popmap: .test/full/sim.popmap.txt
       popdata: .test/full/sim.popdata.txt
+      map_boundary: "c(xmin=19.0, xmax=22.7, ymin=48.3, ymax=49.5)"
+      mapmixture: {pie_size: 0.15}
       k_values: [1, 2, 3]
       vcf_filtering: {max_ind_missing: 0.5}
       genome_scan: {population_column: Site, pop1: Dolina-A, pop2: Hora_D}
