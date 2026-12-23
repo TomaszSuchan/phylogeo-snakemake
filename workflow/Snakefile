@@ -245,7 +245,7 @@ def _pixy_enabled_stats(project_params):
     return {"pi", "fst", "dxy"}
 
 
-# Pixy 2.1 --fst_type. Nei is not implemented there.
+# pixy --fst_type. Nei is not implemented there.
 _PIXY_FST_TYPES = ("wc", "hudson")
 
 
@@ -273,7 +273,7 @@ def _pixy_fst_types(project_params):
     if unknown:
         raise ValueError(
             "parameters.pixy.fst_types has unsupported estimator(s) "
-            f"{unknown}. Pixy 2.1 supports {list(_PIXY_FST_TYPES)} "
+            f"{unknown}. pixy supports {list(_PIXY_FST_TYPES)} "
             "(wc = Weir and Cockerham 1984, hudson = Hudson 1992). "
             "Nei is not available in pixy."
         )

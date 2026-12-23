@@ -7,7 +7,7 @@ parameters: &global_params
   # popmap: "data/myproject.popmap.txt"
   # or a separator to extract population codes from individual IDs
   popseparator: "-" # e.g. "ind1-pop1", separator is "-"
-  # (if both popdata and popseparator are provided, popmap file takes precedence)
+  # (if both popmap and popseparator are provided, the popmap file takes precedence)
   
   ## Ploidy of the samples: 2 for diploids, 4 for tetraploids, and so on.
   # 1 for haploids, including haploids or inbred lines written as 0/0 and 1/1.
@@ -550,7 +550,7 @@ parameters: &global_params
   # Nucleotide diversity, FST, and dXY from variant and invariant sites.
   pixy:
     stats: ["pi"] # statistics to compute, options: pi, fst, dxy, watterson_theta, tajima_d
-    # FST estimators when stats includes fst. Pixy 2.1: wc (Weir-Cockerham, default), hudson.
+    # FST estimators when stats includes fst. pixy supports wc (Weir-Cockerham, default), hudson.
     # List one or both, e.g. ["wc", "hudson"]. Nei is not implemented in pixy.
     fst_types: ["wc"]
     window_size: 10000  # size of the sliding window in bp
