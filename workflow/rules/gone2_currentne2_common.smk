@@ -27,8 +27,8 @@ checkpoint gone2_currentne2_common_prepare_samples:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/gone2_currentne2_common_prepare_samples.py"
 
@@ -59,10 +59,10 @@ rule gone2_currentne2_common_subset_vcf:
         "benchmarks/{project}/gone2_currentne2_common_subset_vcf_{grouping}_{stratum}.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("threads", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]),
+    threads: lambda wildcards: _res(wildcards, "gone2_currentne2_common", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("mem_mb", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"]),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("runtime", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]),
+        mem_mb=lambda wildcards: _res(wildcards, "gone2_currentne2_common", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "gone2_currentne2_common", "runtime"),
     shell:
         r"""
         set -euo pipefail

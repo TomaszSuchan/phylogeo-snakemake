@@ -7,8 +7,8 @@ rule N_to_gaps:
         "benchmarks/{project}/N_to_gaps.txt"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("mem_mb", 4000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("runtime", 10)
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         sed 's/N/-/g' {input.phy} > {output.gapped_phy}
@@ -27,8 +27,8 @@ rule trimal:
         "../envs/trimal.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("mem_mb", 4000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("runtime", 10)
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         trimal -in {input.phy} -out {output.trimmed_phy} -gt {params.gap_threshold}
@@ -52,10 +52,10 @@ rule iqtree_trimal:
                                     else "")
     conda:
         "../envs/iqtree.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "iqtree", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "iqtree", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "iqtree", "runtime")
     shell:
         """
         iqtree -s {input.phy} -m {params.model} -B {params.bootstraps} \
@@ -81,10 +81,10 @@ rule iqtree_trimal_robust:
                                     else "")
     conda:
         "../envs/iqtree.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "iqtree", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "iqtree", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "iqtree", "runtime")
     shell:
         """
         iqtree -s {input.phy} -m {params.model} -B {params.bootstraps} \

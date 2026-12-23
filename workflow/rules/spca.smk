@@ -43,10 +43,10 @@ rule spca_analysis:
         rtest_k = lambda wildcards: _spca_params(wildcards).get("rtest_k", 1)
     conda:
         "../envs/adegenet.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["spca"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "spca", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["spca"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["spca"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "spca", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "spca", "runtime")
     script:
         "../scripts/spca_analysis.R"
 
@@ -100,8 +100,8 @@ rule spca_plot:
         "../envs/adegenet.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("mem_mb", 8000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("runtime", 30)
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/spca_plot.R"
 
@@ -129,8 +129,8 @@ rule spca_score_map:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("mem_mb", 8000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("runtime", 30)
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/spca_score_map.R"
 
@@ -161,8 +161,8 @@ rule spca_axis_plot:
         "../envs/adegenet.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("mem_mb", 4000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("runtime", 10)
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/spca_plot.R"
 
@@ -193,7 +193,7 @@ rule spca_loading_plot:
         "../envs/adegenet.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("mem_mb", 4000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("runtime", 10)
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/spca_plot.R"

@@ -98,10 +98,10 @@ rule treemix_prepare_input:
         "benchmarks/{project}/treemix_prepare_input.txt"
     conda:
         "../envs/python.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/vcf_to_treemix.py"
 
@@ -142,10 +142,10 @@ rule treemix:
         "benchmarks/{project}/treemix.m{m}.txt"
     conda:
         "../envs/orientagraph.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["treemix"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "treemix", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["treemix"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["treemix"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "treemix", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "treemix", "runtime")
     shell:
         """
         bash workflow/scripts/run_orientagraph_retry.sh \
@@ -204,10 +204,10 @@ rule treemix_optm_run:
         "benchmarks/{project}/treemix_optm.r{rep}.m{m}.txt"
     conda:
         "../envs/orientagraph.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["treemix"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "treemix", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["treemix"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["treemix"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "treemix", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "treemix", "runtime")
     shell:
         """
         bash workflow/scripts/run_orientagraph_retry.sh \
@@ -265,10 +265,10 @@ rule treemix_bootstrap_run:
         "benchmarks/{project}/treemix_bootstrap.r{rep}.m{m}.txt"
     conda:
         "../envs/orientagraph.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["treemix"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "treemix", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["treemix"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["treemix"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "treemix", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "treemix", "runtime")
     shell:
         """
         bash workflow/scripts/run_orientagraph_retry.sh \
@@ -355,8 +355,8 @@ rule treemix_bootstrap_summary:
         "../envs/r-ggtree.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/summarize_treemix_bootstrap.R"
 
@@ -391,8 +391,8 @@ rule plot_treemix:
         "../envs/r-ggtree.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_treemix.R"
 
@@ -420,8 +420,8 @@ rule plot_treemix_likelihood:
         "../envs/r-ggtree.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_treemix_likelihood.R"
 
@@ -468,7 +468,7 @@ rule plot_treemix_optm:
         "../envs/r-ggtree.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_treemix_optm.R"

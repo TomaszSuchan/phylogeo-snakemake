@@ -33,9 +33,9 @@ rule pcoa_distance:
         "benchmarks/{project}/pcoa_{distance}_distance.txt",
     wildcard_constraints:
         distance="euclidean|kosman|avgsquared"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/pcoa_from_euclidean_distance.R"

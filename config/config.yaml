@@ -852,6 +852,10 @@ parameters: &global_params
       threads: 12
       mem_mb: 8000
       runtime: 120
+    rapidnj_snp:
+      threads: 12
+      mem_mb: 16000
+      runtime: 720
     mapi:
       threads: 4
       mem_mb: 16000
@@ -920,6 +924,14 @@ parameters: &global_params
       threads: 8
       mem_mb: 16000
       runtime: 480
+    easysfs:
+      threads: 1
+      mem_mb: 32000
+      runtime: 120
+    stairwayplot2:
+      threads: 8
+      mem_mb: 16000
+      runtime: 2880
     related:
       threads: 1
       mem_mb: 16000

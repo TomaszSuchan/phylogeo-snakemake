@@ -16,10 +16,10 @@ rule vcf_to_plink:
         output_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps_thinned"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         plink --vcf {input.vcf} \
@@ -49,10 +49,10 @@ rule vcf_to_plink_biallelic:
         output_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         plink --vcf {input.vcf} \
@@ -74,10 +74,10 @@ rule vcf_to_structure:
         "benchmarks/{project}/vcf_to_structure.txt"
     conda:
         "../envs/python.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         python workflow/scripts/vcf_to_structure.py \
@@ -100,10 +100,10 @@ rule filter_missing_vcf:
         miss = lambda wildcards: wildcards.miss
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         bcftools view -i 'F_MISSING<{params.miss}' {input.vcf} -Oz -o {output.vcf} &> {log}
@@ -127,10 +127,10 @@ rule missing_vcf_to_plink:
         output_prefix = "results/{project}/filtered_data/{project}.biallelic_snps_thinned_miss{miss}"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         plink --vcf {input.vcf} \

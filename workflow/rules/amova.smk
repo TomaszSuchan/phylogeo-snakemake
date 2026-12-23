@@ -31,8 +31,8 @@ rule amova:
         "benchmarks/{project}/amova.txt"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("amova", {}).get("mem_mb", 16000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("amova", {}).get("runtime", 120)
+        mem_mb=lambda wildcards: _res(wildcards, "amova", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "amova", "runtime")
     script:
         "../scripts/perform_amova.R"
 

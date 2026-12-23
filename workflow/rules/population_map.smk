@@ -17,10 +17,10 @@ rule fetch_naturalearth_hr_global:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb=lambda w: config["projects"][w.project]["parameters"]["resources"]["default"]["mem_mb"],
+        mem_mb=lambda w: _res(w, "default", "mem_mb"),
         runtime=lambda w: max(
             180,
-            int(config["projects"][w.project]["parameters"]["resources"]["default"]["runtime"]),
+            int(_res(w, "default", "runtime")),
         ),
     script:
         "../scripts/fetch_naturalearth_hr_global.R"
@@ -43,8 +43,8 @@ rule cache_naturalearth_basemap:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb=lambda w: config["projects"][w.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda w: config["projects"][w.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda w: _res(w, "default", "mem_mb"),
+        runtime=lambda w: _res(w, "default", "runtime"),
     script:
         "../scripts/cache_naturalearth_basemap.R"
 
@@ -69,8 +69,8 @@ rule cache_map_elevation:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb=lambda w: config["projects"][w.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda w: config["projects"][w.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda w: _res(w, "default", "mem_mb"),
+        runtime=lambda w: _res(w, "default", "runtime"),
     script:
         "../scripts/cache_map_elevation.R"
 
@@ -91,10 +91,10 @@ rule plot_population_map:
         "benchmarks/{project}/plot_population_map.txt"
     conda:
         "../envs/mapmixture.yaml"  # Reuse mapmixture environment
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_population_map.R"
 
@@ -114,10 +114,10 @@ rule plot_population_map_by_group:
         "benchmarks/{project}/plot_population_map_by_{group_col}.txt"
     conda:
         "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_population_map_grouped.R"
 

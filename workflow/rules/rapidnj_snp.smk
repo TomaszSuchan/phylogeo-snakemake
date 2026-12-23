@@ -16,10 +16,6 @@ def _rapidnj_snp_params(wildcards):
     }
 
 
-def _rapidnj_snp_resources(wildcards):
-    return config["projects"][wildcards.project]["parameters"]["resources"].get("rapidnj_snp", {})
-
-
 rule vcf_to_snp_alignment:
     """Encode biallelic SNP genotypes from the analysis VCF as FASTA/PHYLIP."""
     input:
@@ -36,8 +32,8 @@ rule vcf_to_snp_alignment:
         "../envs/python.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: _rapidnj_snp_resources(wildcards).get("mem_mb", 16000),
-        runtime=lambda wildcards: _rapidnj_snp_resources(wildcards).get("convert_runtime", 120),
+        mem_mb=lambda wildcards: _res(wildcards, "rapidnj_snp", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default-long", "runtime"),
     script:
         "../scripts/vcf_to_snp_alignment.py"
 
@@ -61,10 +57,10 @@ rule rapidnj_snp:
         ),
     conda:
         "../envs/rapidnj.yaml",
-    threads: lambda wildcards: _rapidnj_snp_resources(wildcards).get("threads", 12),
+    threads: lambda wildcards: _res(wildcards, "rapidnj_snp", "threads"),
     resources:
-        mem_mb=lambda wildcards: _rapidnj_snp_resources(wildcards).get("mem_mb", 16000),
-        runtime=lambda wildcards: _rapidnj_snp_resources(wildcards).get("runtime", 720),
+        mem_mb=lambda wildcards: _res(wildcards, "rapidnj_snp", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "rapidnj_snp", "runtime"),
     shell:
         """
         # -a is the sequence distance model (jc/kim). Do not use -d here: that is HDD cache dir.
@@ -88,7 +84,7 @@ rule plot_rapidnj_snp:
         "../envs/r-ggtree.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("mem_mb", 8000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("runtime", 10),
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_nj_tree.R"

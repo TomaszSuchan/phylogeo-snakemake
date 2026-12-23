@@ -48,8 +48,8 @@ rule tess3_genotypes:
         "../envs/tess3.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "tess3", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "tess3", "runtime")
     script:
         "../scripts/vcf_genotype_dosage_matrix.R"
 
@@ -82,10 +82,10 @@ rule tess3_choose_k:
         crossentropy = lambda wildcards: _tess3_params(wildcards).get("crossentropy", False)
     conda:
         "../envs/tess3.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "tess3", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "tess3", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "tess3", "runtime")
     script:
         "../scripts/tess3_choose_k.R"
 
@@ -111,8 +111,8 @@ rule plot_tess3_cv:
         "../envs/tess3.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_choose_k_score.R"
 
@@ -149,10 +149,10 @@ rule tess3_analysis:
         dpi = lambda wildcards: _plot_param(wildcards.project, "map_background", "dpi"),
     conda:
         "../envs/tess3.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "tess3", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "tess3", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "tess3", "runtime")
     script:
         "../scripts/tess3_analysis.R"
 
@@ -176,8 +176,8 @@ rule plot_tess3_ggmap:
         "../envs/tess3.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_tess3_ggmap.R"
 
@@ -206,8 +206,8 @@ rule plot_tess3_interpolation:
         "../envs/tess3.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_tess3_interpolation.R"
 
@@ -235,9 +235,9 @@ rule barplot_tess3:
         "benchmarks/{project}/tess3_barplot.K{k}.txt"
     conda:
         "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_structure_barplots.R"

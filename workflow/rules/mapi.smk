@@ -17,10 +17,10 @@ rule mapi_analysis:
         "logs/{project}/mapi_analysis.log",
     benchmark:
         "benchmarks/{project}/mapi_analysis.txt",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["mapi"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "mapi", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["mapi"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["mapi"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "mapi", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "mapi", "runtime"),
     params:
         n_permutations=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("mapi", {}).get("n_permutations", 1000),
         grid_halfwidth=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("mapi", {}).get("grid_halfwidth", None),

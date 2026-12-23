@@ -76,10 +76,10 @@ rule sort_vcf:
         "benchmarks/{project}/sort_vcf.txt"
     conda:
         "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         set -euo pipefail
@@ -114,10 +114,10 @@ rule index_vcf:
         original=lambda wildcards: ipyrad_original_vcf(wildcards),
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         set -euo pipefail
@@ -192,10 +192,10 @@ rule subset_vcf:
         has_samples=lambda wildcards: "1" if get_samples(wildcards) else "0"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         set -euo pipefail
@@ -229,10 +229,10 @@ rule index_subset_vcf:
         original=lambda wildcards: ipyrad_original_vcf(wildcards),
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         set -euo pipefail
@@ -273,10 +273,10 @@ rule create_samples_list_when_disabled:
         "benchmarks/{project}/create_samples_list_when_disabled.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         case "{input.vcf}" in
@@ -303,10 +303,10 @@ rule convert_vcf_to_plink_for_king:
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("threads", 4)
+    threads: lambda wildcards: _res(wildcards, "relatedness_filtering", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("mem_mb", 16000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("runtime", 120)
+        mem_mb = lambda wildcards: _res(wildcards, "relatedness_filtering", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "relatedness_filtering", "runtime")
     shell:
         """
         plink2 --vcf {input.vcf} \
@@ -333,10 +333,10 @@ rule generate_king_table:
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("threads", 4)
+    threads: lambda wildcards: _res(wildcards, "relatedness_filtering", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("mem_mb", 16000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("runtime", 120)
+        mem_mb = lambda wildcards: _res(wildcards, "relatedness_filtering", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "relatedness_filtering", "runtime")
     shell:
         """
         plink2 --pfile {params.plink_prefix} \
@@ -374,10 +374,10 @@ rule filter_related_with_king:
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("threads", 4)
+    threads: lambda wildcards: _res(wildcards, "relatedness_filtering", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("mem_mb", 16000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("runtime", 120)
+        mem_mb = lambda wildcards: _res(wildcards, "relatedness_filtering", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "relatedness_filtering", "runtime")
     shell:
         """
         plink2 --pfile {params.plink_prefix} \
@@ -398,10 +398,10 @@ rule extract_samples_to_keep:
         "benchmarks/{project}/extract_samples_to_keep.txt"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     params:
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     shell:
@@ -464,8 +464,8 @@ rule categorize_removed_individuals:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         if [ "{params.enabled}" = "True" ] || [ "{params.enabled}" = "true" ]; then
@@ -506,8 +506,8 @@ rule filter_individuals_by_missingness:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         python workflow/scripts/filter_individuals_by_missingness.py \
@@ -567,8 +567,8 @@ rule plot_removed_individuals_barplot:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_removed_individuals_barplot.R"
 
@@ -589,10 +589,10 @@ rule subset_vcf_after_relatedness:
         skip_missing_filter=lambda wildcards: "1" if float(_vcf_filtering(wildcards).get("f_missing", 1)) >= 1 else "0"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         if [ "{params.skip_missing_filter}" = "1" ]; then
@@ -616,10 +616,10 @@ rule index_vcf_after_relatedness:
         "benchmarks/{project}/index_vcf_after_relatedness.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         bcftools index -f {input.vcf} &> {log}
@@ -641,10 +641,10 @@ rule select_biallelic_snps:
         include_expr=biallelic_snp_include_expr,
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         bcftools view -i '{params.include_expr}' -m2 -M2 \
@@ -670,10 +670,10 @@ rule thin_vcf:
         seed = lambda wildcards: config["projects"][wildcards.project]["parameters"]["vcf_thinning"].get("seed", 42)
     conda:
         "../envs/python.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         python workflow/scripts/thin_ipyrad_vcf.py \
@@ -702,10 +702,10 @@ rule pass_through_vcf:
         "benchmarks/{project}/pass_through_vcf.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         # Just copy the biallelic VCF (it's already compressed)

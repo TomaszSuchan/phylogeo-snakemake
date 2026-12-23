@@ -76,10 +76,10 @@ rule currentne2_run:
         "benchmarks/{project}/currentne2_run_{grouping}_{stratum}.txt"
     conda:
         "../envs/currentne2.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("currentne2", {}).get("threads", config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("threads", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"])),
+    threads: lambda wildcards: _res(wildcards, "currentne2", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("currentne2", {}).get("mem_mb", config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("mem_mb", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"])),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("currentne2", {}).get("runtime", config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("runtime", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"])),
+        mem_mb=lambda wildcards: _res(wildcards, "currentne2", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "currentne2", "runtime"),
     shell:
         """
         mkdir -p "$(dirname {output.result})"
@@ -126,8 +126,8 @@ rule currentne2_plot_ne_combined:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_currentne2_ne_combined.R"
 
@@ -148,7 +148,7 @@ rule currentne2_collect_summary:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/currentne2_collect_summary.py"

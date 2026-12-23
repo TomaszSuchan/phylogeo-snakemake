@@ -55,8 +55,8 @@ checkpoint easysfs_prepare_samples:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/easysfs_prepare_samples.py"
 
@@ -82,8 +82,8 @@ rule easysfs_subset_vcf:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("mem_mb", 8000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("runtime", 120),
+        mem_mb=lambda wildcards: _res(wildcards, "easysfs", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "easysfs", "runtime"),
     shell:
         r"""
         set -euo pipefail
@@ -117,8 +117,8 @@ rule easysfs_count_L:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("mem_mb", 8000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("runtime", 120),
+        mem_mb=lambda wildcards: _res(wildcards, "easysfs", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "easysfs", "runtime"),
     shell:
         r"""
         set -euo pipefail
@@ -149,8 +149,8 @@ rule easysfs_run:
         "../envs/easysfs.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("mem_mb", 32000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("runtime", 120),
+        mem_mb=lambda wildcards: _res(wildcards, "easysfs", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "easysfs", "runtime"),
     shell:
         r"""
         set -euo pipefail

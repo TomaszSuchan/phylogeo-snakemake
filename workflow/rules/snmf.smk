@@ -35,8 +35,8 @@ rule snmf_genotypes:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         r"""
         set -euo pipefail
@@ -140,10 +140,10 @@ rule snmf_choose_k:
         seed = lambda wildcards: _snmf_params(wildcards).get("seed", 42)
     conda:
         "../envs/snmf.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "snmf", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "snmf", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "snmf", "runtime")
     script:
         "../scripts/snmf_choose_k.R"
 
@@ -169,8 +169,8 @@ rule plot_snmf_cv:
         "../envs/snmf.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_choose_k_score.R"
 
@@ -201,10 +201,10 @@ rule snmf_analysis:
         seed = lambda wildcards: _snmf_params(wildcards).get("seed", 42)
     conda:
         "../envs/snmf.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "snmf", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "snmf", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "snmf", "runtime")
     script:
         "../scripts/snmf_analysis.R"
 
@@ -232,9 +232,9 @@ rule barplot_snmf:
         "benchmarks/{project}/snmf_barplot.K{k}.txt"
     conda:
         "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_structure_barplots.R"

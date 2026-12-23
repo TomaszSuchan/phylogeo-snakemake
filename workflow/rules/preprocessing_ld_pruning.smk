@@ -19,10 +19,10 @@ rule ld_prune_convert_to_plink:
         plink_prefix = "results/{project}/filtered_data/{project}.ld_prune_temp"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         plink2 --vcf {input.vcf} \
@@ -52,10 +52,10 @@ rule ld_prune_calculate:
         window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("ld_pruning", {}).get("window_size", 50),
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         plink2 --bfile {params.plink_prefix} \
@@ -84,10 +84,10 @@ rule ld_prune_extract:
         pruned_prefix = "results/{project}/filtered_data/{project}.ld_prune_temp.pruned"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         plink2 --bfile {params.plink_prefix} \
@@ -113,10 +113,10 @@ rule ld_prune_convert_to_vcf:
         output_prefix = "results/{project}/filtered_data/{project}.biallelic_snps_ld_pruned"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         plink2 --bfile {params.pruned_prefix} \
@@ -138,8 +138,8 @@ rule ld_prune_compress:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         set -euo pipefail

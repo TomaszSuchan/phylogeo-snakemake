@@ -18,8 +18,8 @@ rule extract_genome_scan_samples:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/extract_genome_scan_samples.py"
 
@@ -37,10 +37,10 @@ rule subset_vcf_genome_scan:
         "benchmarks/{project}/subset_vcf_genome_scan.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         mkdir -p results/{wildcards.project}/genome_scan
@@ -82,8 +82,8 @@ rule extract_vcf_samples_genome_scan:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         bcftools query -l {input.vcf} > {output.samples_file} 2> {log} || exit 1
@@ -107,8 +107,8 @@ rule create_genome_scan_popmap:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/create_genome_scan_popmap.py"
 
@@ -129,10 +129,10 @@ rule genome_scan_fst:
         output_prefix = "{project}.genome_scan"
     conda:
         "../envs/pixy.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["genome_scan"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "genome_scan", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["genome_scan"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["genome_scan"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "genome_scan", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "genome_scan", "runtime")
     shell:
         """
         mkdir -p {params.output_folder}
@@ -164,10 +164,10 @@ rule genome_scan_pi:
         output_prefix = "{project}.genome_scan"
     conda:
         "../envs/pixy.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["genome_scan"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "genome_scan", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["genome_scan"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["genome_scan"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "genome_scan", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "genome_scan", "runtime")
     shell:
         """
         mkdir -p {params.output_folder}
@@ -192,10 +192,10 @@ rule genome_scan_dxy:
         output_prefix = "{project}.genome_scan"
     conda:
         "../envs/pixy.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["genome_scan"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "genome_scan", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["genome_scan"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["genome_scan"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "genome_scan", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "genome_scan", "runtime")
     shell:
         """
         mkdir -p {params.output_folder}
@@ -222,8 +222,8 @@ rule plot_genome_scan_imiss_histogram:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_missingness_histogram.R"
 
@@ -244,8 +244,8 @@ rule plot_genome_scan_lmiss_histogram:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_missingness_histogram.R"
 
@@ -274,8 +274,8 @@ rule plot_genome_scan:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_genome_scan.R"
 

@@ -148,17 +148,8 @@ rule summarize_depth_vcf:
         "../envs/python.yaml"
     threads: 1
     resources:
-        # Optional resources.summarize_depth; falls back to resources.default.
-        mem_mb = lambda wildcards: (
-            config["projects"][wildcards.project]["parameters"]["resources"]
-            .get("summarize_depth", config["projects"][wildcards.project]["parameters"]["resources"]["default"])
-            ["mem_mb"]
-        ),
-        runtime = lambda wildcards: (
-            config["projects"][wildcards.project]["parameters"]["resources"]
-            .get("summarize_depth", config["projects"][wildcards.project]["parameters"]["resources"]["default"])
-            ["runtime"]
-        ),
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/summarize_depth_stats.py"
 

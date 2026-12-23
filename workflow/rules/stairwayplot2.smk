@@ -58,8 +58,8 @@ rule stairwayplot2_blueprint:
         "../envs/stairwayplot2.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/stairwayplot2_blueprint.py"
 
@@ -79,10 +79,10 @@ rule stairwayplot2_run:
         "benchmarks/{project}/stairwayplot2_run_{grouping}_{stratum}.txt"
     conda:
         "../envs/stairwayplot2.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("threads", 8),
+    threads: lambda wildcards: _res(wildcards, "stairwayplot2", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("mem_mb", 16000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("runtime", 2880),
+        mem_mb=lambda wildcards: _res(wildcards, "stairwayplot2", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "stairwayplot2", "runtime"),
     shell:
         r"""
         set -euo pipefail
@@ -111,8 +111,8 @@ rule stairwayplot2_parse_summary:
         "../envs/stairwayplot2.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/stairwayplot2_parse_summary.py"
 
@@ -141,8 +141,8 @@ rule stairwayplot2_plot_ne:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_stairwayplot2_ne.R"
 
@@ -188,8 +188,8 @@ rule stairwayplot2_plot_ne_combined:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_stairwayplot2_ne_combined.R"
 
@@ -213,8 +213,8 @@ rule stairwayplot2_collect_summary:
         "../envs/stairwayplot2.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
         r"""
         set -euo pipefail

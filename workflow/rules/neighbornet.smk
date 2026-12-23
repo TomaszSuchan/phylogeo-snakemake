@@ -46,10 +46,10 @@ rule neighbornet_pdistance:
         inference_method=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("neighbornet", {}).get("inference_method", "active-set"),
     conda:
         "../envs/neighbornet.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["neighbornet"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "neighbornet", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["neighbornet"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["neighbornet"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "neighbornet", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "neighbornet", "runtime")
     script:
         "../scripts/build_neighbornet.R"
 
@@ -82,9 +82,9 @@ rule plot_neighbornet:
         legend_size=lambda wildcards: _plot_param(wildcards.project, "neighbornet.plot", "legend_size"),
     conda:
         "../envs/neighbornet.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_neighbornet.R"

@@ -20,10 +20,10 @@ rule pcaone_emu:
         bfile_prefix = lambda wildcards, input: input.bed.replace('.bed', '')
     conda:
         "../envs/pcaone.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcaone_emu"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "pcaone_emu", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcaone_emu"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcaone_emu"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "pcaone_emu", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "pcaone_emu", "runtime")
     shell:
         """
         PCAone --threads {threads} \
@@ -58,10 +58,10 @@ rule pcaone:
         bfile_prefix = lambda wildcards, input: input.bed.replace('.bed', '')
     conda:
         "../envs/pcaone.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcaone"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "pcaone", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcaone"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcaone"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "pcaone", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "pcaone", "runtime")
     shell:
         """
         PCAone --threads {threads} \
@@ -92,10 +92,10 @@ rule pcaone_loadings_table:
         "logs/{project}/pcaone_loadings_table.log"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         r"""
         (
@@ -142,10 +142,10 @@ rule pcaone_top_loadings:
         n_pc = lambda wildcards: config["projects"][wildcards.project]["parameters"]["PCAone"].get("PCnum", 10)
     log:
         "logs/{project}/pcaone_top_loadings.log"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         r"""
         (
@@ -196,8 +196,8 @@ rule plot_pca_loadings_manhattan:
         "logs/{project}/plot_pca_loadings_manhattan.log"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     group: "plot_pca"
     conda:
         "../envs/r-plot.yaml"
@@ -225,10 +225,10 @@ rule pcaone_miss:
         bfile_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps_thinned_miss{wildcards.miss}"
     conda:
         "../envs/pcaone.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcaone"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "pcaone", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcaone"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcaone"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "pcaone", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "pcaone", "runtime")
     shell:
         """
         PCAone --threads {threads} \

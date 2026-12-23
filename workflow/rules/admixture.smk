@@ -16,10 +16,10 @@ rule admixture:
         prefix = lambda wildcards: f"{wildcards.project}.biallelic_snps_thinned"
     conda:
         "../envs/admixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["admixture"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "admixture", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["admixture"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["admixture"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "admixture", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "admixture", "runtime")
     shell:
         """
         mkdir -p {params.output_dir}
@@ -67,7 +67,7 @@ rule plot_admixture_cv:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_choose_k_score.R"

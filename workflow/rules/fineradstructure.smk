@@ -14,10 +14,10 @@ rule fineradstructure_prepare_input:
         "benchmarks/{project}/fineradstructure_prepare_input.txt"
     conda:
         "../envs/fineradstructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         RADpainter hapsFromVCF {input.vcf} > {output.finestr_input} 2> {log}
@@ -34,10 +34,10 @@ rule fineradstructure_paint:
         "benchmarks/{project}/fineradstructure_paint.txt"
     conda:
         "../envs/fineradstructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "fineradstructure", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "fineradstructure", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "fineradstructure", "runtime")
     shell:
         """
         set -euo pipefail
@@ -62,10 +62,10 @@ rule fineradstructure_cluster:
         "benchmarks/{project}/fineradstructure_cluster.txt"
     conda:
         "../envs/fineradstructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "fineradstructure", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "fineradstructure", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "fineradstructure", "runtime")
     shell:
         """
         set -euo pipefail
@@ -88,10 +88,10 @@ rule fineradstructure_tree:
         "benchmarks/{project}/fineradstructure_tree.txt"
     conda:
         "../envs/fineradstructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         finestructure -Y -m T -x {params.mcmc_iterations} {input.finestr_chunks} {input.finestr_mcmc} {output.finestr_mcmcTree} &> {log}
@@ -137,8 +137,8 @@ rule fineradstructure_plot:
         "../envs/fineradstructure_plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/fineradstructure_plot.R"
 

@@ -27,8 +27,8 @@ rule popgenstats_stats:
         "../envs/popgenstats.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["popgenstats"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["popgenstats"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "popgenstats", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "popgenstats", "runtime")
     script:
         "../scripts/popgenstats_stats.R"
 
@@ -62,8 +62,8 @@ rule popgenstats_wc:
         "../envs/popgenstats.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["popgenstats"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["popgenstats"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "popgenstats", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "popgenstats", "runtime")
     script:
         "../scripts/popgenstats_wc.R"
 
@@ -104,8 +104,8 @@ rule plot_popgenstats_barplot:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_popgenstats_barplot.R"
 
@@ -146,8 +146,8 @@ rule plot_popgenstats_wc_barplot:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_popgenstats_barplot.R"
 
@@ -185,8 +185,8 @@ rule plot_popgenstats_stats:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_popgenstats_stats.R"
 
@@ -213,7 +213,7 @@ rule plot_popgenstats_pairwise_fst_heatmap:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_popgenstats_pairwise_fst_heatmap.R"

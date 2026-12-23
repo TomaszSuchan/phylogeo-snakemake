@@ -20,10 +20,10 @@ rule njtree:
         ),
     conda:
         "../envs/rapidnj.yaml",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["njtree"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "njtree", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["njtree"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["njtree"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "njtree", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "njtree", "runtime"),
     shell:
         """
         # -a is the sequence distance model (jc/kim). Do not use -d here: that is HDD cache dir.
@@ -47,7 +47,7 @@ rule plot_njtree:
         "../envs/r-ggtree.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("mem_mb", 8000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("runtime", 10),
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_nj_tree.R"

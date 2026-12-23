@@ -10,10 +10,10 @@ rule bcftools_roh:
         "benchmarks/{project}/bcftools_roh.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "roh", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     shell:
         """
         set -euo pipefail
@@ -37,8 +37,8 @@ rule roh_snp_density:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     shell:
         """
         set -euo pipefail
@@ -201,8 +201,8 @@ rule roh_summary:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     script:
         "../scripts/roh_summary.R"
 
@@ -246,8 +246,8 @@ rule roh_plots:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     script:
         "../scripts/roh_plots.R"
 
@@ -288,8 +288,8 @@ rule roh_group_plots:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     script:
         "../scripts/roh_plots.R"
 
@@ -318,8 +318,8 @@ rule roh_comparison_plots:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     script:
         "../scripts/plot_roh_comparisons.R"
 
@@ -340,7 +340,7 @@ rule plot_froh_map:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     script:
         "../scripts/plot_froh_map.R"

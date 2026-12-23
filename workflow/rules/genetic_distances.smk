@@ -21,10 +21,10 @@ rule kosman_distance:
         "logs/{project}/kosman_distance.log",
     benchmark:
         "benchmarks/{project}/kosman_distance.txt",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "gen_dist", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "gen_dist", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "gen_dist", "runtime"),
     script:
         "../scripts/calculate_kosman_distance.py"
 
@@ -48,10 +48,10 @@ rule euclidean_distance:
         "logs/{project}/euclidean_distance.log",
     benchmark:
         "benchmarks/{project}/euclidean_distance.txt",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "gen_dist", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "gen_dist", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "gen_dist", "runtime"),
     script:
         "../scripts/calculate_euclidean_distance.py"
 
@@ -74,10 +74,10 @@ rule p_distance:
         "logs/{project}/p_distance.log",
     benchmark:
         "benchmarks/{project}/p_distance.txt",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "gen_dist", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "gen_dist", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "gen_dist", "runtime"),
     script:
         "../scripts/calculate_p_distance.py"
 
@@ -101,10 +101,10 @@ rule average_squared_genetic_difference:
         "logs/{project}/average_squared_genetic_difference.log",
     benchmark:
         "benchmarks/{project}/average_squared_genetic_difference.txt",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "gen_dist", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["gen_dist"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "gen_dist", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "gen_dist", "runtime"),
     script:
         "../scripts/calculate_average_squared_genetic_difference.py"
 

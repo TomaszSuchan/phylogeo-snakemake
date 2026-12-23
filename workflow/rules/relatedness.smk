@@ -18,10 +18,10 @@ rule relatedness_king:
         output_prefix="results/{project}/relatedness/{project}",
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "default", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
         """
         plink2 --bfile {params.bfile_prefix} \
@@ -60,10 +60,10 @@ rule pcrelate_analysis:
         "benchmarks/{project}/pcrelate_analysis.txt",
     conda:
         "../envs/pcrelate.yaml",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcrelate"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "pcrelate", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcrelate"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcrelate"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "pcrelate", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "pcrelate", "runtime"),
     script:
         "../scripts/run_pcrelate.R"
 
@@ -92,8 +92,8 @@ rule plot_king_network:
         "../envs/r-plot.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_related_network.R"
 
@@ -122,7 +122,7 @@ rule plot_pcrelate_network:
         "../envs/r-plot.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_related_network.R"
