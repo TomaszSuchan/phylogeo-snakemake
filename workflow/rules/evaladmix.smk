@@ -95,6 +95,13 @@ rule evaladmix:
         fi
         """
 
+_EVALADMIX_PLOT_LABELS = {
+    "admixture": "ADMIXTURE",
+    "faststructure": "fastStructure",
+    "structure": "STRUCTURE",
+    "pcaone": "PCAone",
+}
+
 
 rule plot_evaladmix:
     """
@@ -115,6 +122,7 @@ rule plot_evaladmix:
     benchmark:
         "benchmarks/{project}/plot_evaladmix_{method}.K{k}.txt",
     params:
+        method = lambda wildcards: _EVALADMIX_PLOT_LABELS[wildcards.method],
         k = lambda wildcards: wildcards.k,
         width = lambda wildcards: _plot_param(wildcards.project, "evaladmix.plot", "width"),
         height = lambda wildcards: _plot_param(wildcards.project, "evaladmix.plot", "height"),
