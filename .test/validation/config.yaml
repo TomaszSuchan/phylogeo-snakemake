@@ -1,0 +1,116 @@
+# Five simulated datasets with known structure. See README.md for the commands.
+#
+# diploid            4,500 loci, all analyses
+# tetraploid, mixed  450 loci, complete genotypes (0/0/1/1); mixed = diploids and tetraploids in every site
+# *_ipyrad           the same individuals, but written as ipyrad writes them: at most two alleles, no dosage
+# and four small projects for single questions (at the end)
+settings: &settings
+  k_values: [1, 2, 3]
+  vcf_filtering: {max_ind_missing: 0.5}
+  map_boundary: "c(xmin=19.0, xmax=22.7, ymin=48.3, ymax=49.5)"
+  mapmixture: {pie_size: 0.15}
+  structure: {replicates: 3}
+  construct: {n_iterations: 200}            # short, because each fit takes minutes
+  spca: {nperm: 99}
+  amova: {strata: [Region, Site], nperm: 99}
+  mapi: {n_permutations: 200, grid_halfwidth: 15000}
+  treemix: {migration_edges: [0, 1], k: 20}
+  njtree: {bootstraps: 100}
+  rapidnj_snp: {bootstraps: 100}
+
+polyploid: &polyploid
+  <<: *settings
+  relatedness_filtering: {enabled: false}   # KING needs diploids
+
+projects:
+  diploid:
+    ipyrad_prefix: data/diploid
+    analyses: {structure: true, faststructure: true, admixture: true, snmf: true, tess3: true, alstructure: true,
+      construct: true, dapc: true, evaladmix: true, spca: true, pcaone: true, pcaone_emu: true, emupca: true,
+      winpca: true, treemix: true, gen_dist: true, pcoa: true, neighbornet: true, mapi: true, pixy: true,
+      popgenstats: true, genome_scan: true, amova: true, relatedness: true, roh: true, iqtree: true, njtree: true,
+      rapidnj_snp: true, fineradstructure: true, gone2: true, currentne2: true, stairwayplot2: true}
+    parameters:
+      <<: *settings
+      popmap: data/diploid.popmap.txt
+      popdata: data/diploid.popdata.txt
+      construct: {n_iterations: 1000}
+      treemix: {migration_edges: [0, 1, 2], k: 100}
+      pixy: {stats: [pi, fst, dxy, watterson_theta, tajima_d], window_size: 500000, group_by: [Site, Region]}
+      genome_scan: {population_column: Site, pop1: Dolina-A, pop2: Hora_D}
+      popgenstats: {nboot: 50}
+      winpca: {min_snps: 500, window_size: 2000000, increment: 1000000}
+      fineradstructure: {cluster: {mcmc_iterations: 100000, burnin: 100000, thinning: 1000}}
+      # Too few individuals for these two on purpose: 7-8 per site, although at least 30 are needed
+      gone2_currentne2_common: {min_individuals: 5, min_snps: 500}
+      gone2: {n_seeds: 1}
+      stairwayplot2: {mu: 2.5e-7, year_per_generation: 1, ninput: 50,
+        easysfs: {min_individuals: 5, project_to_n_diploids: 6}}
+
+  tetraploid:
+    ipyrad_prefix: data/tetraploid
+    analyses: &any_ploidy {structure: true, construct: true, spca: true, treemix: true, gen_dist: true, pcoa: true,
+      neighbornet: true, mapi: true, amova: true, njtree: true, snmf: true, tess3: true, alstructure: true, dapc: true}
+    parameters:
+      <<: *polyploid
+      ploidy: 4
+      popmap: data/tetraploid.popmap.txt
+      popdata: data/tetraploid.popdata.txt
+
+  mixed:
+    ipyrad_prefix: data/mixed
+    analyses: {structure: true, construct: true, spca: true, treemix: true, gen_dist: true, pcoa: true,
+      neighbornet: true, mapi: true, amova: true, njtree: true}
+    parameters:
+      <<: *polyploid
+      ploidy: 4                             # the highest ploidy
+      popmap: data/mixed.popmap.txt
+      popdata: data/mixed.popdata.txt
+
+  tetraploid_ipyrad:
+    ipyrad_prefix: data/tetraploid_ipyrad
+    analyses: &any_diploid {structure: true, faststructure: true, admixture: true, snmf: true, tess3: true,
+      alstructure: true, construct: true, dapc: true, spca: true, treemix: true, pcaone: true, gen_dist: true,
+      pcoa: true, neighbornet: true, mapi: true, amova: true, njtree: true, popgenstats: true}
+    parameters:
+      <<: *polyploid
+      popmap: data/tetraploid.popmap.txt
+      popdata: data/tetraploid.popdata.txt
+
+  mixed_ipyrad:
+    ipyrad_prefix: data/mixed_ipyrad
+    analyses: *any_diploid
+    parameters:
+      <<: *polyploid
+      popmap: data/mixed.popmap.txt
+      popdata: data/mixed.popdata.txt
+
+  # Do the relatedness estimators recognise the clones and the family? (nobody is removed)
+  relatives:
+    ipyrad_prefix: data/diploid
+    analyses: {relatedness: true}
+    parameters:
+      <<: *settings
+      popmap: data/diploid.popmap.txt
+      popdata: data/diploid.popdata.txt
+      relatedness_filtering: {enabled: false}
+
+  # Does evalAdmix show when K is high enough? The true number of populations is six.
+  six_clusters:
+    ipyrad_prefix: data/diploid
+    analyses: {admixture: true, evaladmix: true}
+    parameters:
+      <<: *settings
+      popmap: data/diploid.popmap.txt
+      popdata: data/diploid.popdata.txt
+      k_values: [1, 2, 3, 4, 5, 6, 7]
+
+  # What does the KING filter do to polyploids that were called as diploids? (it should not be used)
+  king_tetraploid_ipyrad:
+    ipyrad_prefix: data/tetraploid_ipyrad
+    analyses: {}
+    parameters: {popmap: data/tetraploid.popmap.txt, popdata: data/tetraploid.popdata.txt}
+  king_mixed_ipyrad:
+    ipyrad_prefix: data/mixed_ipyrad
+    analyses: {}
+    parameters: {popmap: data/mixed.popmap.txt, popdata: data/mixed.popdata.txt}

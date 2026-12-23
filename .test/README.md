@@ -30,3 +30,7 @@ mkdir -p .test/full
 python .test/simulate_rad.py .test/full/sim
 snakemake --cores 8 --use-conda -k --configfile .test/config_full.yaml
 ```
+
+## Validation
+
+`validation/` holds the code that compares the results of the analyses with simulated truth; see its README.

@@ -252,7 +252,7 @@ if setting("relatedness_filtering.enabled"):
         f"{f', the value for {meaning}' if meaning else ''}. {removed_text(removed_related)}"
     )
 if max_ind_missing < 1:
-    text.append(f"Individuals with more than {num(100 * max_ind_missing)}% missing genotypes were then "
+    text.append(f"Individuals with more than {num(100 * max_ind_missing)}% missing genotypes were "
                 f"removed. {removed_text(removed_missing)}")
 if f_missing < 1:
     text.append(f"SNPs with more than {num(100 * f_missing)}% missing genotypes were removed.")

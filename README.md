@@ -166,7 +166,7 @@ In ipyrad, `max_alleles_consens` limits the haplotypes per individual, and `max_
 
 ### Which analyses can be used, and how reliable they are
 
-The table is based on simulated data with known history: 48 individuals, 6 sites in 2 regions, about 450 loci. "Good" means that the simulated regions or values were recovered. Above `ploidy: 2` the workflow stops at start-up if an analysis marked "stops" is on.
+The table is based on simulated data with known history: 48 individuals, 6 sites in 2 regions, about 450 loci. The code is in `.test/validation/`. "Good" means that the simulated regions or values were recovered. Above `ploidy: 2` the workflow stops at start-up if an analysis marked "stops" is on.
 
 | Analysis | Polyploids, copy numbers known | Polyploids called as diploids |
 |---|---|---|
@@ -177,12 +177,14 @@ The table is based on simulated data with known history: 48 individuals, 6 sites
 | `gen_dist`, `pcoa` | good, also for mixed ploidy | good; distances correlate with the true ones at r = 0.96-0.99 |
 | `spca` | good, also for mixed ploidy | good |
 | `amova` | good; percentages depend on ploidy, so do not compare them between ploidies | the same |
-| `construct` | works, but needs long chains; check that the chains agree | the same |
-| `neighbornet`, `mapi`, `treemix`, `njtree` | run; not tested against known values | not tested against known values |
+| `construct` | good, also for mixed ploidy; run long chains and check that they agree | regions separated at K = 3, not always at K = 2 |
+| `neighbornet`, `mapi`, `treemix` | good, also for mixed ploidy; NeighborNet lost up to two of six sites when ploidy was mixed | the same |
+| `njtree` | separates the regions but **not the sites**, because heterozygous positions are left out; use `neighbornet` instead | the same |
 | `iqtree`, `iqtree_trimal`, `iqtree_robust` | allowed, but not run on polyploids yet | not tested |
-| `pcaone`, `emupca`, `winpca`, `evaladmix`, `rapidnj_snp`, `fineradstructure` | stops | not tested against known values |
+| `pcaone` | stops | good |
+| `emupca`, `winpca`, `evaladmix`, `rapidnj_snp`, `fineradstructure` | stops | not tested against known values |
 | `relatedness` and the KING filter | stops | **wrong**, except for finding clones |
-| `popgenstats`, `pixy`, `genome_scan`, `roh`, `stairwayplot2`, `gone2`, `currentne2` | stops | **do not use**: they need copy numbers. F<sub>IS</sub> was -0.38 where 0 is right |
+| `popgenstats`, `pixy`, `genome_scan`, `roh`, `stairwayplot2`, `gone2`, `currentne2` | stops | **do not use**: they need copy numbers. F<sub>IS</sub> was -0.45 where 0 is right |
 
 ### Samples of different ploidy in one project
 
