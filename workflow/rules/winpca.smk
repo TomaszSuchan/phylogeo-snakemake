@@ -147,16 +147,16 @@ checkpoint winpca_select_contigs:
             -v snpwin={params.snp_windows} -v chromlist="{params.chromosome_csv}" '
         BEGIN {{
             if (chromlist != "") {{
-                n = split(chromlist, parts, ",")
-                for (i = 1; i <= n; i++) {{
+                nparts = split(chromlist, parts, ",")
+                for (i = 1; i <= nparts; i++) {{
                     c = parts[i]
-                    if (c != "") want[c] = 1
+                    if (c != "") {{ want[c] = 1; nwant++ }}
                 }}
             }}
         }}
         {{
             chrom = $1; ns = $2 + 0; fp = $3 + 0; lp = $4 + 0
-            if (length(want) && !(chrom in want)) next
+            if (nwant && !(chrom in want)) next
             if (ns < min_snps) next
             if (snpwin) {{
                 if (ns < 2 * window) next

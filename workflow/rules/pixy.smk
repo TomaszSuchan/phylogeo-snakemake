@@ -236,7 +236,7 @@ rule pixy_fst:
                 exit 1
                 ;;
         esac
-        n_pops=$(awk -F'\t' 'NF>=2 && $2!="" {{p[$2]=1}} END {{print length(p)+0}}' {input.popmap})
+        n_pops=$(awk -F'\t' 'NF>=2 && $2!="" {{if (!($2 in p)) n++; p[$2]=1}} END {{print n+0}}' {input.popmap})
         if [ "$n_pops" -lt 2 ]; then
             echo "Skipping pixy fst ({wildcards.fst_type}) for grouping {wildcards.grouping}: only $n_pops population(s) (fst requires >= 2)" >> {log}
             printf '%s\n' "$header" > {output.fst}
@@ -273,7 +273,7 @@ rule pixy_dxy:
     shell:
         """
         mkdir -p {params.output_folder}
-        n_pops=$(awk -F'\t' 'NF>=2 && $2!="" {{p[$2]=1}} END {{print length(p)+0}}' {input.popmap})
+        n_pops=$(awk -F'\t' 'NF>=2 && $2!="" {{if (!($2 in p)) n++; p[$2]=1}} END {{print n+0}}' {input.popmap})
         if [ "$n_pops" -lt 2 ]; then
             echo "Skipping pixy dxy for grouping {wildcards.grouping}: only $n_pops population(s) (dxy requires >= 2)" >> {log}
             printf 'pop1\tpop2\tchromosome\twindow_pos_1\twindow_pos_2\tavg_dxy\tno_sites\n' > {output.dxy}

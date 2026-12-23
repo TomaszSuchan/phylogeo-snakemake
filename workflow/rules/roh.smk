@@ -86,10 +86,16 @@ rule roh_snp_density:
             roh_markers += $3 + 0
             next
         }}
-        function median_of(a, n,    i, copy) {{
+        function median_of(a, n,    i, j, gap, v, copy) {{
             if (n <= 0) return "NA"
             for (i = 1; i <= n; i++) copy[i] = a[i]
-            asort(copy)
+            # Shell sort: asort() exists only in GNU awk.
+            for (gap = int(n / 2); gap > 0; gap = int(gap / 2))
+                for (i = gap + 1; i <= n; i++) {{
+                    v = copy[i]
+                    for (j = i; j > gap && copy[j - gap] > v; j -= gap) copy[j] = copy[j - gap]
+                    copy[j] = v
+                }}
             if (n % 2) return copy[(n + 1) / 2]
             return (copy[n / 2] + copy[n / 2 + 1]) / 2
         }}
