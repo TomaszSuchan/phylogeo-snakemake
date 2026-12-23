@@ -73,6 +73,18 @@ def test_awk_code_is_portable():
     assert not re.search(r"\b(asorti?|gensub|strftime|PROCINFO|BEGINFILE)\b", code)
 
 
+def test_unnamed_params_are_unwrapped():
+    """params: with one unnamed function gives a script a nested list, not named values."""
+    bad = []
+    for name, block in rule_blocks():
+        script = re.search(r'script:\s*"\.\./(scripts/[^"]+)"', block)
+        if script and re.search(r"params:\s*lambda", block):
+            code = (REPO / "workflow" / script[1]).read_text()
+            if re.search(r"snakemake@params\[\[\"", code):
+                bad.append(name)
+    assert not bad
+
+
 def test_scripts_and_environments_exist():
     for name, block in rule_blocks():
         for ref in re.findall(r'"\.\./((?:scripts|envs)/[\w./-]+)"', block):
@@ -189,3 +201,17 @@ def test_variant_filter_counts_alleles_at_any_ploidy(tmp_path, mac, maf, f_missi
 def test_filters_on_the_fixture(workdir):
     run = sh("bash .test/check_filters.sh", workdir)
     assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-3000:]
+
+
+def test_snp_alignment(tmp_path, workdir):
+    """Same characters as the IUPAC genotypes of bcftools."""
+    cfg = config_file(tmp_path, {"relatedness_filtering": {"enabled": False}}, ["rapidnj_snp"])
+    fasta, vcf = "results/test/rapidnj-snp/test.snp.fasta", "results/test/filtered_data/test.analysis_snps.vcf.gz"
+    run = sh(f"snakemake -c2 -q --notemp --configfile {cfg} -- {fasta}", workdir)
+    assert run.returncode == 0, run.stdout + run.stderr
+    lines = (workdir / fasta).read_text().split()
+    sequences = dict(zip((name[1:] for name in lines[::2]), lines[1::2]))
+    rows = [row.split() for row in sh(f"bcftools query -f '[%IUPACGT ]\\n' {vcf}", workdir).stdout.splitlines()]
+    samples = sh(f"bcftools query -l {vcf}", workdir).stdout.split()
+    expected = {n: "".join("N" if "." in g else g[0] for g in col) for n, col in zip(samples, zip(*rows))}
+    assert sequences == expected

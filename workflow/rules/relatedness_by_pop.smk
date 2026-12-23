@@ -311,20 +311,6 @@ def _relatedness_network_pairwise(wildcards):
     return summary_rule.output.summary.format(project=wildcards.project)
 
 
-def _relatedness_network_plot_params(wildcards):
-    base = _RELATEDNESS_NETWORK_PLOT_PARAMS[wildcards.rel_estimator]
-    return {
-        "color_by": wildcards.color_by,
-        "group_colors": _relatedness_plot_group_colors(
-            wildcards.project, wildcards.color_by
-        ),
-        "plot_all": _plot_param(wildcards.project, "relatedness.plot", "plot_all"),
-        "width": _plot_param(wildcards.project, "relatedness.plot", "width"),
-        "height": _plot_param(wildcards.project, "relatedness.plot", "height"),
-        **base,
-    }
-
-
 rule plot_relatedness_network:
     input:
         pairwise=_relatedness_network_pairwise,
@@ -337,7 +323,15 @@ rule plot_relatedness_network:
     log:
         "logs/{project}/plot_{rel_estimator}_network-{color_by}.log",
     params:
-        lambda wildcards: _relatedness_network_plot_params(wildcards),
+        color_by=lambda wildcards: wildcards.color_by,
+        group_colors=lambda wildcards: _relatedness_plot_group_colors(
+            wildcards.project, wildcards.color_by
+        ),
+        plot_all=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "plot_all"),
+        width=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "height"),
+        threshold_profile=lambda wildcards: _RELATEDNESS_NETWORK_PLOT_PARAMS[wildcards.rel_estimator]["threshold_profile"],
+        weight_column=lambda wildcards: _RELATEDNESS_NETWORK_PLOT_PARAMS[wildcards.rel_estimator]["weight_column"],
     conda:
         "../envs/r-plot.yaml",
     threads: 1,

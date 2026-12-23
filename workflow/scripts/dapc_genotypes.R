@@ -93,23 +93,16 @@ on.exit(unlink(awk_file), add = TRUE)
 writeLines(awk_script, awk_file)
 
 cat("Streaming dosages with bcftools + awk...\n")
-status <- system2(
-  "bash",
-  c(
-    "-c",
-    paste(
-      "set -euo pipefail;",
-      "bcftools", "query", "-f", "'[%GT\\t]\\n'", shQuote(vcf_file), "|",
-      "awk", "-v", paste0("ploidy=", ploidy), "-v", paste0("nsamples=", n_samples),
-      "-f", shQuote(awk_file),
-      ">", shQuote(dosage_file)
-    )
-  ),
-  stdout = TRUE,
-  stderr = TRUE
-)
-cat(paste(status, collapse = "\n"), "\n")
-if (!is.null(attr(status, "status")) && attr(status, "status") != 0L) {
+status <- system(paste0(
+  "bash -c ", shQuote(paste(
+    "set -euo pipefail;",
+    "bcftools query -f '[%GT\\t]\\n'", shQuote(vcf_file), "|",
+    "awk -v", paste0("ploidy=", ploidy), "-v", paste0("nsamples=", n_samples),
+    "-f", shQuote(awk_file), ">", shQuote(dosage_file),
+    "2>>", shQuote(log_file)
+  ))
+))
+if (status != 0) {
   stop("Dosage streaming failed")
 }
 
