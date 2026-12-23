@@ -59,24 +59,6 @@ _DEFAULT_STRUCTURE_COLORS = [
 ]
 
 
-def _spca_n_axes_from_params(params):
-    """Number of retained sPCA axes (global + local) for plot targets."""
-    sp = params.get("spca", {})
-    nfposi = int(sp.get("nfposi", 2))
-    nfnega = int(sp.get("nfnega", 2))
-    return nfposi + nfnega
-
-
-def _spca_nfposi_from_params(params):
-    """Number of retained positive/global sPCA axes."""
-    return int(params.get("spca", {}).get("nfposi", 2))
-
-
-def _spca_nfnega_from_params(params):
-    """Number of retained negative/local sPCA axes."""
-    return int(params.get("spca", {}).get("nfnega", 2))
-
-
 # Figure width/height in config.yaml are centimetres. R ggsave and DEM math use inches.
 _CM_PER_INCH = 2.54
 
@@ -278,12 +260,6 @@ def _pixy_fst_types(project_params):
             "Nei is not available in pixy."
         )
     return types
-
-
-def _pixy_has_diversity_panel_stats(project_params):
-    """True when pi, watterson_theta, and tajima_d are all requested (combined panel)."""
-    stats = _pixy_enabled_stats(project_params)
-    return {"pi", "watterson_theta", "tajima_d"}.issubset(stats)
 
 
 def _pixy_metadata_table_path(project, params):
@@ -633,14 +609,6 @@ def _ancestry_vis_method_label(method):
         raise ValueError(f"Unknown ancestry vis method {method!r}") from exc
 
 
-def _map_facet_targets(project, method):
-    """PDF + RDS targets for a multi-K ancestry map facet panel."""
-    return [
-        f"results/{project}/{method}/plots/{project}.{method}.map-facet.pdf",
-        f"results/{project}/{method}/plots/{project}.{method}.map-facet.rds",
-    ]
-
-
 def _barplot_facet_inputs(wildcards, method):
     """Per-K barplot RDS inputs for facet rules (K >= 2)."""
     project = wildcards.project
@@ -655,20 +623,6 @@ def _barplot_facet_inputs(wildcards, method):
 
 def _ancestry_barplot_facet_inputs(wildcards):
     return _barplot_facet_inputs(wildcards, wildcards.method)
-
-
-def _barplot_facet_targets(project, method):
-    """PDF + RDS targets for multi-K ancestry barplot facet panels.
-
-    Includes both the column layout (barplot-facet) and the vertical layout
-    (barplot-facet-vertical: per-K panels tiled left-to-right, lowest K left).
-    """
-    return [
-        f"results/{project}/{method}/plots/{project}.{method}.barplot-facet.pdf",
-        f"results/{project}/{method}/plots/{project}.{method}.barplot-facet.rds",
-        f"results/{project}/{method}/plots/{project}.{method}.barplot-facet-vertical.pdf",
-        f"results/{project}/{method}/plots/{project}.{method}.barplot-facet-vertical.rds",
-    ]
 
 
 def _pixy_pi_map_params(wildcards):
@@ -730,12 +684,6 @@ def _group_setting(section, project, column, key, default=None):
     return default
 
 
-def _roh_plot_artifacts(plot_dir, project, stem):
-    """PDF + ggplot RDS paths for one ROH plot stem."""
-    base = f"{plot_dir}/{project}.{stem}"
-    return [f"{base}.pdf", f"{base}.rds"]
-
-
 def _roh_plot_stems(group_by_cols):
     """Plot filename stems for one ROH plots rule."""
     stems = [
@@ -758,15 +706,6 @@ def _roh_plot_stems(group_by_cols):
             f"roh_comparisons_by_{col}",
         ])
     return stems
-
-
-def _roh_plot_paths(project, group_by_cols):
-    """All ROH plot paths (fixed plots + group_by expansions)."""
-    plot_dir = f"results/{project}/roh/plots"
-    paths = []
-    for stem in _roh_plot_stems(group_by_cols):
-        paths.extend(_roh_plot_artifacts(plot_dir, project, stem))
-    return paths
 
 
 def _froh_map_params(wildcards):
@@ -1155,25 +1094,6 @@ def _relatedness_population_label(project, pop_safe):
     return pop_safe
 
 
-def _relatedness_network_plot_targets(project, color_by_list, plot_stems, subdir="relatedness"):
-  """PDF/RDS targets for relatedness network plots."""
-  targets = []
-  for stem in plot_stems:
-    targets.extend(
-      expand(
-        f"results/{project}/{subdir}/plots/{project}.{stem}-{{color_by}}.pdf",
-        color_by=color_by_list,
-      )
-    )
-    targets.extend(
-      expand(
-        f"results/{project}/{subdir}/plots/{project}.{stem}-{{color_by}}.rds",
-        color_by=color_by_list,
-      )
-    )
-  return targets
-
-
 def _relatedness_stratum_summary_inputs(wildcards, kind):
     project = wildcards.project
     suffixes = {
@@ -1465,1163 +1385,338 @@ def _is_reference_assembly(project):
     return False
 
 
-def _pdf_rds(stem):
-    """PDF + ggplot RDS pair for one plot stem (no extension)."""
-    return [f"{stem}.pdf", f"{stem}.rds"]
-
-
 def _pca_color_by_list(params):
     """Metadata columns used as PCA plot color_by wildcards."""
     cols = _as_columns(params.get("pca_plot", {}).get("color_by", ["none"]))
     return cols or ["none"]
 
 
-def _pca_plot_targets(
-    project, plot_subdir, file_tag, pca_combinations, color_by_list, facets=True
-):
-    """PDF/RDS targets for PCA/PCoA-style single + facet plots."""
-    targets = []
-    plot_dir = f"results/{project}/{plot_subdir}/plots"
-    for pc1, pc2 in pca_combinations:
-        for color_by in color_by_list:
-            targets.extend(
-                _pdf_rds(f"{plot_dir}/{project}.{file_tag}-PC{pc1}_PC{pc2}-{color_by}")
-            )
-        targets.extend(
-            _pdf_rds(f"{plot_dir}/{project}.{file_tag}-PC{pc1}_PC{pc2}-labeled")
-        )
-        targets.extend(
-            _pdf_rds(f"{plot_dir}/{project}.{file_tag}-PC{pc1}_PC{pc2}-missing")
-        )
-    if facets:
-        for color_by in color_by_list:
-            targets.extend(
-                _pdf_rds(f"{plot_dir}/{project}.{file_tag}-facet-{color_by}")
-            )
-        targets.extend(_pdf_rds(f"{plot_dir}/{project}.{file_tag}-facet-labeled"))
-        targets.extend(_pdf_rds(f"{plot_dir}/{project}.{file_tag}-facet-missing"))
-    return targets
+_PDF_RDS = ("pdf", "rds")
 
 
-def _ancestry_k_barplot_map_targets(project, method, k_values, params):
-    """K-wise barplot (+ map when popdata exists) PDF/RDS targets for ancestry methods."""
+def _project_targets(project):
+    """Output files of one project, from its enabled analyses."""
+    params = config["projects"][project]["parameters"]
+    analyses = config["projects"][project].get("analyses") or {}
+    has_popdata = _has_popdata(params)
+    k_values = params["k_values"]
+    plot_k = _plot_k_values(k_values)
     targets = []
-    if _has_popdata(params):
-        targets.extend(
-            expand(
-                f"results/{project}/{method}/plots/{project}.{method}.K{{k}}.map.pdf",
-                k=k_values,
-            )
+
+    def on(analysis):
+        return analyses.get(analysis, False)
+
+    def add(pattern, **wildcards):
+        """Add results/<project>/<pattern>. `~` is the project name, {x} takes all values of x."""
+        targets.extend(expand(f"results/{project}/{pattern}".replace("~", project), **wildcards))
+
+    def add_ancestry(method, k, maps=has_popdata, barplots=True):
+        """Per-K ancestry barplots and maps, and their multi-K panels."""
+        layouts = (["map"] if maps else []) + (["barplot"] if barplots else [])
+        add(f"{method}/plots/~.{method}.K{{k}}.{{layout}}.{{ext}}", k=k, layout=layouts, ext=_PDF_RDS)
+        panels = (["map-facet"] if maps and method in _MAP_FACET_METHODS else []) + (
+            ["barplot-facet", "barplot-facet-vertical"] if barplots else []
         )
-        targets.extend(
-            expand(
-                f"results/{project}/{method}/plots/{project}.{method}.K{{k}}.map.rds",
-                k=k_values,
-            )
+        if k:
+            add(f"{method}/plots/~.{method}.{{panel}}.{{ext}}", panel=panels, ext=_PDF_RDS)
+
+    def add_pca(folder, tag, facets=True):
+        """PCA/PCoA plots for all axis pairs, coloured by metadata, labelled, and by missingness."""
+        styles = _pca_color_by_list(params) + ["labeled", "missing"]
+        for pc1, pc2 in get_pca_combinations(params["pca_plot"]["pc_max"]):
+            add(f"{folder}/plots/~.{tag}-PC{pc1}_PC{pc2}-{{style}}.{{ext}}", style=styles, ext=_PDF_RDS)
+        if facets:
+            add(f"{folder}/plots/~.{tag}-facet-{{style}}.{{ext}}", style=styles, ext=_PDF_RDS)
+
+    # Methods text, sample tables and QC, made for every project
+    add("methods.md")
+    add("{table}.txt", table=("indpopdata", "indpopdata_all"))
+    for stage in ("original/~.subset", "filtered/~.filtered", "analysis/~.analysis_snps"):
+        add(
+            f"stats_vcf/{stage}.{{table}}",
+            table=(
+                "vcf_stats.txt", "chromosome_stats.txt", "imiss", "lmiss", "idepth", "ldepth.mean",
+                "imiss_summary.txt", "lmiss_summary.txt", "depth_summary.txt",
+                "idepth_summary.txt", "ldepth_summary.txt",
+            ),
         )
-        if k_values:
-            targets.extend(_map_facet_targets(project, method))
-    targets.extend(
-        expand(
-            f"results/{project}/{method}/plots/{project}.{method}.K{{k}}.barplot.pdf",
-            k=k_values,
+        add(
+            f"stats_vcf/{stage.replace('/', '/plots/')}.{{x}}_histogram.{{ext}}",
+            x=("imiss", "lmiss", "idepth", "ldepth"), ext=_PDF_RDS,
         )
+    add("stats_vcf/~.{table}.tsv", table=("filter_ledger", "within_pop_missingness"))
+    add(
+        "stats_samples/~.{table}",
+        table=("population_summary.txt", "samples_removed.txt", "imiss_filter_report.tsv"),
     )
-    targets.extend(
-        expand(
-            f"results/{project}/{method}/plots/{project}.{method}.K{{k}}.barplot.rds",
-            k=k_values,
+    if _is_reference_assembly(project):
+        add("stats_vcf/loci/~.loci_length_stats.txt")
+    if params["relatedness_filtering"]["enabled"]:
+        add("stats_samples/~.relatedness_filtered_samples.txt")
+        add(
+            "stats_samples/plots/~.removed_individuals_by_{group}.{ext}",
+            group=_as_columns(params["relatedness_filtering"]["group_by"]), ext=_PDF_RDS,
         )
-    )
-    if k_values:
-        targets.extend(_barplot_facet_targets(project, method))
+    if has_popdata:
+        add("stats_samples/plots/~.population_map.{ext}", ext=_PDF_RDS)
+        add(
+            "stats_samples/plots/~.population_map_by_{column}.{ext}",
+            column=_population_map_color_by_columns_from_params(params), ext=_PDF_RDS,
+        )
+
+    # Ancestry
+    if on("structure"):
+        add(
+            "structure/~.structure.K{k}.R{r}_f",
+            k=k_values, r=range(1, params["structure"]["replicates"] + 1),
+        )
+        add("structure/~.structure.K{k}.Qmatrix.txt", k=k_values)
+        add("structure/~.K_aligned.pdf")
+        add("structure/plots/~.evanno_plot.{ext}", ext=_PDF_RDS)
+        add_ancestry("structure", plot_k)
+    if on("faststructure"):
+        add("faststructure/~.faststructure.{k}.{x}", k=k_values, x=("meanQ", "meanP"))
+        add("faststructure/~.faststructure.chooseK_results.txt")
+        add_ancestry("faststructure", plot_k)
+    if on("admixture"):
+        add("admixture/~.analysis_snps.{k}.{x}", k=k_values, x=("Q", "P"))
+        add("admixture/~.admixture.{x}.txt", x=("chooseK_results", "cv_summary"))
+        add("admixture/plots/~.admixture.cv_plot.{ext}", ext=_PDF_RDS)
+        add_ancestry("admixture", plot_k)
+    if on("snmf"):
+        add("snmf/~.snmf.{x}.txt", x=("chooseK_results", "cv_summary"))
+        add("snmf/~.snmf.K{k}.{x}", k=k_values, x=("Qmatrix.txt", "cross_entropy.txt", "results.rds"))
+        add("snmf/plots/~.snmf.cv_plot.{ext}", ext=_PDF_RDS)
+        add_ancestry("snmf", plot_k)
+    if on("alstructure"):  # needs K >= 2
+        add("alstructure/~.alstructure.{x}.txt", x=("chooseK_results", "cv_summary"))
+        add("alstructure/~.alstructure.K{k}.{x}", k=plot_k, x=("Qmatrix.txt", "results.rds"))
+        add("alstructure/plots/~.alstructure.cv_plot.{ext}", ext=_PDF_RDS)
+        add_ancestry("alstructure", plot_k)
+    if on("tess3") and has_popdata:
+        add("tess3/~.tess3.{x}.txt", x=("chooseK_results", "cv_summary"))
+        add("tess3/~.tess3.K{k}.{x}", k=k_values, x=("Qmatrix.txt", "cross_entropy.txt", "results.rds"))
+        add("tess3/plots/~.tess3.cv_plot.{ext}", ext=_PDF_RDS)
+        add(
+            "tess3/plots/~.tess3.K{k}.{x}",
+            k=plot_k, x=("max_cluster.png", "interpolation.pdf", "ggmap.pdf", "ggmap.rds"),
+        )
+        add_ancestry("tess3", plot_k)
+    if on("construct") and has_popdata:
+        add("construct/~.construct.K{k}.{x}", k=k_values, x=("results.rds", "layer_proportions.txt"))
+        add(
+            "construct/~.construct.{x}.txt",
+            x=("chooseK_results", "lpd_summary", "layer_contribution_summary"),
+        )
+        add(
+            "construct/plots/~.construct.{x}_plot.{ext}",
+            x=("lpd", "layer_contribution"), ext=_PDF_RDS,
+        )
+        add_ancestry("construct", plot_k)
+    if on("dapc"):  # needs K >= 2; K = 1 only for the BIC curve
+        add(
+            "dapc/~.dapc.K{k}.{x}",
+            k=plot_k, x=("results.rds", "cluster_assignments.txt", "membership_probs.txt"),
+        )
+        add("dapc/plots/~.dapc.K{k}.scatter.pdf", k=plot_k)
+        add("dapc/~.dapc.K1.bic.txt")
+        add("dapc/plots/~.dapc.criterion_plot.pdf")
+        add_ancestry("dapc", plot_k, barplots=False)
+    if on("evaladmix"):
+        for method in filter(on, _EVALADMIX_METHODS):
+            # K populations need K - 1 principal components.
+            ks = [k for k in k_values if method != "pcaone" or int(k) <= params["PCAone"]["PCnum"] + 1]
+            add(f"{method}/evaladmix/plots/~.{method}.K{{k}}.evaladmix.{{ext}}", k=ks, ext=_PDF_RDS)
+
+    # Ordination and distances
+    if on("pcaone"):
+        add(
+            "pcaone/~.PCA.{x}",
+            x=("eigvecs", "eigvals", "loadings.tsv", "loadings.ranked_per_PC.tsv", "loadings.axis_assignment.tsv"),
+        )
+        add("pcaone/plots/~.PCA-loadings-manhattan.{ext}", ext=_PDF_RDS)
+        add_pca("pcaone", "PCA")
+    if on("emupca"):
+        add("emupca/~.emupca.{x}", x=("eigvecs", "eigvals"))
+        add_pca("emupca", "emupca")
+    if on("pcaone_emu"):
+        add("pcaone_EMU/~.PCA_EMU.{x}", x=("eigvecs", "eigvals"))
+        add_pca("pcaone_EMU", "PCA_EMU")
+    if on("pcaone_miss"):
+        for miss in params["PCAone"]["miss"]:
+            add(f"pcaone_miss{miss}/~.PCA_miss{miss}.{{x}}", x=("eigvecs", "eigvals"))
+            add(f"stats_vcf/analysis/~.analysis_snps_miss{miss}.imiss")
+            add_pca(f"pcaone_miss{miss}", f"PCA_miss{miss}", facets=False)
+    if on("spca") and has_popdata:
+        n_global, n_local = int(params["spca"]["nfposi"]), int(params["spca"]["nfnega"])
+        axes = range(1, n_global + n_local + 1)
+        add(
+            "spca/~.spca.{x}",
+            x=(
+                "results.rds", "scores.global.txt", "scores.local.txt", "eigenvalues.txt",
+                "summary.txt", "global.rtest.txt", "local.rtest.txt",
+            ),
+        )
+        add(
+            "spca/plots/~.spca.{x}.pdf",
+            x=(
+                "eig.barplot", "screeplot", "composite", "map", "colorplot.global", "colorplot.local",
+                "global.rtest", "local.rtest", "scatter.global", "scatter.local",
+            ),
+        )
+        add("spca/plots/~.spca.{x}axis{axis}.pdf", x=("", "loading."), axis=axes)
+        add("spca/plots/~.spca.global_axis{axis}.map.pdf", axis=range(1, n_global + 1))
+        add("spca/plots/~.spca.local_axis{axis}.map.pdf", axis=range(1, n_local + 1))
+    if on("winpca") and _is_reference_assembly(project):
+        chromosomes = params["winpca"]["chromosomes"]
+        if chromosomes:
+            add("winpca/~.{chrom}.{x}.html", chrom=chromosomes, x=("pc_1", "pc_2", "hetp"))
+            if len(chromosomes) >= 2:
+                add("winpca/genomeplot.{x}.html", x=("pc_1", "pc_2", "hetp"))
+        else:
+            add("winpca/~.winpca_plots.done")
+    if on("gen_dist"):
+        add("gen_dist/~.{x}_distance.tsv", x=("kosman", "euclidean", "p", "avgsquared"))
+    if on("pcoa"):
+        for distance in ("euclidean", "kosman", "avgsquared"):
+            add(f"PCoA/~.PCoA_{distance}.{{x}}", x=("eigvecs", "eigvals"))
+            add_pca("PCoA", f"PCoA_{distance}")
+    if on("neighbornet"):
+        add("neighbornet/~.pdistance.neighbornet.rds")
+        add(
+            "neighbornet/plots/~.pdistance.neighbornet-{color_by}.{x}",
+            color_by=_neighbornet_color_by_columns(params),
+            x=("with_tip_labels.pdf", "no_tip_labels.pdf", "phangorn.pdf", "rds"),
+        )
+    if on("mapi") and has_popdata:
+        add("mapi/~.mapi_{x}.gpkg", x=("results", "upper_tails", "lower_tails"))
+        add("mapi/plots/~.mapi_euclidean.{ext}", ext=_PDF_RDS)
+
+    # Diversity and differentiation
+    if on("pixy"):
+        stats = _pixy_enabled_stats(params)
+        groupings = _pixy_grouping_columns(params)
+        pairwise = _pixy_groupings_with_min_populations(project, params)
+        diversity = [s for s in ("pi", "watterson_theta", "tajima_d") if s in stats]
+        add("pixy/~.{g}.pixy_{stat}-summary.txt", g=groupings, stat=diversity)
+        panel = ["diversity_combined"] if len(diversity) == 3 else []
+        add("pixy/plots/~.{g}.pixy_{stat}.{ext}", g=groupings, stat=diversity + panel, ext=_PDF_RDS)
+        if "pi" in stats and "Site" in groupings and has_popdata:
+            add("pixy/plots/~.pixy_pi_map.{ext}", ext=_PDF_RDS)
+        between = [f"{t}_fst" for t in _pixy_fst_types(params)] if "fst" in stats else []
+        between += ["dxy"] if "dxy" in stats else []
+        add("pixy/~.{g}.pixy_{stat}-summary.txt", g=pairwise, stat=between)
+        add("pixy/plots/~.{g}.pixy_{stat}_heatmap.{ext}", g=pairwise, stat=between, ext=_PDF_RDS)
+    if on("popgenstats"):
+        groupings = _popgenstats_grouping_columns(params)
+        add(
+            "popgenstats/~.{g}.popgenstats_{x}.tsv",
+            g=groupings, x=("stats", "wc_overall", "wc_popstats", "wc_pairwise_fst", "wc_pairwise_fst_ci"),
+        )
+        add(
+            "popgenstats/plots/~.{g}.popgenstats_{x}.{ext}",
+            g=groupings, ext=_PDF_RDS,
+            x=("Ho", "Hs", "Fis", "Fst", "stats", "wc_Ar", "wc_private_alleles", "wc_pairwise_fst_heatmap"),
+        )
+    if on("genome_scan") and params["genome_scan"]["pop1"] and params["genome_scan"]["pop2"]:
+        add("genome_scan/~.genome_scan_{x}.txt", x=("fst", "pi", "dxy"))
+        add("genome_scan/plots/~.genome_scan_genome_plot.{ext}", ext=_PDF_RDS)
+        add("genome_scan/plots/~.genome_scan.{x}_histogram.pdf", x=("imiss", "lmiss"))
+    if on("amova") and params["amova"]["strata"]:
+        add("amova/~.amova_results.txt")
+        add("amova/plots/~.amova_variance_components.{ext}", ext=_PDF_RDS)
+    if on("relatedness"):
+        add("relatedness/~.{x}", x=("king", "pcrelate_kinship.tsv"))
+        add(
+            "relatedness_by_pop/~.{x}",
+            x=(
+                "relatedness_summary.tsv", "relatedness2_summary.tsv", "genome_summary.tsv",
+                "related_coancestry_summary.tsv", "relatedness_by_pop_strata.done",
+            ),
+        )
+        for folder, networks in (
+            ("relatedness", ("king", "pcrelate")),
+            ("relatedness_by_pop", ("relatedness", "relatedness2", "genome", "coancestry")),
+        ):
+            add(
+                f"{folder}/plots/~.{{x}}_network-{{color_by}}.{{ext}}",
+                x=networks, color_by=_relatedness_color_by_columns(params), ext=_PDF_RDS,
+            )
+    if on("roh"):
+        add(
+            "roh/~.{x}.txt",
+            x=(
+                "bcftools_roh", "snp_density_windows", "snp_density_summary",
+                "roh_summary", "roh_per_ind", "roh_stats_comparisons",
+            ),
+        )
+        add("roh/plots/~.{x}.{ext}", x=_roh_plot_stems(_roh_grouping_columns(params)), ext=_PDF_RDS)
+        if has_popdata:
+            add("roh/plots/~.froh_map.{ext}", ext=_PDF_RDS)
+    if on("fineradstructure"):
+        add("fineradstructure/~{x}", x=(".input", "_chunks.out", "_chunks.mcmc.xml", "_chunks.mcmcTree.xml"))
+        add(
+            "fineradstructure/plots/~.{x}",
+            x=(
+                "SimpleCoancestry.pdf", "PopAveragedCoancestry.pdf",
+                "PopAveragedCoancestryLabeled.pdf", "fineradstructure_plots.rds",
+            ),
+        )
+
+    # Trees and population graphs
+    for tree, name, layouts in (
+        ("iqtree", "iqtree", ("unrooted", "rooted")),
+        ("iqtree_robust", "iqtree_robust", ("unrooted", "rooted")),
+        ("iqtree_trimal", "iqtree", ("unrooted", "rooted")),
+        ("njtree", "njtree", ("unrooted",)),
+        ("rapidnj_snp", "rapidnj-snp", ("unrooted",)),
+    ):
+        if on(tree):
+            folder = tree.replace("rapidnj_", "rapidnj-")
+            add(f"{folder}/~.{name}.treefile")
+            add(f"{folder}/~.{name}.{{layout}}.treefile", layout=layouts)
+            add(f"{folder}/plots/~.tree_plot.{{layout}}.{{ext}}", layout=layouts, ext=_PDF_RDS)
+            if tree.startswith("iqtree"):
+                add(f"{folder}/~.{name}.{{x}}", x=("iqtree", "log"))
+    if on("iqtree_trimal"):
+        add("filtered_data/~.trimmed.phy")
+    if on("rapidnj_snp"):
+        add("rapidnj-snp/~.{x}", x=("snp.fasta", "snp.phy", "snp_alignment_summary.tsv"))
+    if on("treemix"):
+        edges = _treemix_migration_edges_from_params(params)
+        add(
+            "treemix/~.treemix.{x}",
+            x=(
+                "frq.gz", "clust", "populations.tsv", "positions.tsv", "input_summary.tsv",
+                "migration_summary.tsv", "optm_evanno.tsv",
+            ),
+        )
+        add("treemix/plots/~.treemix.{x}.{ext}", x=("likelihoods", "optm_evanno"), ext=_PDF_RDS)
+        add("treemix/~.treemix.m{m}.{x}", m=edges, x=("llik", "treeout.gz"))
+        add("treemix/plots/~.treemix.m{m}.{x}.{ext}", m=edges, x=("graph", "residuals"), ext=_PDF_RDS)
+        if _treemix_bootstrap_enabled_from_params(params):
+            add("treemix/~.treemix.bootstrap_{x}.tsv", x=("summary", "migration_edges"))
+            add("treemix/plots/~.treemix.bootstrap_likelihoods.{ext}", ext=_PDF_RDS)
+
+    # Effective population size
+    for g in _gone2_currentne2_common_grouping_columns(params):
+        if on("gone2"):
+            add(f"gone2/{g}/~.gone2_{{x}}", x=("summary.tsv", "per_pop_plots.done"))
+            add(f"gone2/{g}/plots/~.gone2_ne_combined.pdf")
+        if on("currentne2"):
+            add(f"currentne2/{g}/~.currentne2_summary.tsv")
+            add(f"currentne2/{g}/plots/~.currentne2_ne_combined.pdf")
+    if on("stairwayplot2"):
+        for g in _stairwayplot2_grouping_columns(params):
+            add(f"stairwayplot2/{g}/~.stairwayplot2_{{x}}", x=("summary.tsv", "per_pop_plots.done"))
+            add(f"stairwayplot2/{g}/plots/~.stairwayplot2_ne_combined.pdf")
+    if on("gone2") and on("stairwayplot2"):
+        for g in _ne_comparison_grouping_columns(params):
+            add(f"ne_comparison/{g}/plots/~.ne_comparison.pdf")
+
     return targets
 
 
-_VCF_QC_HIST_STAGES = (
-    ("original", "subset"),
-    ("filtered", "filtered"),
-    ("analysis", "analysis_snps"),
-)
-_VCF_QC_HIST_SUFFIXES = (
-    "imiss_histogram",
-    "lmiss_histogram",
-    "idepth_histogram",
-    "ldepth_histogram",
-)
-
-
-def _vcf_qc_histogram_targets(project):
-    """imiss/lmiss/depth histogram PDF+RDS targets for all VCF QC stages."""
-    targets = []
-    for stage, tag in _VCF_QC_HIST_STAGES:
-        plot_dir = f"results/{project}/stats_vcf/{stage}/plots"
-        for suffix in _VCF_QC_HIST_SUFFIXES:
-            targets.extend(_pdf_rds(f"{plot_dir}/{project}.{tag}.{suffix}"))
-    return targets
-
-
-def get_all_targets():
-    """
-    Build list of target files based on enabled analyses in config.
-    This keeps the main Snakefile clean and makes it easy to 
-    enable/disable analyses by editing the config file.
-    Supports multiple projects, each with their own analyses.
-    """
-    targets = []
-
-    # Iterate through each project
-    for project in config["projects"].keys():
-        project_config = config["projects"][project]
-        analyses = project_config.get("analyses", {})
-        params = project_config.get("parameters", {})
-
-        # Methods document — always generated
-        targets.append(f"results/{project}/methods.md")
-
-        # Core QC/statistics outputs — always generated for each project.
-        targets.extend([
-            f"results/{project}/indpopdata.txt",
-            f"results/{project}/indpopdata_all.txt",
-            f"results/{project}/stats_samples/{project}.population_summary.txt",
-            f"results/{project}/stats_vcf/original/{project}.subset.vcf_stats.txt",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.vcf_stats.txt",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.vcf_stats.txt",
-            f"results/{project}/stats_vcf/original/{project}.subset.idepth",
-            f"results/{project}/stats_vcf/original/{project}.subset.ldepth.mean",
-            f"results/{project}/stats_vcf/original/{project}.subset.depth_summary.txt",
-            f"results/{project}/stats_vcf/original/{project}.subset.idepth_summary.txt",
-            f"results/{project}/stats_vcf/original/{project}.subset.ldepth_summary.txt",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.idepth",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.ldepth.mean",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.depth_summary.txt",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.idepth_summary.txt",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.ldepth_summary.txt",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.idepth",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.ldepth.mean",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.depth_summary.txt",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.idepth_summary.txt",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.ldepth_summary.txt",
-            f"results/{project}/stats_vcf/original/{project}.subset.chromosome_stats.txt",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.chromosome_stats.txt",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.chromosome_stats.txt",
-            f"results/{project}/stats_vcf/original/{project}.subset.imiss",
-            f"results/{project}/stats_vcf/original/{project}.subset.lmiss",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.imiss",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.lmiss",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.lmiss",
-            f"results/{project}/stats_vcf/original/{project}.subset.imiss_summary.txt",
-            f"results/{project}/stats_vcf/original/{project}.subset.lmiss_summary.txt",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.imiss_summary.txt",
-            f"results/{project}/stats_vcf/filtered/{project}.filtered.lmiss_summary.txt",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss_summary.txt",
-            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.lmiss_summary.txt",
-        ])
-        targets.extend(_vcf_qc_histogram_targets(project))
-
-        if _is_reference_assembly(project):
-            targets.append(
-                f"results/{project}/stats_vcf/loci/{project}.loci_length_stats.txt"
-            )
-
-        # Sample exclusions (relatedness and/or individual missingness) + filter ledger.
-        targets.extend([
-            f"results/{project}/stats_samples/{project}.samples_removed.txt",
-            f"results/{project}/stats_samples/{project}.imiss_filter_report.tsv",
-            f"results/{project}/stats_vcf/{project}.filter_ledger.tsv",
-            f"results/{project}/stats_vcf/{project}.within_pop_missingness.tsv",
-        ])
-        rel_filt = params.get("relatedness_filtering", {})
-        if rel_filt.get("enabled", False):
-            targets.append(
-                f"results/{project}/stats_samples/{project}.relatedness_filtered_samples.txt",
-            )
-            rel_groups = _as_columns(rel_filt.get("group_by", []))
-            for group in rel_groups:
-                targets.extend(
-                    _pdf_rds(
-                        f"results/{project}/stats_samples/plots/"
-                        f"{project}.removed_individuals_by_{group}"
-                    )
-                )
-
-        # Get project-specific parameters
-        k_values = params.get("k_values", [1, 2, 3])
-        plot_k_values = _plot_k_values(k_values)
-        n_reps = params.get("structure", {}).get("replicates", 1)
-        # Default to ["none"] if color_by not specified - will still generate all 6 plots (gray, labeled, missing)
-        PCA_groupings = _pca_color_by_list(params)
-        pc_max = params.get("pca_plot", {}).get("pc_max", 2)
-        pca_combinations = get_pca_combinations(pc_max)
-        
-        # FastStructure targets
-        if analyses.get("faststructure", False):
-            targets.extend([
-                expand(f"results/{project}/faststructure/{project}.faststructure.{{k}}.meanQ",
-                       k=k_values),
-                expand(f"results/{project}/faststructure/{project}.faststructure.{{k}}.meanP",
-                       k=k_values),
-                f"results/{project}/faststructure/{project}.faststructure.chooseK_results.txt"
-            ])
-            targets.extend(
-                _ancestry_k_barplot_map_targets(
-                    project, "faststructure", plot_k_values, params
-                )
-            )
-
-        # ADMIXTURE targets
-        if analyses.get("admixture", False):
-            targets.extend([
-                expand(f"results/{project}/admixture/{project}.analysis_snps.{{k}}.Q",
-                       k=k_values),
-                expand(f"results/{project}/admixture/{project}.analysis_snps.{{k}}.P",
-                       k=k_values),
-                f"results/{project}/admixture/{project}.admixture.chooseK_results.txt",
-                f"results/{project}/admixture/{project}.admixture.cv_summary.txt",
-                f"results/{project}/admixture/plots/{project}.admixture.cv_plot.pdf",
-                f"results/{project}/admixture/plots/{project}.admixture.cv_plot.rds",
-            ])
-            targets.extend(
-                _ancestry_k_barplot_map_targets(
-                    project, "admixture", plot_k_values, params
-                )
-            )
-
-        # STRUCTURE targets
-        if analyses.get("structure", False):
-            targets.extend([
-                expand(f"results/{project}/structure/{project}.structure.K{{k}}.R{{r}}_f",
-                       k=k_values,
-                       r=range(1, n_reps + 1)),
-                f"results/{project}/structure/{project}.K_aligned.pdf",
-                expand(f"results/{project}/structure/{project}.structure.K{{k}}.Qmatrix.txt",
-                       k=k_values),
-                f"results/{project}/structure/plots/{project}.evanno_plot.pdf",
-                f"results/{project}/structure/plots/{project}.evanno_plot.rds"
-            ])
-            targets.extend(
-                _ancestry_k_barplot_map_targets(
-                    project, "structure", plot_k_values, params
-                )
-            )
-
-        # tess3r targets
-        if analyses.get("tess3", False):
-            if _has_popdata(params):
-                targets.extend([
-                    f"results/{project}/tess3/{project}.tess3.chooseK_results.txt",
-                    f"results/{project}/tess3/{project}.tess3.cv_summary.txt",
-                    f"results/{project}/tess3/plots/{project}.tess3.cv_plot.pdf",
-                    f"results/{project}/tess3/plots/{project}.tess3.cv_plot.rds",
-                    expand(f"results/{project}/tess3/{project}.tess3.K{{k}}.Qmatrix.txt",
-                           k=k_values),
-                    expand(f"results/{project}/tess3/{project}.tess3.K{{k}}.results.rds",
-                           k=k_values),
-                    expand(f"results/{project}/tess3/{project}.tess3.K{{k}}.cross_entropy.txt",
-                           k=k_values),
-                    expand(f"results/{project}/tess3/plots/{project}.tess3.K{{k}}.max_cluster.png",
-                           k=plot_k_values),
-                    expand(f"results/{project}/tess3/plots/{project}.tess3.K{{k}}.interpolation.pdf",
-                           k=plot_k_values),
-                    expand(f"results/{project}/tess3/plots/{project}.tess3.K{{k}}.ggmap.pdf",
-                           k=plot_k_values),
-                    expand(f"results/{project}/tess3/plots/{project}.tess3.K{{k}}.ggmap.rds",
-                           k=plot_k_values),
-                    expand(f"results/{project}/tess3/plots/{project}.tess3.K{{k}}.map.pdf",
-                           k=plot_k_values),
-                    expand(f"results/{project}/tess3/plots/{project}.tess3.K{{k}}.map.rds",
-                           k=plot_k_values),
-                    expand(f"results/{project}/tess3/plots/{project}.tess3.K{{k}}.barplot.pdf",
-                           k=plot_k_values),
-                    expand(f"results/{project}/tess3/plots/{project}.tess3.K{{k}}.barplot.rds",
-                           k=plot_k_values)
-                ])
-                if plot_k_values:
-                    targets.extend(_map_facet_targets(project, "tess3"))
-                    targets.extend(_barplot_facet_targets(project, "tess3"))
-
-        # sNMF (LEA) targets
-        if analyses.get("snmf", False):
-            targets.extend([
-                f"results/{project}/snmf/{project}.snmf.chooseK_results.txt",
-                f"results/{project}/snmf/{project}.snmf.cv_summary.txt",
-                f"results/{project}/snmf/plots/{project}.snmf.cv_plot.pdf",
-                f"results/{project}/snmf/plots/{project}.snmf.cv_plot.rds",
-                expand(f"results/{project}/snmf/{project}.snmf.K{{k}}.Qmatrix.txt",
-                       k=k_values),
-                expand(f"results/{project}/snmf/{project}.snmf.K{{k}}.cross_entropy.txt",
-                       k=k_values),
-                expand(f"results/{project}/snmf/{project}.snmf.K{{k}}.results.rds",
-                       k=k_values),
-            ])
-            targets.extend(
-                _ancestry_k_barplot_map_targets(project, "snmf", plot_k_values, params)
-            )
-
-        # ALStructure targets
-        if analyses.get("alstructure", False):
-            # ALStructure requires at least 2 latent populations (estimate_d enforces
-            # d >= 2 and estimate_F collapses at d = 1); skip K = 1 like DAPC.
-            alstructure_k_values = plot_k_values
-            targets.extend([
-                f"results/{project}/alstructure/{project}.alstructure.chooseK_results.txt",
-                f"results/{project}/alstructure/{project}.alstructure.cv_summary.txt",
-                f"results/{project}/alstructure/plots/{project}.alstructure.cv_plot.pdf",
-                f"results/{project}/alstructure/plots/{project}.alstructure.cv_plot.rds",
-                expand(f"results/{project}/alstructure/{project}.alstructure.K{{k}}.Qmatrix.txt",
-                       k=alstructure_k_values),
-                expand(f"results/{project}/alstructure/{project}.alstructure.K{{k}}.results.rds",
-                       k=alstructure_k_values),
-            ])
-            targets.extend(
-                _ancestry_k_barplot_map_targets(
-                    project, "alstructure", alstructure_k_values, params
-                )
-            )
-
-        # PCAone targets (standard)
-        if analyses.get("pcaone", False):
-            targets.extend([
-                f"results/{project}/pcaone/{project}.PCA.eigvecs",
-                f"results/{project}/pcaone/{project}.PCA.eigvals",
-                f"results/{project}/pcaone/{project}.PCA.loadings.tsv",
-                f"results/{project}/pcaone/{project}.PCA.loadings.ranked_per_PC.tsv",
-                f"results/{project}/pcaone/{project}.PCA.loadings.axis_assignment.tsv",
-            ])
-            targets.extend(
-                _pdf_rds(
-                    f"results/{project}/pcaone/plots/{project}.PCA-loadings-manhattan"
-                )
-            )
-            # Always add missing data calculation target
-            targets.append(f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss")
-            targets.extend(
-                _pca_plot_targets(
-                    project, "pcaone", "PCA", pca_combinations, PCA_groupings
-                )
-            )
-
-        # EMU PCA targets (standalone EMU for low-coverage/uncertain genotypes)
-        if analyses.get("emupca", False):
-            targets.extend([
-                f"results/{project}/emupca/{project}.emupca.eigvecs",
-                f"results/{project}/emupca/{project}.emupca.eigvals"
-            ])
-            # Always add missing data calculation target (used by EMU PCA plot rules)
-            targets.append(f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss")
-            targets.extend(
-                _pca_plot_targets(
-                    project, "emupca", "emupca", pca_combinations, PCA_groupings
-                )
-            )
-
-        # PCAone targets (EMU)
-        if analyses.get("pcaone_emu", False):
-            targets.extend([
-                f"results/{project}/pcaone_EMU/{project}.PCA_EMU.eigvecs",
-                f"results/{project}/pcaone_EMU/{project}.PCA_EMU.eigvals"
-            ])
-            # Always add missing data calculation target (reuses same .imiss as pcaone)
-            targets.append(f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss")
-            targets.extend(
-                _pca_plot_targets(
-                    project, "pcaone_EMU", "PCA_EMU", pca_combinations, PCA_groupings
-                )
-            )
-
-        # PCAone targets (with coverage thresholds)
-        if analyses.get("pcaone_miss", False):
-            miss_values = params.get("PCAone", {}).get("miss", [0.5])
-            targets.extend([
-                expand(f"results/{project}/pcaone_miss{{miss}}/{project}.PCA_miss{{miss}}.eigvecs",
-                       miss=miss_values),
-                expand(f"results/{project}/pcaone_miss{{miss}}/{project}.PCA_miss{{miss}}.eigvals",
-                       miss=miss_values)
-            ])
-            # Always add missing data calculation targets for each threshold
-            targets.extend([
-                expand(f"results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{{miss}}.imiss",
-                       miss=miss_values)
-            ])
-            for miss in miss_values:
-                targets.extend(
-                    _pca_plot_targets(
-                        project,
-                        f"pcaone_miss{miss}",
-                        f"PCA_miss{miss}",
-                        pca_combinations,
-                        PCA_groupings,
-                        facets=False,
-                    )
-                )
-        
-        # Pixy: summaries, plot_pixy_* outputs (barplots, heatmaps, optional π map)
-        if analyses.get("pixy", False):
-            pixy_groupings = _pixy_grouping_columns(params)
-            pixy_pairwise_groupings = _pixy_groupings_with_min_populations(
-                project, params
-            )
-            pixy_stats = _pixy_enabled_stats(params)
-            if "pi" in pixy_stats:
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/{project}.{{grouping}}.pixy_pi-summary.txt",
-                        grouping=pixy_groupings,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/plots/{project}.{{grouping}}.pixy_pi.pdf",
-                        grouping=pixy_groupings,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/plots/{project}.{{grouping}}.pixy_pi.rds",
-                        grouping=pixy_groupings,
-                    )
-                )
-                # π map uses Site-level summary only (merge to geographic Site coordinates)
-                if "Site" in pixy_groupings:
-                    if _has_popdata(params):
-                        targets.extend(
-                            [
-                                f"results/{project}/pixy/plots/{project}.pixy_pi_map.pdf",
-                                f"results/{project}/pixy/plots/{project}.pixy_pi_map.rds",
-                            ]
-                        )
-            if "watterson_theta" in pixy_stats:
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/{project}.{{grouping}}.pixy_watterson_theta-summary.txt",
-                        grouping=pixy_groupings,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/plots/{project}.{{grouping}}.pixy_watterson_theta.pdf",
-                        grouping=pixy_groupings,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/plots/{project}.{{grouping}}.pixy_watterson_theta.rds",
-                        grouping=pixy_groupings,
-                    )
-                )
-            if "tajima_d" in pixy_stats:
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/{project}.{{grouping}}.pixy_tajima_d-summary.txt",
-                        grouping=pixy_groupings,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/plots/{project}.{{grouping}}.pixy_tajima_d.pdf",
-                        grouping=pixy_groupings,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/plots/{project}.{{grouping}}.pixy_tajima_d.rds",
-                        grouping=pixy_groupings,
-                    )
-                )
-            if _pixy_has_diversity_panel_stats(params):
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/plots/{project}.{{grouping}}.pixy_diversity_combined.pdf",
-                        grouping=pixy_groupings,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/plots/{project}.{{grouping}}.pixy_diversity_combined.rds",
-                        grouping=pixy_groupings,
-                    )
-                )
-            if "fst" in pixy_stats:
-                pixy_fst_types = _pixy_fst_types(params)
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/{project}.{{grouping}}.pixy_{{fst_type}}_fst-summary.txt",
-                        grouping=pixy_pairwise_groupings,
-                        fst_type=pixy_fst_types,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        "results/"
-                        + project
-                        + "/pixy/plots/"
-                        + project
-                        + ".{grouping}.pixy_{fst_type}_fst_heatmap.pdf",
-                        grouping=pixy_pairwise_groupings,
-                        fst_type=pixy_fst_types,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        "results/"
-                        + project
-                        + "/pixy/plots/"
-                        + project
-                        + ".{grouping}.pixy_{fst_type}_fst_heatmap.rds",
-                        grouping=pixy_pairwise_groupings,
-                        fst_type=pixy_fst_types,
-                    )
-                )
-            if "dxy" in pixy_stats:
-                targets.extend(
-                    expand(
-                        f"results/{project}/pixy/{project}.{{grouping}}.pixy_dxy-summary.txt",
-                        grouping=pixy_pairwise_groupings,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        "results/"
-                        + project
-                        + "/pixy/plots/"
-                        + project
-                        + ".{grouping}.pixy_dxy_heatmap.pdf",
-                        grouping=pixy_pairwise_groupings,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        "results/"
-                        + project
-                        + "/pixy/plots/"
-                        + project
-                        + ".{grouping}.pixy_dxy_heatmap.rds",
-                        grouping=pixy_pairwise_groupings,
-                    )
-                )
-
-        # popgenstats: WG dosage Fst/Fis + Ho/Hs; WC diversity, pairwise Fst, Ar, private alleles
-        if analyses.get("popgenstats", False):
-            popgenstats_groupings = _popgenstats_grouping_columns(params)
-            popgenstats_stats = ["Ho", "Hs", "Fis", "Fst"]
-            popgenstats_wc_stats = ["Ar", "private_alleles"]
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/{project}.{{grouping}}.popgenstats_stats.tsv",
-                    grouping=popgenstats_groupings,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/{project}.{{grouping}}.popgenstats_wc_overall.tsv",
-                    grouping=popgenstats_groupings,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/{project}.{{grouping}}.popgenstats_wc_popstats.tsv",
-                    grouping=popgenstats_groupings,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/{project}.{{grouping}}.popgenstats_wc_pairwise_fst.tsv",
-                    grouping=popgenstats_groupings,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/{project}.{{grouping}}.popgenstats_wc_pairwise_fst_ci.tsv",
-                    grouping=popgenstats_groupings,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/plots/{project}.{{grouping}}.popgenstats_{{stat}}.pdf",
-                    grouping=popgenstats_groupings,
-                    stat=popgenstats_stats,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/plots/{project}.{{grouping}}.popgenstats_{{stat}}.rds",
-                    grouping=popgenstats_groupings,
-                    stat=popgenstats_stats,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/plots/{project}.{{grouping}}.popgenstats_stats.pdf",
-                    grouping=popgenstats_groupings,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/plots/{project}.{{grouping}}.popgenstats_stats.rds",
-                    grouping=popgenstats_groupings,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/plots/{project}.{{grouping}}.popgenstats_wc_{{stat}}.pdf",
-                    grouping=popgenstats_groupings,
-                    stat=popgenstats_wc_stats,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/plots/{project}.{{grouping}}.popgenstats_wc_{{stat}}.rds",
-                    grouping=popgenstats_groupings,
-                    stat=popgenstats_wc_stats,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/plots/{project}.{{grouping}}.popgenstats_wc_pairwise_fst_heatmap.pdf",
-                    grouping=popgenstats_groupings,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/popgenstats/plots/{project}.{{grouping}}.popgenstats_wc_pairwise_fst_heatmap.rds",
-                    grouping=popgenstats_groupings,
-                )
-            )
-
-        # Relatedness targets (whole-sample + within-population; both gated by relatedness)
-        if analyses.get("relatedness", False):
-            relatedness_color_by = _relatedness_color_by_columns(params)
-            targets.extend([
-                f"results/{project}/relatedness/{project}.king",
-                f"results/{project}/relatedness/{project}.pcrelate_kinship.tsv",
-            ])
-            targets.extend(
-                _relatedness_network_plot_targets(
-                    project,
-                    relatedness_color_by,
-                    ["king_network", "pcrelate_network"],
-                    subdir="relatedness",
-                )
-            )
-            targets.extend([
-                f"results/{project}/relatedness_by_pop/{project}.relatedness_summary.tsv",
-                f"results/{project}/relatedness_by_pop/{project}.relatedness2_summary.tsv",
-                f"results/{project}/relatedness_by_pop/{project}.genome_summary.tsv",
-                f"results/{project}/relatedness_by_pop/{project}.related_coancestry_summary.tsv",
-                f"results/{project}/relatedness_by_pop/{project}.relatedness_by_pop_strata.done",
-            ])
-            targets.extend(
-                _relatedness_network_plot_targets(
-                    project,
-                    relatedness_color_by,
-                    [
-                        "relatedness_network",
-                        "relatedness2_network",
-                        "genome_network",
-                        "coancestry_network",
-                    ],
-                    subdir="relatedness_by_pop",
-                )
-            )
-        
-        # IQtree targets
-        if analyses.get("iqtree", False):
-            targets.extend([
-                f"results/{project}/iqtree/{project}.iqtree.treefile",
-                f"results/{project}/iqtree/{project}.iqtree.iqtree",
-                f"results/{project}/iqtree/{project}.iqtree.log",
-                f"results/{project}/iqtree/plots/{project}.tree_plot.unrooted.pdf",
-                f"results/{project}/iqtree/plots/{project}.tree_plot.unrooted.rds",
-                f"results/{project}/iqtree/plots/{project}.tree_plot.rooted.pdf",
-                f"results/{project}/iqtree/plots/{project}.tree_plot.rooted.rds",
-                f"results/{project}/iqtree/{project}.iqtree.unrooted.treefile",
-                f"results/{project}/iqtree/{project}.iqtree.rooted.treefile"
-            ])
-
-        # IQtree robust targets
-        if analyses.get("iqtree_robust", False):
-            targets.extend([
-                f"results/{project}/iqtree_robust/{project}.iqtree_robust.treefile",
-                f"results/{project}/iqtree_robust/{project}.iqtree_robust.iqtree",
-                f"results/{project}/iqtree_robust/{project}.iqtree_robust.log",
-                f"results/{project}/iqtree_robust/plots/{project}.tree_plot.unrooted.pdf",
-                f"results/{project}/iqtree_robust/plots/{project}.tree_plot.unrooted.rds",
-                f"results/{project}/iqtree_robust/plots/{project}.tree_plot.rooted.pdf",
-                f"results/{project}/iqtree_robust/plots/{project}.tree_plot.rooted.rds",
-                f"results/{project}/iqtree_robust/{project}.iqtree_robust.unrooted.treefile",
-                f"results/{project}/iqtree_robust/{project}.iqtree_robust.rooted.treefile"
-            ])
-
-        # NJ tree targets (rapidNJ from ipyrad PHYLIP alignment)
-        if analyses.get("njtree", False):
-            targets.extend([
-                f"results/{project}/njtree/{project}.njtree.treefile",
-                f"results/{project}/njtree/plots/{project}.tree_plot.unrooted.pdf",
-                f"results/{project}/njtree/plots/{project}.tree_plot.unrooted.rds",
-                f"results/{project}/njtree/{project}.njtree.unrooted.treefile",
-            ])
-
-        # rapidnj-snp: NJ from variable sites only (filtered VCF → FASTA)
-        if analyses.get("rapidnj_snp", False):
-            targets.extend([
-                f"results/{project}/rapidnj-snp/{project}.snp.fasta",
-                f"results/{project}/rapidnj-snp/{project}.snp.phy",
-                f"results/{project}/rapidnj-snp/{project}.snp_alignment_summary.tsv",
-                f"results/{project}/rapidnj-snp/{project}.rapidnj-snp.treefile",
-                f"results/{project}/rapidnj-snp/plots/{project}.tree_plot.unrooted.pdf",
-                f"results/{project}/rapidnj-snp/plots/{project}.tree_plot.unrooted.rds",
-                f"results/{project}/rapidnj-snp/{project}.rapidnj-snp.unrooted.treefile",
-            ])
-
-        # IQ-TREE after trimAl targets
-        if analyses.get("iqtree_trimal", False):
-            targets.extend([
-                f"results/{project}/filtered_data/{project}.trimmed.phy",
-                f"results/{project}/iqtree_trimal/{project}.iqtree.treefile",
-                f"results/{project}/iqtree_trimal/{project}.iqtree.iqtree",
-                f"results/{project}/iqtree_trimal/{project}.iqtree.log",
-                f"results/{project}/iqtree_trimal/plots/{project}.tree_plot.unrooted.pdf",
-                f"results/{project}/iqtree_trimal/plots/{project}.tree_plot.unrooted.rds",
-                f"results/{project}/iqtree_trimal/plots/{project}.tree_plot.rooted.pdf",
-                f"results/{project}/iqtree_trimal/plots/{project}.tree_plot.rooted.rds",
-                f"results/{project}/iqtree_trimal/{project}.iqtree.unrooted.treefile",
-                f"results/{project}/iqtree_trimal/{project}.iqtree.rooted.treefile",
-            ])
-
-        # evalAdmix targets (requires matching ancestry inference or PCAone)
-        if analyses.get("evaladmix", False):
-            for method in _EVALADMIX_METHODS:
-                if not analyses.get(method, False):
-                    continue
-                stem = f"results/{project}/{method}/evaladmix/plots/{project}.{method}.K{{k}}.evaladmix"
-                # K populations need K - 1 principal components.
-                ks = [k for k in k_values if method != "pcaone" or int(k) <= params["PCAone"]["PCnum"] + 1]
-                targets.extend(expand(stem + ".{ext}", k=ks, ext=("pdf", "rds")))
-
-        # Genome scan targets (requires pop1 and pop2 in config)
-        if analyses.get("genome_scan", False):
-            gs_cfg = params.get("genome_scan", {})
-            if gs_cfg.get("pop1") and gs_cfg.get("pop2"):
-                targets.extend([
-                    f"results/{project}/genome_scan/{project}.genome_scan_fst.txt",
-                    f"results/{project}/genome_scan/{project}.genome_scan_pi.txt",
-                    f"results/{project}/genome_scan/{project}.genome_scan_dxy.txt",
-                    "results/"
-                    + project
-                    + "/genome_scan/plots/"
-                    + project
-                    + ".genome_scan_genome_plot.pdf",
-                    "results/"
-                    + project
-                    + "/genome_scan/plots/"
-                    + project
-                    + ".genome_scan_genome_plot.rds",
-                    "results/"
-                    + project
-                    + "/genome_scan/plots/"
-                    + project
-                    + ".genome_scan.imiss_histogram.pdf",
-                    "results/"
-                    + project
-                    + "/genome_scan/plots/"
-                    + project
-                    + ".genome_scan.lmiss_histogram.pdf",
-                ])
-
-        # AMOVA targets (requires non-empty strata)
-        if analyses.get("amova", False):
-            amova_strata = params.get("amova", {}).get("strata", [])
-            if amova_strata:
-                targets.extend([
-                    f"results/{project}/amova/{project}.amova_results.txt",
-                    "results/"
-                    + project
-                    + "/amova/plots/"
-                    + project
-                    + ".amova_variance_components.pdf",
-                    "results/"
-                    + project
-                    + "/amova/plots/"
-                    + project
-                    + ".amova_variance_components.rds",
-                ])
-
-        # ROH targets
-        if analyses.get("roh", False):
-            roh_groupings = _roh_grouping_columns(params)
-            targets.extend([
-                f"results/{project}/roh/{project}.bcftools_roh.txt",
-                f"results/{project}/roh/{project}.snp_density_windows.txt",
-                f"results/{project}/roh/{project}.snp_density_summary.txt",
-                f"results/{project}/roh/{project}.roh_summary.txt",
-                f"results/{project}/roh/{project}.roh_per_ind.txt",
-                f"results/{project}/roh/{project}.roh_stats_comparisons.txt",
-            ])
-            targets.extend(_roh_plot_paths(project, roh_groupings))
-            if _has_popdata(params):
-                targets.extend([
-                    f"results/{project}/roh/plots/{project}.froh_map.pdf",
-                    f"results/{project}/roh/plots/{project}.froh_map.rds",
-                ])
-
-        # Genetic distance targets
-        if analyses.get("gen_dist", False):
-            targets.extend([
-                f"results/{project}/gen_dist/{project}.kosman_distance.tsv",
-                f"results/{project}/gen_dist/{project}.euclidean_distance.tsv",
-                f"results/{project}/gen_dist/{project}.p_distance.tsv",
-                f"results/{project}/gen_dist/{project}.avgsquared_distance.tsv"
-            ])
-
-        # NeighborNet targets
-        if analyses.get("neighbornet", False):
-            neighbornet_color_by = _neighbornet_color_by_columns(params)
-            targets.extend([
-                f"results/{project}/gen_dist/{project}.p_distance.tsv",
-                f"results/{project}/neighbornet/{project}.pdistance.neighbornet.rds",
-            ])
-            targets.extend(
-                expand(
-                    f"results/{project}/neighbornet/plots/{project}.pdistance.neighbornet-{{color_by}}.with_tip_labels.pdf",
-                    color_by=neighbornet_color_by,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/neighbornet/plots/{project}.pdistance.neighbornet-{{color_by}}.no_tip_labels.pdf",
-                    color_by=neighbornet_color_by,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/neighbornet/plots/{project}.pdistance.neighbornet-{{color_by}}.phangorn.pdf",
-                    color_by=neighbornet_color_by,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/neighbornet/plots/{project}.pdistance.neighbornet-{{color_by}}.rds",
-                    color_by=neighbornet_color_by,
-                )
-            )
-
-        # PCoA targets
-        if analyses.get("pcoa", False):
-            pcoa_distances = ["euclidean", "kosman", "avgsquared"]
-            # Always add missing data calculation target (used by PCoA plot rules)
-            targets.append(f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss")
-            targets.extend(
-                expand(
-                    f"results/{project}/PCoA/{project}.PCoA_{{distance}}.eigvecs",
-                    distance=pcoa_distances,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/PCoA/{project}.PCoA_{{distance}}.eigvals",
-                    distance=pcoa_distances,
-                )
-            )
-            for distance in pcoa_distances:
-                targets.extend(
-                    _pca_plot_targets(
-                        project,
-                        "PCoA",
-                        f"PCoA_{distance}",
-                        pca_combinations,
-                        PCA_groupings,
-                    )
-                )
-
-        # MAPI targets
-        if analyses.get("mapi", False):
-            # Only run if popdata is specified (required for geographic coordinates)
-            if _has_popdata(params):
-                targets.extend([
-                    f"results/{project}/gen_dist/{project}.euclidean_distance.tsv",
-                    f"results/{project}/mapi/{project}.mapi_results.gpkg",
-                    f"results/{project}/mapi/plots/{project}.mapi_euclidean.pdf",
-                    f"results/{project}/mapi/plots/{project}.mapi_euclidean.rds",
-                    f"results/{project}/mapi/{project}.mapi_upper_tails.gpkg",
-                    f"results/{project}/mapi/{project}.mapi_lower_tails.gpkg"
-                ])
-        
-        # Population map targets (always run if popdata is available)
-        if _has_popdata(params):
-            targets.extend([
-                f"results/{project}/stats_samples/plots/{project}.population_map.pdf",
-                f"results/{project}/stats_samples/plots/{project}.population_map.rds"
-            ])
-            pop_map_color_by = _population_map_color_by_columns_from_params(params)
-            if pop_map_color_by:
-                targets.extend(
-                    expand(
-                        f"results/{project}/stats_samples/plots/{project}.population_map_by_{{group_col}}.pdf",
-                        group_col=pop_map_color_by,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/stats_samples/plots/{project}.population_map_by_{{group_col}}.rds",
-                        group_col=pop_map_color_by,
-                    )
-                )
-
-        # fineRADstructure targets
-        if analyses.get("fineradstructure", False):
-            targets.extend([
-                f"results/{project}/fineradstructure/{project}.input",
-                f"results/{project}/fineradstructure/{project}_chunks.out",
-                f"results/{project}/fineradstructure/{project}_chunks.mcmc.xml",
-                f"results/{project}/fineradstructure/{project}_chunks.mcmcTree.xml",
-                f"results/{project}/fineradstructure/plots/{project}.SimpleCoancestry.pdf",
-                f"results/{project}/fineradstructure/plots/{project}.PopAveragedCoancestry.pdf",
-                f"results/{project}/fineradstructure/plots/{project}.PopAveragedCoancestryLabeled.pdf",
-                f"results/{project}/fineradstructure/plots/{project}.fineradstructure_plots.rds",
-            ])
-
-        # TreeMix targets
-        if analyses.get("treemix", False):
-            treemix_migrations = _treemix_migration_edges_from_params(params)
-            treemix_bootstrap_enabled = _treemix_bootstrap_enabled_from_params(params)
-            targets.extend([
-                f"results/{project}/treemix/{project}.treemix.frq.gz",
-                f"results/{project}/treemix/{project}.treemix.clust",
-                f"results/{project}/treemix/{project}.treemix.populations.tsv",
-                f"results/{project}/treemix/{project}.treemix.positions.tsv",
-                f"results/{project}/treemix/{project}.treemix.input_summary.tsv",
-                f"results/{project}/treemix/{project}.treemix.migration_summary.tsv",
-                f"results/{project}/treemix/{project}.treemix.optm_evanno.tsv",
-                f"results/{project}/treemix/plots/{project}.treemix.likelihoods.pdf",
-                f"results/{project}/treemix/plots/{project}.treemix.likelihoods.rds",
-                f"results/{project}/treemix/plots/{project}.treemix.optm_evanno.pdf",
-                f"results/{project}/treemix/plots/{project}.treemix.optm_evanno.rds",
-            ])
-            targets.extend(
-                expand(
-                    f"results/{project}/treemix/{project}.treemix.m{{m}}.llik",
-                    m=treemix_migrations,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/treemix/{project}.treemix.m{{m}}.treeout.gz",
-                    m=treemix_migrations,
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/treemix/plots/{project}.treemix.m{{m}}.{{plot_type}}.pdf",
-                    m=treemix_migrations,
-                    plot_type=["graph", "residuals"],
-                )
-            )
-            targets.extend(
-                expand(
-                    f"results/{project}/treemix/plots/{project}.treemix.m{{m}}.{{plot_type}}.rds",
-                    m=treemix_migrations,
-                    plot_type=["graph", "residuals"],
-                )
-            )
-            if treemix_bootstrap_enabled:
-                targets.extend([
-                    f"results/{project}/treemix/{project}.treemix.bootstrap_summary.tsv",
-                    f"results/{project}/treemix/{project}.treemix.bootstrap_migration_edges.tsv",
-                    f"results/{project}/treemix/plots/{project}.treemix.bootstrap_likelihoods.pdf",
-                    f"results/{project}/treemix/plots/{project}.treemix.bootstrap_likelihoods.rds",
-                ])
-
-        if analyses.get("gone2", False):
-            for grouping in _gone2_currentne2_common_grouping_columns(params):
-                targets.append(
-                    f"results/{project}/gone2/{grouping}/{project}.gone2_summary.tsv"
-                )
-                targets.append(
-                    f"results/{project}/gone2/{grouping}/plots/{project}.gone2_ne_combined.pdf"
-                )
-                targets.append(
-                    f"results/{project}/gone2/{grouping}/{project}.gone2_per_pop_plots.done"
-                )
-
-        if analyses.get("currentne2", False):
-            for grouping in _gone2_currentne2_common_grouping_columns(params):
-                targets.append(
-                    f"results/{project}/currentne2/{grouping}/{project}.currentne2_summary.tsv"
-                )
-                targets.append(
-                    f"results/{project}/currentne2/{grouping}/plots/"
-                    f"{project}.currentne2_ne_combined.pdf"
-                )
-
-        if analyses.get("stairwayplot2", False):
-            for grouping in _stairwayplot2_grouping_columns(params):
-                targets.append(
-                    f"results/{project}/stairwayplot2/{grouping}/"
-                    f"{project}.stairwayplot2_summary.tsv"
-                )
-                targets.append(
-                    f"results/{project}/stairwayplot2/{grouping}/plots/"
-                    f"{project}.stairwayplot2_ne_combined.pdf"
-                )
-                targets.append(
-                    f"results/{project}/stairwayplot2/{grouping}/"
-                    f"{project}.stairwayplot2_per_pop_plots.done"
-                )
-
-        if analyses.get("gone2", False) and analyses.get("stairwayplot2", False):
-            for grouping in _ne_comparison_grouping_columns(params):
-                targets.append(
-                    f"results/{project}/ne_comparison/{grouping}/plots/"
-                    f"{project}.ne_comparison.pdf"
-                )
-
-        # conStruct targets
-        if analyses.get("construct", False):
-            # Only run if popdata is specified (required for geographic coordinates)
-            if _has_popdata(params):
-                targets.extend([
-                    expand(f"results/{project}/construct/{project}.construct.K{{k}}.results.rds",
-                           k=k_values),
-                    expand(f"results/{project}/construct/{project}.construct.K{{k}}.layer_proportions.txt",
-                           k=k_values),
-                    expand(f"results/{project}/construct/plots/{project}.construct.K{{k}}.map.pdf",
-                           k=plot_k_values),
-                    expand(f"results/{project}/construct/plots/{project}.construct.K{{k}}.map.rds",
-                           k=plot_k_values),
-                    expand(f"results/{project}/construct/plots/{project}.construct.K{{k}}.barplot.pdf",
-                           k=plot_k_values),
-                    expand(f"results/{project}/construct/plots/{project}.construct.K{{k}}.barplot.rds",
-                           k=plot_k_values),
-                    f"results/{project}/construct/{project}.construct.chooseK_results.txt",
-                    f"results/{project}/construct/{project}.construct.lpd_summary.txt",
-                    f"results/{project}/construct/{project}.construct.layer_contribution_summary.txt",
-                    f"results/{project}/construct/plots/{project}.construct.lpd_plot.pdf",
-                    f"results/{project}/construct/plots/{project}.construct.lpd_plot.rds",
-                    f"results/{project}/construct/plots/{project}.construct.layer_contribution_plot.pdf",
-                    f"results/{project}/construct/plots/{project}.construct.layer_contribution_plot.rds",
-                ])
-                if plot_k_values:
-                    targets.extend(_barplot_facet_targets(project, "construct"))
-
-        # sPCA targets
-        if analyses.get("spca", False):
-            if _has_popdata(params):
-                n_spca_axes = _spca_n_axes_from_params(params)
-                n_spca_global_axes = _spca_nfposi_from_params(params)
-                n_spca_local_axes = _spca_nfnega_from_params(params)
-                targets.extend([
-                    f"results/{project}/spca/{project}.spca.results.rds",
-                    f"results/{project}/spca/{project}.spca.scores.global.txt",
-                    f"results/{project}/spca/{project}.spca.scores.local.txt",
-                    f"results/{project}/spca/{project}.spca.eigenvalues.txt",
-                    f"results/{project}/spca/{project}.spca.summary.txt",
-                    f"results/{project}/spca/{project}.spca.global.rtest.txt",
-                    f"results/{project}/spca/{project}.spca.local.rtest.txt",
-                    f"results/{project}/spca/plots/{project}.spca.eig.barplot.pdf",
-                    f"results/{project}/spca/plots/{project}.spca.screeplot.pdf",
-                    f"results/{project}/spca/plots/{project}.spca.composite.pdf",
-                    f"results/{project}/spca/plots/{project}.spca.map.pdf",
-                    f"results/{project}/spca/plots/{project}.spca.colorplot.global.pdf",
-                    f"results/{project}/spca/plots/{project}.spca.colorplot.local.pdf",
-                    f"results/{project}/spca/plots/{project}.spca.global.rtest.pdf",
-                    f"results/{project}/spca/plots/{project}.spca.local.rtest.pdf",
-                    f"results/{project}/spca/plots/{project}.spca.scatter.global.pdf",
-                    f"results/{project}/spca/plots/{project}.spca.scatter.local.pdf",
-                ])
-                targets.extend(
-                    expand(
-                        f"results/{project}/spca/plots/{project}.spca.axis{{axis}}.pdf",
-                        axis=list(range(1, n_spca_axes + 1)),
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/spca/plots/{project}.spca.loading.axis{{axis}}.pdf",
-                        axis=list(range(1, n_spca_axes + 1)),
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/spca/plots/{project}.spca.{{score_type}}_axis{{axis}}.map.pdf",
-                        score_type=["global"],
-                        axis=list(range(1, n_spca_global_axes + 1)),
-                    )
-                )
-                targets.extend(
-                    expand(
-                        f"results/{project}/spca/plots/{project}.spca.{{score_type}}_axis{{axis}}.map.pdf",
-                        score_type=["local"],
-                        axis=list(range(1, n_spca_local_axes + 1)),
-                    )
-                )
-
-        # WinPCA targets (reference-mapped assemblies only)
-        if analyses.get("winpca", False) and _is_reference_assembly(project):
-            wp = params.get("winpca", {})
-            chroms = wp.get("chromosomes") or []
-            if chroms:
-                targets.extend(
-                    expand(
-                        "results/{project}/winpca/{project}.{chrom}.pc_1.html",
-                        project=project,
-                        chrom=chroms,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        "results/{project}/winpca/{project}.{chrom}.pc_2.html",
-                        project=project,
-                        chrom=chroms,
-                    )
-                )
-                targets.extend(
-                    expand(
-                        "results/{project}/winpca/{project}.{chrom}.hetp.html",
-                        project=project,
-                        chrom=chroms,
-                    )
-                )
-                if len(chroms) >= 2:
-                    targets.extend([
-                        f"results/{project}/winpca/genomeplot.pc_1.html",
-                        f"results/{project}/winpca/genomeplot.pc_2.html",
-                        f"results/{project}/winpca/genomeplot.hetp.html",
-                    ])
-            else:
-                targets.append(
-                    f"results/{project}/winpca/{project}.winpca_plots.done"
-                )
-
-        # DAPC targets
-        if analyses.get("dapc", False):
-            dapc_k_values = plot_k_values
-            targets.extend([
-                expand(f"results/{project}/dapc/{project}.dapc.K{{k}}.results.rds",
-                       k=dapc_k_values),
-                expand(f"results/{project}/dapc/{project}.dapc.K{{k}}.cluster_assignments.txt",
-                       k=dapc_k_values),
-                expand(f"results/{project}/dapc/{project}.dapc.K{{k}}.membership_probs.txt",
-                       k=dapc_k_values),
-                expand(f"results/{project}/dapc/plots/{project}.dapc.K{{k}}.scatter.pdf",
-                       k=dapc_k_values),
-                f"results/{project}/dapc/{project}.dapc.K1.bic.txt",
-                f"results/{project}/dapc/plots/{project}.dapc.criterion_plot.pdf"
-            ])
-            # Only add map plots if popdata is specified
-            if _has_popdata(params):
-                targets.extend([
-                    expand(f"results/{project}/dapc/plots/{project}.dapc.K{{k}}.map.pdf",
-                           k=dapc_k_values),
-                    expand(f"results/{project}/dapc/plots/{project}.dapc.K{{k}}.map.rds",
-                           k=dapc_k_values)
-                ])
-                if dapc_k_values:
-                    targets.extend(_map_facet_targets(project, "dapc"))
-
-    return targets
-
-# Main target rule
 rule all:
     input:
-        get_all_targets()
+        [path for project in config["projects"] for path in _project_targets(project)]
