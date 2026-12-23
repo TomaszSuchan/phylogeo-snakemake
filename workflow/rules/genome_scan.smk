@@ -144,7 +144,7 @@ rule genome_scan_fst:
                 ;;
         esac
         pixy --stats fst --fst_type {params.fst_type} --vcf {input.vcf} --populations {input.popmap} \
-             --n_cores {threads} --window_size {params.window_size} \
+             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
              --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         """
 
@@ -172,7 +172,7 @@ rule genome_scan_pi:
         """
         mkdir -p {params.output_folder}
         pixy --stats pi --vcf {input.vcf} --populations {input.popmap} \
-             --n_cores {threads} --window_size {params.window_size} \
+             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
              --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         """
 
@@ -200,7 +200,7 @@ rule genome_scan_dxy:
         """
         mkdir -p {params.output_folder}
         pixy --stats dxy --vcf {input.vcf} --populations {input.popmap} \
-             --n_cores {threads} --window_size {params.window_size} \
+             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
              --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         """
 

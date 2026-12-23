@@ -154,35 +154,25 @@ rule generate_pixy_popmap:
 _PIXY_DIVERSITY_STATS = ("pi", "watterson_theta", "tajima_d")
 
 
-def _pixy_stat_summary_input(wildcards):
-    stat = wildcards.stat
-    return rules.pixy_stat.output.stat_table.format(
-        project=wildcards.project,
-        grouping=wildcards.grouping,
-        stat=stat,
-    )
-
-
-rule pixy_stat:
+# Windows are read in 5 Mb chunks: pixy starts tabix for every chunk, so its default of
+# 100 kb is many times slower on RAD data and gives the same results.
+rule pixy_diversity:
+    """Pi, Watterson's theta and Tajima's D from one pass over the all-sites VCF."""
     input:
         vcf = allsites_analysis_vcf,
         vcf_index = allsites_analysis_index,
         popmap = rules.generate_pixy_popmap.output.popmap
     output:
-        stat_table = "results/{project}/pixy/{project}.{grouping}.pixy_{stat}.txt"
-    wildcard_constraints:
-        stat = "|".join(_PIXY_DIVERSITY_STATS)
+        expand("results/{{project}}/pixy/{{project}}.{{grouping}}.pixy_{stat}.txt", stat=_PIXY_DIVERSITY_STATS)
     log:
-        "logs/{project}/pixy_{stat}.{grouping}.log"
+        "logs/{project}/pixy_diversity.{grouping}.log"
     benchmark:
-        "benchmarks/{project}/pixy_{stat}.{grouping}.txt"
+        "benchmarks/{project}/pixy_diversity.{grouping}.txt"
     params:
+        stats = " ".join(_PIXY_DIVERSITY_STATS),
         window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pixy", {}).get("window_size", 10000),
         output_folder = "results/{project}/pixy/",
         output_prefix = "{project}.{grouping}.pixy",
-        tajima_components = lambda wildcards: (
-            "--tajima_components" if wildcards.stat == "tajima_d" else ""
-        ),
     conda:
         "../envs/pixy.yaml"
     threads: lambda wildcards: _res(wildcards, "pixy", "threads")
@@ -191,9 +181,8 @@ rule pixy_stat:
         runtime = lambda wildcards: _res(wildcards, "pixy", "runtime")
     shell:
         """
-        mkdir -p {params.output_folder}
-        pixy --stats {wildcards.stat} {params.tajima_components} --vcf {input.vcf} --populations {input.popmap} \
-             --n_cores {threads} --window_size {params.window_size} \
+        pixy --stats {params.stats} --tajima_components --vcf {input.vcf} --populations {input.popmap} \
+             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
              --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         """
 
@@ -223,7 +212,6 @@ rule pixy_fst:
         fst_type = "wc|hudson"
     shell:
         """
-        mkdir -p {params.output_folder}
         case "{wildcards.fst_type}" in
             wc)
                 header=$(printf 'pop1\tpop2\tchromosome\twindow_pos_1\twindow_pos_2\tavg_wc_fst\tno_snps\twc_fst_a\twc_fst_b\twc_fst_c')
@@ -243,7 +231,7 @@ rule pixy_fst:
         else
             pixy --stats fst --fst_type {wildcards.fst_type} --fst_components \
                  --vcf {input.vcf} --populations {input.popmap} \
-                 --n_cores {threads} --window_size {params.window_size} \
+                 --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
                  --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         fi
         """
@@ -272,14 +260,13 @@ rule pixy_dxy:
         runtime = lambda wildcards: _res(wildcards, "pixy", "runtime")
     shell:
         """
-        mkdir -p {params.output_folder}
         n_pops=$(awk -F'\t' 'NF>=2 && $2!="" {{if (!($2 in p)) n++; p[$2]=1}} END {{print n+0}}' {input.popmap})
         if [ "$n_pops" -lt 2 ]; then
             echo "Skipping pixy dxy for grouping {wildcards.grouping}: only $n_pops population(s) (dxy requires >= 2)" >> {log}
             printf 'pop1\tpop2\tchromosome\twindow_pos_1\twindow_pos_2\tavg_dxy\tno_sites\n' > {output.dxy}
         else
             pixy --stats dxy --vcf {input.vcf} --populations {input.popmap} \
-                 --n_cores {threads} --window_size {params.window_size} \
+                 --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
                  --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         fi
         """
@@ -287,7 +274,7 @@ rule pixy_dxy:
 
 rule pixy_stat_summary:
     input:
-        stat_table = _pixy_stat_summary_input,
+        stat_table = "results/{project}/pixy/{project}.{grouping}.pixy_{stat}.txt",
     output:
         summary = "results/{project}/pixy/{project}.{grouping}.pixy_{stat}-summary.txt",
     wildcard_constraints:
