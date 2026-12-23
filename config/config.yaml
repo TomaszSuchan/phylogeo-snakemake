@@ -61,7 +61,7 @@ parameters: &global_params
   relatedness_filtering:
     enabled: true             # enable KING-based relatedness filtering in preprocessing
     king_threshold: 0.0884    # 2nd-degree relatives threshold
-    mac_threshold: 2          # minimum MAC used for KING calculation
+    mac_threshold: 1          # KING uses SNPs with MAC > this (1 = drop singletons, 0 = keep them), like vcf_filtering.mac
     group_by: ["Site"]        # grouping columns for removed-individual plots
 
   # Steps 4-7: individual- then variant-level filtering before thinning/LD pruning.
@@ -1060,7 +1060,7 @@ projects:
   #     relatedness_filtering:
   #       enabled: false
   #       king_threshold: 0.0884
-  #       mac_threshold: 2
+  #       mac_threshold: 1
   #       group_by: ["Region"]
   #
   #     # 3. Variant missingness, MAC and MAF.

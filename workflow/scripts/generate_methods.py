@@ -427,7 +427,7 @@ if rel_on:
         f"estimated prior to SNP filtering using the KING-robust estimator "
         f"(Manichaikul et al. 2010) as implemented in PLINK 2 {vn(versions,'plink2')} "
         f"(Chang et al. 2015), computed from biallelic "
-        f"variants with a minor allele count (MAC) of at least {mac_thr}. "
+        f"variants with a minor allele count (MAC) greater than {mac_thr}. "
         f"The KING-robust coefficient estimates kinship directly from genotype "
         f"counts and is robust to population structure. Starting from the most "
         f"connected individuals, samples were greedily excluded until no remaining "

@@ -287,7 +287,8 @@ rule convert_vcf_to_plink_for_king:
     benchmark:
         "benchmarks/{project}/convert_vcf_to_plink_for_king.txt"
     params:
-        mac_threshold=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_filtering", {}).get("mac_threshold", 2),
+        # plink2 --mac means "at least", mac_threshold means "more than", as vcf_filtering.mac does.
+        min_mac=lambda wildcards: int(config["projects"][wildcards.project]["parameters"]["relatedness_filtering"]["mac_threshold"]) + 1,
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     conda:
         "../envs/plink.yaml"
@@ -302,7 +303,7 @@ rule convert_vcf_to_plink_for_king:
                --out {params.plink_prefix} \
                --allow-extra-chr 0 \
                --double-id \
-               --mac {params.mac_threshold} >> {log} 2>&1 || exit 1
+               --mac {params.min_mac} >> {log} 2>&1 || exit 1
         """
 
 # Rule to generate KING table (only runs when filtering is enabled)
