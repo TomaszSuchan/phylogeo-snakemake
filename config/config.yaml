@@ -16,7 +16,7 @@ parameters: &global_params
   #   gen_dist, pcoa, neighbornet, mapi, amova, iqtree, iqtree_trimal, iqtree_robust, njtree
   # - all samples must have this ploidy: snmf, tess3, alstructure, dapc
   # The VCF must contain polyploid genotypes such as 0/0/0/1. ipyrad writes diploid genotypes
-  # for all samples, so keep 2 for its output.
+  # for all samples, so keep 2 for its output. See "Ploidy" in the README for how reliable each analysis is.
   ploidy: 2
 
   ## Population data file
@@ -64,7 +64,7 @@ parameters: &global_params
   # missingness and allele-frequency filters are calculated after related samples are removed.
   relatedness_filtering:
     enabled: true             # enable KING-based relatedness filtering in preprocessing
-    king_threshold: 0.0884    # 2nd-degree relatives threshold
+    king_threshold: 0.0884    # 2nd-degree relatives threshold. For polyploids called as diploids (ipyrad) use 0.354 (clones only)
     mac: 1                    # KING uses SNPs with MAC > mac (1 = drop singletons, 0 = keep them), like vcf_filtering.mac
     group_by: ["Site"]        # grouping columns for removed-individual plots
 

@@ -105,14 +105,7 @@ Per-project analysis flags include `structure`, `faststructure`, `admixture`, `e
 Some flags need companion settings:
 
 - `evaladmix` needs at least one of `admixture`, `faststructure`, `structure`, or `pcaone` also enabled.
-- `parameters.ploidy` (default `2`) is the ploidy of the samples. Above 2, `relatedness_filtering` must be off and only some analyses can be enabled. The workflow stops at start-up and names anything else that is switched on.
-
-  | Samples | Analyses |
-  |---|---|
-  | may differ in ploidy; set `ploidy` to the highest | `structure`, `construct`, `spca`, `treemix`, `gen_dist`, `pcoa`, `neighbornet`, `mapi`, `amova`, `iqtree`, `iqtree_trimal`, `iqtree_robust`, `njtree` |
-  | must all have the same ploidy | `snmf`, `tess3`, `alstructure`, `dapc` |
-
-  The VCF must contain polyploid genotypes such as `0/0/0/1`. ipyrad calls all samples as diploids, so a tetraploid gets `0/1` for AAAB, AABB and ABBB. Keep `ploidy: 2` for such files: ancestry, PCA and distances are then approximations, and heterozygosity, π, F<sub>IS</sub>, ROH, SFS and N<sub>e</sub> are not meaningful. In samples of different ploidy, diploids are further from each other than tetraploids only because fewer allele copies are sampled, so a split by ploidy in a PCoA is not evidence of population structure. The relatedness filter assumes diploids; clones among polyploids are pairs with a Kosman distance near zero (`gen_dist/<project>.kosman_distance.tsv`) and can be left out with `samples`.
+- `parameters.ploidy` (default `2`) is the ploidy of the samples. See [Ploidy](#ploidy) for what to set and which analyses can be used.
 - `tess3`, `construct`, `dapc` maps, `spca`, `mapi`, population maps, ancestry maps, pixy maps, and other geographic outputs need `popdata` with usable coordinates.
 - `gen_dist` is required for `pcoa`, `mapi`, and NeighborNet distance inputs; the workflow requests needed distance files automatically when those modules are enabled.
 - `pixy`, `genome_scan`, `iqtree`, `iqtree_trimal`, `iqtree_robust`, and `njtree` need the original ipyrad `.loci` file. Tree analyses build a concatenated alignment from `.loci` restricted to samples in `samples_to_keep.txt`.
@@ -145,6 +138,59 @@ Resources are configured under `parameters.resources`. Each block uses:
 - `parameters.resources.<module>.runtime`: walltime in minutes, especially useful for cluster executors.
 
 Override resources per project when your dataset is larger or your cluster has different limits. Expensive modules commonly needing adjustment include `structure`, `construct`, `pixy`, `pcaone`, `iqtree`, `fineradstructure`, and `genome_scan`.
+
+## Ploidy
+
+### What to set
+
+| Data | `parameters.ploidy` |
+|---|---|
+| Diploids | `2` (default) |
+| Haploids, including haploids or inbred lines written as `0/0` and `1/1` | `1` |
+| Polyploids from a caller that writes copy numbers (`0/0/0/1`) | their ploidy; the highest one if it differs between samples |
+| Polyploids from ipyrad | `2`, and see the warnings below |
+
+The setting does not tell the workflow what the plants really are. It must describe the genotypes in the VCF. ipyrad calls every sample as a diploid: AAAB, AABB and ABBB all become `0/1`, and nothing in the VCF shows that the sample is a polyploid. Find out the ploidy before calling genotypes, for example by flow cytometry.
+
+To list the ploidies written in a VCF:
+
+```bash
+bcftools query -f '[%SAMPLE\t%GT\n]' your.vcf.gz | awk -F'\t' '$2 !~ /\./ {n = split($2, a, "[/|]"); c[$1 "\t" n "x"]++} END {for (i in c) print i "\t" c[i]}' | sort
+```
+
+### Polyploids called as diploids (ipyrad)
+
+**Change the relatedness filter first. It is on by default and removes unrelated polyploids**, because extra heterozygotes look like shared ancestry to KING. In a simulated tetraploid dataset it kept 2 of 48 individuals. Set `relatedness_filtering.king_threshold: 0.354` to remove only clones (47 of 48 kept, correct), or `enabled: false`.
+
+In ipyrad, `max_alleles_consens` limits the haplotypes per individual, and `max_Hs_consens` and `max_shared_Hs_locus` remove loci with many heterozygous sites. In polyploids such loci can be real.
+
+### Which analyses can be used, and how reliable they are
+
+The table is based on simulated data with known history: 48 individuals, 6 sites in 2 regions, about 450 loci. "Good" means that the simulated regions or values were recovered. Above `ploidy: 2` the workflow stops at start-up if an analysis marked "stops" is on.
+
+| Analysis | Polyploids, copy numbers known | Polyploids called as diploids |
+|---|---|---|
+| `structure` | good, also for mixed ploidy | good; with mixed ploidy, clusters at higher K partly follow ploidy |
+| `snmf` | good; stops if ploidy is mixed | good; **with mixed ploidy the third cluster was ploidy, not a population** |
+| `tess3`, `alstructure`, `dapc` | good; stop if ploidy is mixed | good |
+| `admixture`, `faststructure` | stops | good |
+| `gen_dist`, `pcoa` | good, also for mixed ploidy | good; distances correlate with the true ones at r = 0.96-0.99 |
+| `spca` | good, also for mixed ploidy | good |
+| `amova` | good; percentages depend on ploidy, so do not compare them between ploidies | the same |
+| `construct` | works, but needs long chains; check that the chains agree | the same |
+| `neighbornet`, `mapi`, `treemix`, `njtree` | run; not tested against known values | not tested against known values |
+| `iqtree`, `iqtree_trimal`, `iqtree_robust` | allowed, but not run on polyploids yet | not tested |
+| `pcaone`, `emupca`, `winpca`, `evaladmix`, `rapidnj_snp`, `fineradstructure` | stops | not tested against known values |
+| `relatedness` and the KING filter | stops | **wrong**, except for finding clones |
+| `popgenstats`, `pixy`, `genome_scan`, `roh`, `stairwayplot2`, `gone2`, `currentne2` | stops | **do not use**: they need copy numbers. F<sub>IS</sub> was -0.38 where 0 is right |
+
+### Samples of different ploidy in one project
+
+- Diploids are further from each other than tetraploids are, only because fewer allele copies are sampled (0.125 against 0.098 within sites). This alone is not population structure.
+- Compare every cluster and every ordination axis with ploidy before calling it a population.
+- Polyploids called as diploids have more heterozygotes than diploids, so mixing them with diploids is the riskiest case. Use it only for the main groups.
+
+Clones among polyploids are pairs with a Kosman distance near zero in `gen_dist/<project>.kosman_distance.tsv`. They can be left out with `samples`.
 
 ## Running
 
