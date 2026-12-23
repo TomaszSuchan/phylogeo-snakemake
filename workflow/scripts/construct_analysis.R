@@ -214,7 +214,8 @@ construct_results <- conStruct::conStruct(
   n.chains = n_chains,
   n.iter = n_iterations,
   prefix = output_prefix,
-  cores = min(n_chains, snakemake@threads)
+  cores = min(n_chains, snakemake@threads),
+  seed = 1  # the same data give the same result
 )
 
 cat("conStruct analysis complete\n")
