@@ -18,7 +18,7 @@ because it installs all programs and takes a few hours.
 
 `check_structure.py` needs only result tables. To save time, plots can be left out by naming the tables as targets.
 
-Everything uses fixed random seeds, so the simulated data are the same every time. Programs with
+`results.txt` has the output of all scripts, the numbers used in the manuscript. Everything uses fixed random seeds, so the simulated data are the same every time. Programs with
 several threads can differ in the last digits.
 
 ## Commands
