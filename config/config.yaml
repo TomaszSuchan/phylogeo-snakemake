@@ -99,7 +99,7 @@ parameters: &global_params
   # structure: Bayesian ancestry clustering with STRUCTURE across k_values.
   # faststructure: Fast variational ancestry clustering using PLINK input.
   # admixture: Maximum-likelihood ancestry clustering with CV error per K.
-  # evaladmix: Residual-correlation diagnostics for ancestry model fit.
+  # evaladmix: Residual-correlation diagnostics for ancestry models and pcaone (K populations = first K - 1 PCs).
   # tess3: Spatially regularized ancestry estimation with tess3r.
   # snmf: Fast IBD-robust ancestry estimation with sNMF (LEA) and cross-entropy K selection.
   # alstructure: Likelihood-free ancestry estimation (ALStructure) with native K estimation (estimate_d).
@@ -958,7 +958,7 @@ projects:
       roh: false              # Runs of homozygosity calls and group summaries.
       amova: false            # AMOVA variance partitioning across metadata strata.
       genome_scan: false      # Sliding-window FST, pi, and dXY between two metadata groups.
-      evaladmix: false        # Residual-correlation diagnostics for ancestry model fit.
+      evaladmix: false        # Residual-correlation diagnostics for ancestry models and pcaone.
       iqtree: false           # Maximum-likelihood phylogeny from the filtered ipyrad .loci alignment.
       iqtree_trimal: false    # trimAl alignment trimming followed by IQ-TREE inference.
       iqtree_robust: false    # Robust IQ-TREE output selection based on support threshold.
@@ -994,11 +994,11 @@ projects:
   #   samples: "ind001,ind002,ind003"
   #
   #   analyses:
-  #     # Population structure / ancestry. `evaladmix` needs at least one ancestry method.
+  #     # Population structure / ancestry. `evaladmix` needs at least one ancestry method or `pcaone`.
   #     structure: false        # Bayesian ancestry clustering with STRUCTURE across k_values.
   #     faststructure: true     # Fast variational ancestry clustering using PLINK input.
   #     admixture: true         # Maximum-likelihood ancestry clustering with CV error per K.
-  #     evaladmix: true         # Residual-correlation diagnostics for ancestry model fit.
+  #     evaladmix: true         # Residual-correlation diagnostics for ancestry models and pcaone.
   #     tess3: false            # Spatially regularized ancestry estimation with tess3r.
   #     snmf: false             # Fast IBD-robust ancestry estimation with sNMF (LEA), cross-entropy K selection.
   #     alstructure: false      # Likelihood-free ancestry estimation (ALStructure) with native K estimation (estimate_d).

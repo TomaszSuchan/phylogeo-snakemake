@@ -30,17 +30,21 @@ rule install_evaladmix:
         """
 
 
-_EVALADMIX_METHODS = ("admixture", "faststructure", "structure")
+_EVALADMIX_METHODS = ("admixture", "faststructure", "structure", "pcaone")
 
 
 def _evaladmix_qfile(wildcards):
+    if wildcards.method == "pcaone":
+        return rules.pcaone.output.pcaone_eigenvectors.format(project=wildcards.project)
     return _ancestry_raw_q(wildcards.method, wildcards.project, wildcards.k)
 
 
 rule evaladmix:
     """
-    Residual correlations for ADMIXTURE, fastStructure, or STRUCTURE results.
+    Residual correlations for ADMIXTURE, fastStructure, STRUCTURE, or PCAone results.
 
+    For PCA, K ancestral populations correspond to K - 1 principal components, so Q is
+    a constant column plus the first K - 1 PCs.
     Uses the corrected estimator (van Waaij et al. 2023), which needs genotypes and Q only.
     evalAdmix still requires -fname to name a file with one row per SNP, but does not use
     its values with this estimator, so a constant file is written for it.
@@ -63,6 +67,8 @@ rule evaladmix:
         "benchmarks/{project}/evaladmix_{method}.K{k}.txt",
     params:
         plink_prefix = lambda wildcards, input: input.bed.removesuffix(".bed"),
+        first_column = lambda wildcards: "1 " if wildcards.method == "pcaone" else "",
+        n_columns = lambda wildcards: int(wildcards.k) - (wildcards.method == "pcaone"),
     conda:
         "../envs/evaladmix.yaml",
     threads: 1
@@ -71,14 +77,17 @@ rule evaladmix:
         runtime = lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
         r"""
-        tr -s '\t ' ' ' < {input.qfile} > {output.qfile}
+        awk -v n={params.n_columns} -v first="{params.first_column}" '
+            NF < n {{ print "ERROR: only " NF " columns in {input.qfile}, " n " needed" > "/dev/stderr"; exit 1 }}
+            {{ printf "%s", first; for (i = 1; i <= n; i++) printf "%s ", $i; print "" }}
+        ' {input.qfile} > {output.qfile} 2> {log}
         awk -v k={wildcards.k} '{{for (i = 1; i <= k; i++) printf "0.5%s", (i < k ? " " : "\n")}}' {input.bim} > {output.pfile}
         {input.evaladmix} \
             -plink {params.plink_prefix} \
             -fname {output.pfile} \
             -qname {output.qfile} \
             -method corrected \
-            -o {output.corres} > {log} 2>&1
+            -o {output.corres} >> {log} 2>&1
         # evalAdmix exits 0 even when it fails.
         if [ ! -s {output.corres} ]; then
             echo "ERROR: evalAdmix wrote no correlations" >> {log}
@@ -90,12 +99,13 @@ _EVALADMIX_PLOT_LABELS = {
     "admixture": "ADMIXTURE",
     "faststructure": "fastStructure",
     "structure": "STRUCTURE",
+    "pcaone": "PCAone",
 }
 
 
 rule plot_evaladmix:
     """
-    Plot evalAdmix correlation matrix for an ancestry method.
+    Plot evalAdmix correlation matrix for an ancestry method or PCA.
     """
     input:
         corres = rules.evaladmix.output.corres,

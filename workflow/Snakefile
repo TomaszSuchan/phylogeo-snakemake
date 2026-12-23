@@ -2338,13 +2338,15 @@ def get_all_targets():
                 f"results/{project}/iqtree_trimal/{project}.iqtree.rooted.treefile",
             ])
 
-        # evalAdmix targets (requires matching ancestry inference)
+        # evalAdmix targets (requires matching ancestry inference or PCAone)
         if analyses.get("evaladmix", False):
             for method in _EVALADMIX_METHODS:
                 if not analyses.get(method, False):
                     continue
                 stem = f"results/{project}/{method}/evaladmix/plots/{project}.{method}.K{{k}}.evaladmix"
-                targets.extend(expand(stem + ".{ext}", k=k_values, ext=("pdf", "rds")))
+                # K populations need K - 1 principal components.
+                ks = [k for k in k_values if method != "pcaone" or int(k) <= params["PCAone"]["PCnum"] + 1]
+                targets.extend(expand(stem + ".{ext}", k=ks, ext=("pdf", "rds")))
 
         # Genome scan targets (requires pop1 and pop2 in config)
         if analyses.get("genome_scan", False):

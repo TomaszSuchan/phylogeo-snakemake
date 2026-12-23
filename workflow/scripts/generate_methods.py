@@ -834,6 +834,13 @@ if analyses.get("evaladmix", False):
             f"under the model, helping to identify misspecified K values or "
             f"populations with correlated ancestry not captured by the model."
         )
+    if analyses.get("pcaone", False):
+        struct_parts.append(
+            f"The same residual-correlation test (van Waaij et al. 2023) was applied "
+            f"to the PCA, using the first K - 1 principal components in place of the "
+            f"ancestry proportions for K populations, to assess how many components "
+            f"are needed to describe the population structure."
+        )
 
 if analyses.get("dapc", False):
     dp    = _req_path(p, "dapc", project=project)
