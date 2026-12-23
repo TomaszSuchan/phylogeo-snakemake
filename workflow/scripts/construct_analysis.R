@@ -133,6 +133,8 @@ cat("Calculating allele frequencies...\n")
 
 # Extract genotype matrix (allele counts: 0, 1, 2)
 gen_matrix <- tab(genind_obj, NA.method = "mean")
+# tab() has one column per allele; keep one per SNP
+gen_matrix <- gen_matrix[, !duplicated(as.character(locFac(genind_obj))), drop = FALSE]
 
 # Convert to allele frequency format for conStruct
 # conStruct expects allele frequencies (proportion of allele 1)
