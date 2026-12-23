@@ -177,7 +177,8 @@ rule subset_vcf:
         set -euo pipefail
         if [ "{params.has_samples}" = "1" ]; then
             bcftools view -S {input.samples_file} -Ou {input.vcf} | \
-            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
+            bcftools annotate -x INFO/AF -Ou - | \
+            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS >> {log} 2>&1 || exit 1
         else
             src="$(readlink -f {input.vcf})"
             if ln -f "$src" {output.vcf} 2>/dev/null; then
@@ -549,6 +550,8 @@ rule plot_removed_individuals_barplot:
         "../scripts/plot_removed_individuals_barplot.R"
 
 # Subset to post-relatedness / post-imiss samples, then optional per-site f_missing.
+# view -S updates AC and AN at any ploidy. +fill-tags would count alleles as if all samples were
+# diploid, so it only adds NS. The old INFO/AF is removed; bcftools then derives AF from AC and AN.
 rule subset_vcf_after_relatedness:
     input:
         vcf=rules.subset_vcf.output.vcf,
@@ -573,11 +576,13 @@ rule subset_vcf_after_relatedness:
         """
         if [ "{params.skip_missing_filter}" = "1" ]; then
             bcftools view -S {input.samples_file} -Ou {input.vcf} | \
-            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
+            bcftools annotate -x INFO/AF -Ou - | \
+            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS >> {log} 2>&1 || exit 1
         else
             bcftools view -S {input.samples_file} -Ou {input.vcf} | \
             bcftools filter -e 'F_MISSING > {params.missing_threshold}' -Ou - | \
-            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
+            bcftools annotate -x INFO/AF -Ou - | \
+            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS >> {log} 2>&1 || exit 1
         fi
         """
 # Rule to index VCF after relatedness filtering
