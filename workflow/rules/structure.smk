@@ -13,7 +13,7 @@ def get_ustr_info(ustr_file):
             if nloci == 0:  # first data line
                 # Count loci from first line (excluding individual name and pop info)
                 parts = line.strip().split('\t')
-                nloci = len(parts) - 6  # subtract individual name and population columns
+                nloci = len(parts) - 2  # subtract individual name and extra column
             nind += 1
 
     nind = nind // 2  # each individual has 2 lines in STRUCTURE format

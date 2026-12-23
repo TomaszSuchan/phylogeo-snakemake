@@ -105,8 +105,8 @@ def convert_to_structure(vcf_file, output_file):
         with open(output_file, 'w') as output:
             # Write each sample (two lines per sample for diploid data)
             for sample_idx, sample_name in enumerate(sample_names):
-                # First allele line
-                output.write(f"{sample_name}\t\t\t\t")
+                # First allele line. The 0 fills the one extra column declared in data/mainparams.
+                output.write(f"{sample_name}\t0")
                 for variant in variants:
                     allele1 = variant[sample_idx][0]
                     structure_code = STRUCTURE.get(allele1, '-9')
@@ -114,7 +114,7 @@ def convert_to_structure(vcf_file, output_file):
                 output.write('\n')
                 
                 # Second allele line
-                output.write(f"{sample_name}\t\t\t\t")
+                output.write(f"{sample_name}\t0")
                 for variant in variants:
                     allele2 = variant[sample_idx][1]
                     structure_code = STRUCTURE.get(allele2, '-9')
