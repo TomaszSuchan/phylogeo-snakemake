@@ -111,6 +111,7 @@ def test_polyploids_stop_diploid_analyses(tmp_path, workdir):
 
 def test_workflow_continues_after_checkpoints(tmp_path, workdir):
     changes = {
+        "relatedness_filtering": {"enabled": False},  # needs plink2
         "winpca": {"min_snps": 1, "window_size": 10},
         "gone2_currentne2_common": {"min_individuals": 2},
         "stairwayplot2": {"easysfs": {"min_individuals": 2, "project_to_n_diploids": 1}},
