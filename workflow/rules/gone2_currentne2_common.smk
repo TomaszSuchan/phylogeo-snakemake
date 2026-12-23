@@ -1,8 +1,7 @@
 """
 Shared prep for GONE2 and currentNe2: per-population samples + filtered VCFs.
 
-Sites come from filtered.vcf.gz (after sample and missingness filters, before the
-global MAC/MAF filter). Each population keeps biallelic SNPs, then applies
+Sites come from filtered.vcf.gz. Each population keeps biallelic SNPs, then applies
 MAC > mac_threshold on allele counts recomputed in that population.
 
 One prep tree per grouping column (group_by):

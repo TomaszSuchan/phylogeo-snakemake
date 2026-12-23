@@ -69,16 +69,16 @@ def main() -> None:
     p.add_argument("--mac", required=True)
     p.add_argument("--maf", required=True)
     p.add_argument("--thinning-strategy", required=True)
-    p.add_argument("--biallelic-expr", required=True)
+    p.add_argument("--variant-expr", required=True)
     args = p.parse_args()
 
     rows = [
         ("project", args.project, "", ""),
         ("max_ind_missing", args.max_ind_missing, "", ""),
         ("f_missing", args.f_missing, "", ""),
-        ("mac", args.mac, "", "MAC > mac at biallelic SNP stage"),
-        ("maf", args.maf, "", "stacked with MAC when maf > 0"),
-        ("biallelic_include_expr", args.biallelic_expr, "", ""),
+        ("mac", args.mac, "", "minor allele count > mac"),
+        ("maf", args.maf, "", "0 = no MAF filter"),
+        ("variant_include_expr", args.variant_expr, "", "sites kept in filtered.vcf.gz"),
         ("thinning_strategy", args.thinning_strategy, "", ""),
         (
             "n_samples_after_relatedness",

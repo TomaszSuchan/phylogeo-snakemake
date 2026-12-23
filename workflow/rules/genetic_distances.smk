@@ -58,9 +58,7 @@ rule euclidean_distance:
 
 rule p_distance:
     """
-    Pairwise p-distance from the missingness-filtered variant VCF (no MAC/MAF/thinning).
-    Same input stage as fineRADstructure: sample subsetting, optional relatedness filtering,
-    and optional vcf_filtering.f_missing only. Computed as the pairwise mean of
+    Pairwise p-distance from filtered.vcf.gz (not thinned), computed as the pairwise mean of
     |g_i - g_j| / 2 (diploid dosages 0/1/2) over biallelic variant sites where both
     individuals are genotyped (pairwise-complete sites; multiallelic sites skipped).
     """

@@ -4,7 +4,7 @@ def _analysis_snps_source(wildcards):
     sources = {
         "thinning": rules.thin_vcf.output.vcf,
         "ld_pruning": rules.ld_prune_compress.output.vcf,
-        "none": rules.select_biallelic_snps.output.biallelic_vcf,
+        "none": rules.select_biallelic.output.biallelic_vcf,
     }
     if strategy not in sources:
         raise ValueError(f"thinning_strategy must be one of {list(sources)}, got {strategy!r}")
@@ -62,20 +62,20 @@ rule vcf_to_plink:
 # Used by the genetic-distance analyses (Euclidean/Kosman/avg-squared), which
 # do not assume unlinked markers and benefit from the full biallelic SNP set
 # rather than the one-SNP-per-locus thinned set. Filtering is whatever
-# select_biallelic_snps applied (MAC>1 always; MAF only if maf>0).
+# vcf_filtering applied.
 rule vcf_to_plink_biallelic:
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf
+        vcf = rules.select_biallelic.output.biallelic_vcf
     output:
-        bed = "results/{project}/filtered_data/{project}.biallelic_snps.bed",
-        bim = "results/{project}/filtered_data/{project}.biallelic_snps.bim",
-        fam = "results/{project}/filtered_data/{project}.biallelic_snps.fam"
+        bed = "results/{project}/filtered_data/{project}.biallelic.bed",
+        bim = "results/{project}/filtered_data/{project}.biallelic.bim",
+        fam = "results/{project}/filtered_data/{project}.biallelic.fam"
     log:
         "logs/{project}/vcf_to_plink_biallelic.log"
     benchmark:
         "benchmarks/{project}/vcf_to_plink_biallelic.txt"
     params:
-        output_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps"
+        output_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic"
     conda:
         "../envs/plink.yaml"
     threads: lambda wildcards: _res(wildcards, "default", "threads")

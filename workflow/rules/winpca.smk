@@ -108,7 +108,7 @@ checkpoint winpca_select_contigs:
     Summarise SNP density per contig and select chromosome-scale contigs for WinPCA.
     """
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf
+        vcf = rules.select_biallelic.output.biallelic_vcf
     output:
         contig_snps = "results/{project}/winpca/{project}.contig_snps.tsv",
         selected_contigs = "results/{project}/winpca/{project}.selected_contigs.txt",
@@ -173,7 +173,7 @@ rule winpca_pca:
     Run WinPCA in sliding windows along one chromosome (full VCF; region restricts analysis).
     """
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf,
+        vcf = rules.select_biallelic.output.biallelic_vcf,
         contig_snps = lambda wildcards: checkpoints.winpca_select_contigs.get(
             project=wildcards.project
         ).get().output.contig_snps,

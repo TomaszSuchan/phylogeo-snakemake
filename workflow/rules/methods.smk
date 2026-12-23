@@ -35,9 +35,9 @@ def _methods_inputs(wildcards):
         "imiss_filtered": f"{base}/stats_vcf/filtered/{proj}.filtered.imiss",
         "depth_summary_filtered": f"{base}/stats_vcf/filtered/{proj}.filtered.depth_summary.txt",
         # Biallelic SNP dataset
-        "vcf_stats_biallelic": f"{base}/stats_vcf/biallelic/{proj}.biallelic_snps.vcf_stats.txt",
-        "imiss_biallelic": f"{base}/stats_vcf/biallelic/{proj}.biallelic_snps.imiss",
-        "depth_summary_biallelic": f"{base}/stats_vcf/biallelic/{proj}.biallelic_snps.depth_summary.txt",
+        "vcf_stats_biallelic": f"{base}/stats_vcf/biallelic/{proj}.biallelic.vcf_stats.txt",
+        "imiss_biallelic": f"{base}/stats_vcf/biallelic/{proj}.biallelic.imiss",
+        "depth_summary_biallelic": f"{base}/stats_vcf/biallelic/{proj}.biallelic.depth_summary.txt",
     }
     if config["projects"][proj].get("analyses", {}).get("roh", False):
         inputs["snp_density"] = f"{base}/roh/{proj}.snp_density_summary.txt"

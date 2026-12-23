@@ -8,7 +8,7 @@ rule write_filter_ledger:
         samples_removed=rules.compile_samples_removed.output.samples_removed,
         vcf_subset=rules.subset_vcf.output.vcf,
         vcf_filtered=rules.subset_vcf_after_relatedness.output.vcf,
-        vcf_biallelic=rules.select_biallelic_snps.output.biallelic_vcf,
+        vcf_biallelic=rules.select_biallelic.output.biallelic_vcf,
         vcf_analysis=rules.analysis_snps.output.vcf,
     output:
         ledger="results/{project}/stats_vcf/{project}.filter_ledger.tsv",
@@ -21,7 +21,7 @@ rule write_filter_ledger:
         mac=lambda wildcards: _vcf_filtering(wildcards).get("mac", 1),
         maf=lambda wildcards: _vcf_filtering(wildcards).get("maf", 0.0),
         thinning_strategy=lambda wildcards: config["projects"][wildcards.project]["parameters"]["thinning_strategy"],
-        biallelic_expr=biallelic_snp_include_expr,
+        variant_expr=variant_filter_expr,
     conda:
         "../envs/python.yaml"
     threads: 1
@@ -45,7 +45,7 @@ rule write_filter_ledger:
             --mac {params.mac} \
             --maf {params.maf} \
             --thinning-strategy {params.thinning_strategy} \
-            --biallelic-expr '{params.biallelic_expr}' &> {log}
+            --variant-expr '{params.variant_expr}' &> {log}
         """
 
 

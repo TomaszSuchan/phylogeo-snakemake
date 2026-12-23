@@ -455,32 +455,34 @@ miss_clause = (f"Sites with more than {100*f_missing:.0f}% missing genotype call
 _all_snp_steps = (["sample"]
                   + (["relatedness"] if rel_on else [])
                   + (["individual-missingness"] if max_ind_missing < 1.0 else [])
-                  + (["site-missingness"] if f_missing < 1.0 else []))
+                  + (["site-missingness"] if f_missing < 1.0 else [])
+                  + ["minor-allele-count"]
+                  + (["minor-allele-frequency"] if maf > 0 else []))
 all_snp_filters = (" and ".join([", ".join(_all_snp_steps[:-1]), _all_snp_steps[-1]])
                    if len(_all_snp_steps) > 1 else _all_snp_steps[0])
 mac_clause = f"a minor allele count greater than {mac} (MAC > {mac})"
 if maf > 0:
     maf_clause = (
-        f", and a minimum minor allele frequency (MAF) of {maf:g} "
-        f"(filters stacked with MAC)"
+        f" and a minor allele frequency (MAF) of at least {maf:g}"
     )
 else:
     maf_clause = (
-        ", with no minimum minor allele frequency (MAF) threshold applied"
+        " and no minimum minor allele frequency (MAF) threshold"
     )
 filt_parts.append(
     f"SNP genotypes called by ipyrad were then filtered with bcftools "
-    f"{vn(versions,'bcftools')} (Danecek et al. 2021). {miss_clause} The variant "
-    f"set at this stage — every site passing {all_snp_filters} filtering, "
-    f"including singletons and multiallelic SNPs — is referred to throughout as "
-    f"the **all-SNP dataset**. "
-    f"From it, variant sites were restricted to biallelic single-nucleotide "
-    f"polymorphisms (i.e. sites with exactly two alleles, as required by most "
-    f"downstream population-genetic software) with {mac_clause}{maf_clause}, "
-    f"giving the **biallelic SNP dataset**. "
-    f"Removing alleles at or below MAC = {mac} discards the rarest variants, "
+    f"{vn(versions,'bcftools')} (Danecek et al. 2021). {miss_clause} Sites were "
+    f"kept with {mac_clause}{maf_clause}, where every allele copy other than the "
+    f"most common allele was counted as minor. "
+    f"Removing sites at or below MAC = {mac} discards the rarest variants, "
     f"which carry little information for population-level inference and are "
     f"disproportionately likely to represent sequencing or genotyping error. "
+    f"The variant set at this stage — every site passing {all_snp_filters} "
+    f"filtering, including multiallelic SNPs — is referred to throughout as "
+    f"the **all-SNP dataset**. "
+    f"For software that requires sites with exactly two alleles, it was restricted "
+    f"to biallelic single-nucleotide polymorphisms, giving the **biallelic SNP "
+    f"dataset**. "
     f"Filter settings and site/sample counts are summarised in "
     f"stats_vcf/{project}.filter_ledger.tsv."
 )
@@ -543,10 +545,9 @@ if (analyses.get("pixy", False) or analyses.get("genome_scan", False)
         if maf > 0:
             bits.append(f"MAF >= {maf:g}")
         allsites_freq_clause = (
-            f"Polymorphic rows were then restricted to biallelic SNPs with "
-            f"{' and '.join(bits)} (filters stacked when both apply). Invariant rows "
-            f"(INFO/INVARIANT, ALT '.') were kept, so frequency filters were "
-            f"not applied to monomorphic sites."
+            f"Variable sites were then restricted to those with "
+            f"{' and '.join(bits)}. Invariant sites were kept, so frequency filters "
+            f"were not applied to them."
         )
     else:
         allsites_freq_clause = (
@@ -582,11 +583,8 @@ def _fmt_pct(value):
     return f"{100 * value:.1f}%" if value is not None else "an unrecorded fraction"
 
 
-def _biallelic_filter_label(maf_value):
-    """Short label for biallelic datasets, always stating the MAF filter."""
-    if maf_value > 0:
-        return f"biallelic SNPs with MAC > 1 and MAF ≥ {maf_value:g}"
-    return "biallelic SNPs with MAC > 1 and no MAF filter"
+_maf_label = f"MAF ≥ {maf:g}" if maf > 0 else "no MAF filter"
+_biallelic_label = f"biallelic SNPs with MAC > {mac} and {_maf_label}"
 
 
 def _fmt_depth(value, fallback):
@@ -620,11 +618,11 @@ ds_clauses = [
     f"the **all-SNP dataset** (all variant sites passing {all_snp_filters} "
     f"filtering; {_fmt_int(vcf_stats_filtered.get('variants', '[NA]'))} SNPs; "
     f"mean per-individual missingness {_fmt_pct(imiss_filtered)})",
-    f"the **biallelic SNP dataset** ({_biallelic_filter_label(maf)}; "
+    f"the **biallelic SNP dataset** ({_biallelic_label}; "
     f"{_fmt_int(vcf_stats_biallelic.get('variants', '[NA]'))} SNPs; "
     f"{_fmt_pct(imiss_biallelic)})",
     f"the **{dataset_label}** used for most analyses "
-    f"({_biallelic_filter_label(maf)}; {_fmt_int(n_snps)} SNPs across "
+    f"({_biallelic_label}; {_fmt_int(n_snps)} SNPs across "
     f"{_fmt_int(n_loci)} RAD loci; {_fmt_pct(imiss_thinned)})",
 ]
 
@@ -1226,7 +1224,7 @@ if analyses.get("popgenstats", False):
         f"at least {hf_min_ind} individuals). Population-specific Fst and Fis were "
         f"estimated with the dosage-based method of Weir & Goudet (2017) from the "
         f"biallelic SNP dataset ({n_snps_biallelic} SNPs, {n_samples} individuals) — "
-        f"the un-thinned set, so that all biallelic SNPs with MAC > 1 contributed — "
+        f"the un-thinned set, because this method does not need unlinked markers — "
         f"together with observed heterozygosity (Ho) and Nei & Chesser (1983) gene "
         f"diversity (Hs). Separately, Weir & Cockerham (1984) estimators of Ho, gene "
         f"diversity (He/Hs), Fis and overall Fst were obtained with hierfstat "
@@ -1278,7 +1276,8 @@ if analyses.get("amova", False):
         f"analysis of molecular variance (AMOVA; Excoffier et al. 1992), which "
         f"decomposes the total genetic variance into components attributable to "
         f"different levels of a sampling hierarchy. AMOVA was carried out in R with "
-        f"the poppr package (Kamvar et al. 2014) on the {dataset_label}, "
+        f"the poppr package (Kamvar et al. 2014) on the all-SNP dataset "
+        f"({_fmt_int(vcf_stats_filtered.get('variants', '[NA]'))} SNPs), "
         f"partitioning variance among {strata_str}. The statistical significance of "
         f"each variance component was assessed with {nperm} random permutations of "
         f"individuals among groups."
@@ -1316,9 +1315,8 @@ _dosage_clause = (
 _pdist_clause = (
     f"In addition, a pairwise p-distance was computed from the "
     f"all-SNP dataset ({_fmt_int(vcf_stats_filtered.get('variants', '[NA]'))} "
-    f"variant sites, {n_samples} individuals) — the same dataset used by "
-    f"fineRADstructure, i.e. before the biallelic, MAC/MAF and thinning "
-    f"filters — as the pairwise mean of |g_i - g_j| / 2 over biallelic variant "
+    f"variant sites, {n_samples} individuals), which was not thinned, "
+    f"as the pairwise mean of |g_i - g_j| / 2 over biallelic variant "
     f"sites scored in both individuals (multiallelic sites excluded)."
 )
 if analyses.get("gen_dist", False):
@@ -1352,8 +1350,7 @@ if analyses.get("neighbornet", False):
             f"a pairwise p-distance matrix, computed with a custom Python script "
             f"from the all-SNP dataset "
             f"({_fmt_int(vcf_stats_filtered.get('variants', '[NA]'))} variant sites, "
-            f"{n_samples} individuals) — the same dataset used by fineRADstructure, "
-            f"i.e. before the biallelic, MAC/MAF and thinning filters — as the pairwise mean of "
+            f"{n_samples} individuals), which was not thinned, as the pairwise mean of "
             f"|g_i - g_j| / 2 over biallelic variant sites scored in both individuals "
             f"(multiallelic sites excluded)"
         )
@@ -1557,8 +1554,7 @@ if analyses.get("roh", False):
         f"with the roh model of bcftools {vn(versions,'bcftools')} "
         f"(Danecek et al. 2021). Because ROH detection relies on the density of "
         f"consecutive genotypes along each locus, ROH were called from the all-SNP "
-        f"dataset, i.e. before the biallelic, minor-allele-count, and "
-        f"one-SNP-per-locus thinning filters applied to the other analyses, since "
+        f"dataset, which was not thinned, since "
         f"thinning to one SNP per RAD locus would remove the consecutive sites that "
         f"ROH calling requires. The number and total length "
         f"of ROH were summarised per individual and compared across {group_str} "
@@ -1621,8 +1617,7 @@ if analyses.get("gone2", False) or analyses.get("currentne2", False):
         f"For LD-based Ne analyses, genotypes were prepared once per population "
         f"defined by {_gone2_col_phrase} of the individual metadata, retaining "
         f"populations with at least {gone2_currentne2_common_min_ind} individuals. For each population, "
-        f"genotypes were taken from biallelic SNPs in the filtered VCF, before the "
-        f"global minor-allele-count and minor-allele-frequency filters and without "
+        f"genotypes were taken from biallelic SNPs in the all-SNP dataset, without "
         f"one-SNP-per-locus thinning, because LD-based estimators require the "
         f"physically linked SNPs that thinning removes. Sites were then re-filtered "
         f"within the population to a minor allele count greater than "
@@ -1705,6 +1700,17 @@ if analyses.get("stairwayplot2", False):
         if sp_excl
         else ""
     )
+    if allsites_freq:
+        sfs_filter_txt = (
+            "The MAC and MAF filters described above were applied to these data, which "
+            "removes rare variants and therefore distorts the low-frequency bins."
+        )
+    else:
+        sfs_filter_txt = (
+            "They were deliberately not subjected to the MAC or MAF filters, because "
+            "discarding rare variants would truncate the low-frequency bins that carry "
+            "most of the demographic signal."
+        )
     sections.append((
         "Demographic history (SFS)",
         f"Longer-term effective population size trajectories were inferred with "
@@ -1714,10 +1720,7 @@ if analyses.get("stairwayplot2", False):
         f"{'each of the ' + sp_pop + ' columns' if len(sp_pops) > 1 else 'the ' + sp_pop + ' column'} "
         f"of the individual metadata (populations with fewer than {sp_min_ind} individuals "
         f"excluded). Folded SFSs were constructed with easySFS (Overcast) from the "
-        f"all-sites dataset, restricted per population to biallelic SNPs but "
-        f"deliberately not subjected to the MAC or MAF filters used for the "
-        f"biallelic SNP dataset, because discarding rare variants would truncate "
-        f"the low-frequency bins that carry most of the demographic signal. Each "
+        f"all-sites dataset, restricted per population to biallelic SNPs. {sfs_filter_txt} Each "
         f"population was down-projected to account for missing data, and the "
         f"monomorphic bin was set from the number of callable sites (variant plus "
         f"invariant) counted in the same individuals. Stairway Plot 2 was run with "

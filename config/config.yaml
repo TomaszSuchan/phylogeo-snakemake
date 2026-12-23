@@ -49,8 +49,8 @@ parameters: &global_params
   # 2. Optionally subset samples with projects.<project>.samples.
   # 3. Optionally remove close relatives with KING.
   # 4. Optionally drop high-missingness individuals (max_ind_missing).
-  # 5. Filter variants by site missingness (f_missing).
-  # 6. Keep biallelic SNPs with stacked MAC / optional MAF.
+  # 5. Filter variants by site missingness (f_missing), MAC (mac) and MAF (maf).
+  # 6. Keep biallelic SNPs, for tools that need them.
   # 7. Choose the downstream SNP set: one SNP per RAD locus, LD pruning, or all biallelic SNPs.
   #
   # Step 2 is project-specific:
@@ -69,16 +69,15 @@ parameters: &global_params
   #   (computed on the post-relatedness sample set). 1.0 = keep all individuals.
   # f_missing: max allowed fraction of missing genotypes per site.
   #   1.0 = keep sites regardless of missingness; 0.5 = require data in >=50% of samples.
-  # Biallelic SNP stage stacks MAC and MAF when both apply:
-  #   MAC > mac (default mac: 1 drops singletons), and if maf > 0 also
-  #   AF[0] >= maf && AF[0] <= 1-maf.
+  # mac, maf: all allele copies other than the most common allele count as minor, at any
+  #   ploidy. A site must pass both. Whichever is stricter decides.
   vcf_filtering:
     max_ind_missing: 1.0      # max per-individual missingness; 1.0 disables
     f_missing: 1.0            # max per-site missingness; 1.0 disables
-    maf: 0.0                  # minimum MAF at biallelic SNP stage; 0 = no MAF filter
-    mac: 1                    # keep SNPs with MAC > mac (1 = drop singletons)
-    # Off by default. When true, pixy / genome scan / Stairway all-sites VCF keeps
-    # INFO/INVARIANT rows and applies stacked mac/maf filters to polymorphic rows only.
+    maf: 0.0                  # minimum minor allele frequency; 0 = no MAF filter
+    mac: 1                    # keep sites with a minor allele count > mac (1 = drop singletons, 0 = keep them)
+    # Apply mac and maf also to the all-sites VCF of pixy, genome scan and Stairway Plot 2.
+    # Off by default: without rare variants, pi, theta, Tajima's D and the SFS are biased.
     allsites_polymorphic_filter: false
 
   # Step 6: choose the final SNP set used by most downstream analyses.
@@ -716,7 +715,7 @@ parameters: &global_params
     recombination_rate_cM_per_Mb: 2.5        # -r for both tools (constant cM/Mb)
     min_chromosome_cM: 20                    # drop chroms with SNP-span genetic length <= this
     f_missing: 1.0                         # per-pop locus filter; 1.0 disables missingness filtering
-    mac_threshold: 1                         # per-pop MAC > threshold; input is biallelic SNPs before global MAC/MAF
+    mac_threshold: 1                         # per-pop MAC > threshold, in addition to vcf_filtering
     min_individuals: 10
     min_snps: 1000
     # Optional sort_by per group_by column; colours from parameters.group_colors.
@@ -1064,7 +1063,7 @@ projects:
   #       mac_threshold: 2
   #       group_by: ["Region"]
   #
-  #     # 3. Variant missingness, then biallelic SNP + MAF filtering.
+  #     # 3. Variant missingness, MAC and MAF.
   #     vcf_filtering:
   #       f_missing: 0.5
   #       maf: 0.01

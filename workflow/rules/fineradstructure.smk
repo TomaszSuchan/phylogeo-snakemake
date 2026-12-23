@@ -2,9 +2,7 @@
 
 rule fineradstructure_prepare_input:
     input:
-        # Use the missingness-filtered variant set (no MAC/MAF filter, un-thinned, multiallelic
-        # SNPs retained). fineRADstructure's recent-coancestry signal is dominated by rare alleles,
-        # so singletons must be kept; the biallelic_snps set (MAC>1, -m2 -M2) would remove them.
+        # Not thinned and not restricted to biallelic SNPs, so haplotypes keep all SNPs of a locus.
         vcf = rules.subset_vcf_after_relatedness.output.vcf
     output:
         finestr_input = "results/{project}/fineradstructure/{project}.input"

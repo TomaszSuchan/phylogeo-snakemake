@@ -3,9 +3,8 @@
 """
 Calculate pairwise p-distance from the missingness-filtered variant VCF.
 
-Uses the same VCF stage as fineRADstructure: after sample subsetting, optional
-relatedness filtering, and optional vcf_filtering.f_missing, but before biallelic
-MAC/MAF filtering and thinning. Invariant sites are not included (variant-only VCF).
+Reads filtered.vcf.gz: all sites that pass vcf_filtering, before thinning. Invariant sites
+are not included (variant-only VCF).
 
 For diploid genotypes coded as alternate-allele dosage (0, 1, 2), the per-site
 difference between two individuals is |g_i - g_j| / 2. The p-distance is the mean

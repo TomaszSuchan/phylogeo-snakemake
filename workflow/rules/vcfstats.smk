@@ -5,7 +5,7 @@ _QC_FILE_TAG = {
     "original": "subset",
     "filtered": "filtered",
     "analysis": "analysis_snps",
-    "biallelic": "biallelic_snps",
+    "biallelic": "biallelic",
 }
 
 
@@ -27,7 +27,7 @@ def _qc_vcf(wildcards):
     if stage == "analysis":
         return rules.analysis_snps.output.vcf
     if stage == "biallelic":
-        return rules.select_biallelic_snps.output.biallelic_vcf
+        return rules.select_biallelic.output.biallelic_vcf
     raise ValueError(f"Unknown QC stage {stage!r}")
 
 
@@ -57,12 +57,12 @@ def _qc_depth_site(wildcards):
 
 _QC_WILDCARD_CONSTRAINTS = {
     "stage": "|".join(_QC_STAGES_ALL),
-    "qc_tag": "subset|filtered|analysis_snps|biallelic_snps",
+    "qc_tag": "subset|filtered|analysis_snps|biallelic",
 }
 
 _QC_WILDCARD_CONSTRAINTS_NO_BIALLELIC = {
     "stage": "|".join(_QC_STAGES_NO_BIALLELIC),
-    "qc_tag": "subset|filtered|analysis_snps|biallelic_snps",
+    "qc_tag": "subset|filtered|analysis_snps|biallelic",
 }
 
 

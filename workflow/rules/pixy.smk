@@ -55,16 +55,18 @@ def _allsites_polymorphic_filter(wildcards):
 
 
 def _allsites_filter_expr(wildcards):
-    """bcftools expression for rows to keep: f_missing on all rows, MAC/MAF on SNPs only.
+    """bcftools expression for rows to keep: f_missing on all rows, MAC/MAF on variable sites only.
 
-    MAC==0 rows are sites that became invariant once samples were removed.
+    A site can also be invariant because the samples that varied were removed.
     """
     parts = []
     if _allsites_f_missing(wildcards) < 1:
         parts.append(f"F_MISSING <= {_allsites_f_missing(wildcards)}")
     if _allsites_polymorphic_filter(wildcards):
-        snp_expr = biallelic_snp_include_expr(wildcards)
-        parts.append(f"(INFO/INVARIANT=1 || MAC==0 || (N_ALT==1 && {snp_expr}))")
+        parts.append(
+            "(INFO/INVARIANT=1 || SUM(INFO/AC)=0 || MAX(INFO/AC)=INFO/AN || "
+            f"({allele_count_expr(wildcards)}))"
+        )
     return " && ".join(parts)
 
 

@@ -14,15 +14,26 @@ def _vcf_filtering(wildcards):
     return config["projects"][wildcards.project]["parameters"].get("vcf_filtering", {})
 
 
-def biallelic_snp_include_expr(wildcards):
-    """Stacked MAC + optional MAF expression for bcftools -i (biallelic SNP stage)."""
+def allele_count_expr(wildcards):
+    """bcftools expression for vcf_filtering mac and maf, for any ploidy and number of alleles.
+
+    Minor copies are all copies that are not the most common allele. They are counted from
+    both sides because AC leaves out the reference allele. For biallelic SNPs this is the MAC.
+    """
     vf = _vcf_filtering(wildcards)
-    mac = int(vf.get("mac", 1))
-    maf = float(vf.get("maf", 0) or 0)
-    parts = [f"MAC > {mac}"]
-    if maf > 0:
-        parts.append(f"AF[0] >= {maf} && AF[0] <= 1-{maf}")
+    parts = [f"SUM(INFO/AC) > {int(vf['mac'])} && INFO/AN-MAX(INFO/AC) > {int(vf['mac'])}"]
+    if float(vf["maf"] or 0) > 0:
+        parts.append(
+            f"SUM(INFO/AC)/INFO/AN >= {vf['maf']} && (INFO/AN-MAX(INFO/AC))/INFO/AN >= {vf['maf']}"
+        )
     return " && ".join(parts)
+
+
+def variant_filter_expr(wildcards):
+    """Site filters of filtered.vcf.gz: f_missing, then mac and maf."""
+    f_missing = float(_vcf_filtering(wildcards)["f_missing"])
+    missing = f"F_MISSING <= {f_missing} && " if f_missing < 1 else ""
+    return missing + allele_count_expr(wildcards)
 
 
 # Helper function to get samples list for a project
@@ -551,7 +562,7 @@ rule plot_removed_individuals_barplot:
 
 # Subset to post-relatedness / post-imiss samples, then optional per-site f_missing.
 # view -S updates AC and AN at any ploidy. +fill-tags would count alleles as if all samples were
-# diploid, so it only adds NS. The old INFO/AF is removed; bcftools then derives AF from AC and AN.
+# diploid, so it only adds NS. The old INFO/AF is removed because it refers to all original samples.
 rule subset_vcf_after_relatedness:
     input:
         vcf=rules.subset_vcf.output.vcf,
@@ -564,8 +575,7 @@ rule subset_vcf_after_relatedness:
     benchmark:
         "benchmarks/{project}/subset_vcf_after_relatedness.txt"
     params:
-        missing_threshold=lambda wildcards: _vcf_filtering(wildcards).get("f_missing", 1),
-        skip_missing_filter=lambda wildcards: "1" if float(_vcf_filtering(wildcards).get("f_missing", 1)) >= 1 else "0"
+        include_expr=variant_filter_expr,
     conda:
         "../envs/bcftools.yaml"
     threads: lambda wildcards: _res(wildcards, "default", "threads")
@@ -574,16 +584,10 @@ rule subset_vcf_after_relatedness:
         runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
-        if [ "{params.skip_missing_filter}" = "1" ]; then
-            bcftools view -S {input.samples_file} -Ou {input.vcf} | \
-            bcftools annotate -x INFO/AF -Ou - | \
-            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS >> {log} 2>&1 || exit 1
-        else
-            bcftools view -S {input.samples_file} -Ou {input.vcf} | \
-            bcftools filter -e 'F_MISSING > {params.missing_threshold}' -Ou - | \
-            bcftools annotate -x INFO/AF -Ou - | \
-            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS >> {log} 2>&1 || exit 1
-        fi
+        bcftools view -S {input.samples_file} -Ou {input.vcf} 2> {log} | \
+        bcftools view -i '{params.include_expr}' -Ou - 2>> {log} | \
+        bcftools annotate -x INFO/AF -Ou - 2>> {log} | \
+        bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS 2>> {log}
         """
 # Rule to index VCF after relatedness filtering
 rule index_vcf_after_relatedness:
@@ -606,20 +610,17 @@ rule index_vcf_after_relatedness:
         bcftools index -f {input.vcf} &> {log}
         """
 
-## Rules to filter VCF for biallelic unlinked markers
-# Stacked MAC (> mac, default 1) and optional MAF from vcf_filtering.
-rule select_biallelic_snps:
+# Biallelic SNPs, for tools that cannot use more alleles. MAC and MAF are applied before this.
+rule select_biallelic:
     input:
         vcf=rules.subset_vcf_after_relatedness.output.vcf,
         index=rules.index_vcf_after_relatedness.output.index
     output:
-        biallelic_vcf = "results/{project}/filtered_data/{project}.biallelic_snps.vcf.gz"
+        biallelic_vcf = "results/{project}/filtered_data/{project}.biallelic.vcf.gz"
     log:
-        "logs/{project}/select_biallelic_snps.log"
+        "logs/{project}/select_biallelic.log"
     benchmark:
-        "benchmarks/{project}/select_biallelic_snps.txt"
-    params:
-        include_expr=biallelic_snp_include_expr,
+        "benchmarks/{project}/select_biallelic.txt"
     conda:
         "../envs/bcftools.yaml"
     threads: lambda wildcards: _res(wildcards, "default", "threads")
@@ -628,16 +629,14 @@ rule select_biallelic_snps:
         runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
-        bcftools view -i '{params.include_expr}' -m2 -M2 \
-        -v snps {input.vcf} \
-        -Oz -o {output.biallelic_vcf} &> {log}
+        bcftools view -m2 -M2 -v snps {input.vcf} -Oz -o {output.biallelic_vcf} &> {log}
         """
 # Rule to thin VCF using Python script (strategy: "thinning")
 rule thin_vcf:
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf
+        vcf = rules.select_biallelic.output.biallelic_vcf
     output:
-        vcf = temporary("results/{project}/filtered_data/{project}.biallelic_snps_thinned.vcf.gz")
+        vcf = temporary("results/{project}/filtered_data/{project}.biallelic_thinned.vcf.gz")
     log:
         "logs/{project}/thin_vcf.log"
     benchmark:

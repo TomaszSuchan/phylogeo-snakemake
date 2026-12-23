@@ -23,6 +23,16 @@ diff <(awk 'NR > 1 && $5 <= 0.16 {print $1}' "$truth" | sort) \
 # The ledger reports a count for every stage.
 ! grep -P "^n_sites.*\tNA" results/test/stats_vcf/test.filter_ledger.tsv || fail "ledger has NA counts"
 
+# filtered.vcf.gz has exactly the sites with more than one minor allele copy, counted from genotypes.
+diff <(bcftools view -S $d/test.samples_after_ind_missing.txt .test/data/Doc_WestCarp.vcf 2> /dev/null \
+         | bcftools query -f '%CHROM %POS[ %GT]\n' \
+         | awk '{split("", n); t = m = 0
+                 for (i = 3; i <= NF; i++) {k = split($i, a, /[\/|]/); for (j = 1; j <= k; j++) if (a[j] != ".") {n[a[j]]++; t++}}
+                 for (x in n) if (n[x] > m) m = n[x]
+                 if (t - m > 1) print $1, $2}') \
+     <(bcftools query -f '%CHROM %POS\n' $d/test.filtered.vcf.gz) \
+  || fail "filtered.vcf.gz has the wrong sites"
+
 # The all-sites filter keeps every invariant site and only biallelic SNPs with MAC > 1.
 n() { bcftools view -H "$@" | wc -l; }
 # Sites with MAC 0 became invariant when samples were removed.

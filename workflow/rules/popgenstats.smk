@@ -10,7 +10,7 @@ Groupings reuse generate_pixy_popmap so labels match pixy when columns overlap.
 
 rule popgenstats_stats:
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf,
+        vcf = rules.select_biallelic.output.biallelic_vcf,
         popmap = rules.generate_pixy_popmap.output.popmap
     output:
         stats = "results/{project}/popgenstats/{project}.{grouping}.popgenstats_stats.tsv"
