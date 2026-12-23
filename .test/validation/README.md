@@ -14,6 +14,7 @@ because it installs all programs and takes a few hours.
 | `simulate_inbreeding.py`, `check_roh.py` | is F_ROH correct for known inbreeding, with errors and fewer loci? | 1 min |
 | `check_ne.py` | how many individuals do GONE2 and currentNe2 need? | 10 min |
 | `check_rare_variants.py` | what does a MAC or MAF filter do to diversity? | 10 s |
+| `check_haplotypes.py` | what does ipyrad's limit of two haplotypes remove in polyploids? | 30 s |
 | `simulate_gene_flow.py`, `gene_flow.yaml`, `check_gene_flow.py` | does `fstats` find gene flow, and only where there was some? | 1 h |
 | `check_programs.py` | shows two silent errors of other programs that the workflow avoids | 10 s |
 
@@ -53,6 +54,7 @@ python $V/check_programs.py results/diploid
 python $V/simulate_inbreeding.py inbreeding && python $V/check_roh.py inbreeding
 python $V/check_ne.py ne .snakemake/currentne2/currentne2 .snakemake/gone2/gone2
 python $V/check_rare_variants.py
+python $V/check_haplotypes.py
 
 # 5. Gene flow
 for i in 0 1 2 3 4; do

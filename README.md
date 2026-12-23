@@ -163,7 +163,12 @@ bcftools query -f '[%SAMPLE\t%GT\n]' your.vcf.gz | awk -F'\t' '$2 !~ /\./ {n = s
 
 **Change the relatedness filter first. It is on by default and removes unrelated polyploids**, because extra heterozygotes look like shared ancestry to KING. In a simulated tetraploid dataset it kept 2 of 48 individuals. Set `relatedness_filtering.king_threshold: 0.354` to remove only clones (47 of 48 kept, correct), or `enabled: false`.
 
-In ipyrad, `max_alleles_consens` limits the haplotypes per individual, and `max_Hs_consens` and `max_shared_Hs_locus` remove loci with many heterozygous sites. In polyploids such loci can be real.
+**Change these ipyrad settings before the assembly:**
+
+- `max_alleles_consens`: set it to the ploidy, for example `4`; with mixed ploidy to the highest one. It limits the haplotypes of an individual at a whole locus, not the alleles at a SNP. With the default of `2`, simulated tetraploids lost 21% of their loci, and the remaining loci had 33% fewer heterozygous sites, because the most variable loci are lost.
+- `max_Hs_consens` and `max_shared_Hs_locus`: consider higher values. They remove loci with many heterozygous sites, which can be real in polyploids.
+
+This matters although most analyses use only biallelic SNPs: in 99% of the lost cases, the individual had at most two alleles at every SNP. The settings do not give polyploid genotypes. ipyrad still calls bases as in a diploid, so keep `parameters.ploidy: 2`. The limits also remove merged gene copies (paralogs), so higher values let more of them through. Compare assemblies with both settings if you can.
 
 ### Which analyses can be used, and how reliable they are
 

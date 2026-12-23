@@ -198,6 +198,12 @@ no filter                  pi -1%, Watterson's theta -1%, Tajima's D 0.01
 MAC > 1                    pi -8%, Watterson's theta -22%, Tajima's D 0.77
 MAC > 1 and MAF >= 0.05    pi -14%, Watterson's theta -32%, Tajima's D 1.09
 
+=== check_haplotypes.py
+2x: more than two haplotypes at 0% of the loci of an individual
+3x: more than two haplotypes at 12% of the loci of an individual, 99.1% of them with at most two alleles at every SNP; heterozygous sites per remaining locus -22%
+4x: more than two haplotypes at 21% of the loci of an individual, 98.9% of them with at most two alleles at every SNP; heterozygous sites per remaining locus -33%
+6x: more than two haplotypes at 35% of the loci of an individual, 98.8% of them with at most two alleles at every SNP; heterozygous sites per remaining locus -45%
+
 === check_gene_flow.py
 none0: simulated no gene flow; branches of the tree found: 4/4
   f3    0 of 105 significant; lowest z 10.8: E2 = E1 + W2
