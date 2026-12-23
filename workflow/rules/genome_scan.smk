@@ -45,52 +45,29 @@ rule subset_vcf_genome_scan:
         """
         mkdir -p results/{wildcards.project}/genome_scan
         bcftools view -S {input.samples_file} -Oz -o {output.vcf} {input.vcf} &> {log}
-        bcftools index {output.vcf} &> {log}
+        bcftools index -f {output.vcf} >> {log} 2>&1
         """
 
-rule calculate_genome_scan_missing_indv:
+rule genome_scan_qc:
     input:
         vcf = rules.subset_vcf_genome_scan.output.vcf
     output:
-        imiss = "results/{project}/genome_scan/{project}.genome_scan.imiss"
+        imiss = "results/{project}/genome_scan/{project}.genome_scan.imiss",
+        lmiss = "results/{project}/genome_scan/{project}.genome_scan.lmiss",
+        individual_depth = temporary("results/{project}/genome_scan/{project}.genome_scan.idepth"),
+        site_depth = temporary("results/{project}/genome_scan/{project}.genome_scan.ldepth.mean")
     log:
-        "logs/{project}/calculate_genome_scan_missing_indv.log"
+        "logs/{project}/genome_scan_qc.log"
     params:
         out_prefix = "results/{project}/genome_scan/{project}.genome_scan"
     conda:
-        "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+        "../envs/bcftools.yaml"
+    threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
-        """
-        vcftools --gzvcf {input.vcf} \
-                 --missing-indv \
-                 --out {params.out_prefix} &> {log}
-        """
-
-rule calculate_genome_scan_missing_loci:
-    input:
-        vcf = rules.subset_vcf_genome_scan.output.vcf
-    output:
-        lmiss = "results/{project}/genome_scan/{project}.genome_scan.lmiss"
-    log:
-        "logs/{project}/calculate_genome_scan_missing_loci.log"
-    params:
-        out_prefix = "results/{project}/genome_scan/{project}.genome_scan"
-    conda:
-        "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
-    shell:
-        """
-        vcftools --gzvcf {input.vcf} \
-                 --missing-site \
-                 --out {params.out_prefix} &> {log}
-        """
+        "bash workflow/scripts/vcf_qc.sh {input.vcf} {params.out_prefix} &> {log}"
 
 rule extract_vcf_samples_genome_scan:
     input:
@@ -230,7 +207,7 @@ rule genome_scan_dxy:
 # Plot missing data histograms
 rule plot_genome_scan_imiss_histogram:
     input:
-        imiss = rules.calculate_genome_scan_missing_indv.output.imiss
+        imiss = rules.genome_scan_qc.output.imiss
     output:
         pdf = "results/{project}/genome_scan/plots/{project}.genome_scan.imiss_histogram.pdf",
         rds = "results/{project}/genome_scan/plots/{project}.genome_scan.imiss_histogram.rds",
@@ -251,7 +228,7 @@ rule plot_genome_scan_imiss_histogram:
 
 rule plot_genome_scan_lmiss_histogram:
     input:
-        lmiss = rules.calculate_genome_scan_missing_loci.output.lmiss
+        lmiss = rules.genome_scan_qc.output.lmiss
     output:
         pdf = "results/{project}/genome_scan/plots/{project}.genome_scan.lmiss_histogram.pdf",
         rds = "results/{project}/genome_scan/plots/{project}.genome_scan.lmiss_histogram.rds",

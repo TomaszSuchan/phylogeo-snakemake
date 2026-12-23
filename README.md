@@ -244,8 +244,8 @@ The pipeline applies filtering steps in the following order:
 - **VCF summary (`*.vcf_stats.txt`)**: chromosome / RAD-locus / variant / sample counts, plus SNPs-per-locus distribution.
 - **Locus length (`loci/*.loci_length_stats.txt`)**: from the ipyrad `.loci` file (restricted to `samples_to_keep`). Reports alignment width (padded `len(seq)`, usually constant within a locus) and effective length (non-gap / non-N bases), which varies among individuals at the same locus; includes per-locus min/median/max effective length and within-locus range.
 - **Sequencing depth outputs**:
-  - `*.idepth`: per-individual mean depth from `vcftools --depth`, useful for identifying low-coverage samples
-  - `*.ldepth.mean`: per-site mean depth from `vcftools --site-mean-depth`, useful for identifying poorly covered or unusually high-depth loci
+  - `*.idepth`: per-individual mean depth (same layout as `vcftools --depth`), useful for identifying low-coverage samples
+  - `*.ldepth.mean`: per-site mean depth (same layout as `vcftools --site-mean-depth`), useful for identifying poorly covered or unusually high-depth loci
   - `*.depth_summary.txt`: combined report with overall mean depth across called genotypes, per-individual and per-site mean-depth summaries, and counts below common depth thresholds (`<3`, `<5`, `<10`) or above high depth (`>100`)
 - **Reporting guidance**: use the overall mean depth across called genotypes as the headline sequencing-depth value in methods, and inspect per-individual and per-site summaries separately because low-depth samples and low-depth loci have different biological and QC implications.
 

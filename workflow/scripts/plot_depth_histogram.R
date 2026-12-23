@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Plot histogram of sequencing depth from vcftools .idepth or .ldepth.mean output.
+# Plot histogram of sequencing depth from .idepth or .ldepth.mean tables (vcf_qc.sh).
 
 library(ggplot2)
 

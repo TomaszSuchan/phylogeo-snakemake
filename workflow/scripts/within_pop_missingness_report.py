@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Diagnostic: per-population mean individual missingness from a vcftools .imiss file."""
+"""Diagnostic: per-population mean individual missingness from an .imiss file."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def main() -> None:
     args = p.parse_args()
 
     imiss = pd.read_csv(args.imiss, sep="\t")
-    # vcftools: INDV N_DATA N_GENOTYPE_FILTERED N_MISS N_TYPE_MISSING F_MISS
+    # Columns: INDV N_DATA N_GENOTYPE_FILTERED N_MISS N_TYPE_MISSING F_MISS
     ind_col = "INDV" if "INDV" in imiss.columns else imiss.columns[0]
     if "F_MISS" not in imiss.columns:
         raise SystemExit(f"No F_MISS column in {args.imiss}")

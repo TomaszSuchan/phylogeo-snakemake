@@ -39,7 +39,7 @@ def _qc_out_prefix(wildcards):
 
 def _qc_depth_individual(wildcards):
     _qc_assert_tag(wildcards)
-    return rules.calculate_depth_vcf.output.individual_depth.format(
+    return rules.vcf_qc.output.individual_depth.format(
         project=wildcards.project,
         stage=wildcards.stage,
         qc_tag=wildcards.qc_tag,
@@ -48,7 +48,7 @@ def _qc_depth_individual(wildcards):
 
 def _qc_depth_site(wildcards):
     _qc_assert_tag(wildcards)
-    return rules.calculate_depth_vcf.output.site_depth.format(
+    return rules.vcf_qc.output.site_depth.format(
         project=wildcards.project,
         stage=wildcards.stage,
         qc_tag=wildcards.qc_tag,
@@ -107,33 +107,31 @@ rule calculate_stats_vcf:
         "../scripts/calculate_vcf_stats.py"
 
 
-rule calculate_depth_vcf:
+rule vcf_qc:
+    """Missingness and mean depth per individual and per site, in one pass over the VCF."""
     input:
         vcf = _qc_vcf,
     output:
+        imiss = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.imiss",
+        lmiss = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.lmiss",
         individual_depth = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.idepth",
         site_depth = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.ldepth.mean",
     wildcard_constraints:
         **_QC_WILDCARD_CONSTRAINTS,
     log:
-        "logs/{project}/calculate_depth_vcf_{stage}_{qc_tag}.log",
+        "logs/{project}/vcf_qc_{stage}_{qc_tag}.log",
+    benchmark:
+        "benchmarks/{project}/vcf_qc_{stage}_{qc_tag}.txt",
     params:
         out_prefix = _qc_out_prefix,
     conda:
-        "../envs/vcftools.yaml"
-    threads: lambda wildcards: _res(wildcards, "default", "threads")
+        "../envs/bcftools.yaml"
+    threads: 1
     resources:
-        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
-        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
-        """
-        vcftools --gzvcf {input.vcf} \
-                 --depth \
-                 --out {params.out_prefix} > {log} 2>&1
-        vcftools --gzvcf {input.vcf} \
-                 --site-mean-depth \
-                 --out {params.out_prefix} >> {log} 2>&1
-        """
+        "bash workflow/scripts/vcf_qc.sh {input.vcf} {params.out_prefix} &> {log}"
 
 
 rule summarize_depth_vcf:

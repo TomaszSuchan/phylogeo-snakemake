@@ -635,9 +635,8 @@ filt_parts.append(
 )
 
 filt_parts.append(
-    f"Sequencing depth was summarised with vcftools "
-    f"{vn(versions,'vcftools')} (Danecek et al. 2011), using --depth "
-    f"(per individual) and --site-mean-depth (per SNP). In the all-SNP "
+    f"Mean sequencing depth per individual and per SNP was calculated from the "
+    f"genotype depths (DP) extracted with bcftools {vn(versions,'bcftools')}. In the all-SNP "
     f"dataset, {_fmt_depth_triplet(depth_filtered)}. In the biallelic SNP "
     f"dataset, {_fmt_depth_triplet(depth_biallelic)}."
 )
@@ -1770,11 +1769,12 @@ refs["plink"] = (
     "of larger and richer datasets. *GigaScience*, 4, 7. "
     "https://doi.org/10.1186/s13742-015-0047-8"
 )
-refs["vcftools"] = (
-    "Danecek, P. et al. (2011). The variant call format and VCFtools. "
-    "*Bioinformatics*, 27, 2156–2158. "
-    "https://doi.org/10.1093/bioinformatics/btr330"
-)
+if analyses.get("relatedness", False):
+    refs["vcftools"] = (
+        "Danecek, P. et al. (2011). The variant call format and VCFtools. "
+        "*Bioinformatics*, 27, 2156–2158. "
+        "https://doi.org/10.1093/bioinformatics/btr330"
+    )
 if rel_on:
     refs["manichaikul"] = (
         "Manichaikul, A. et al. (2010). Robust relationship inference in genome-wide "
