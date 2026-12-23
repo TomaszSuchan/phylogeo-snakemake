@@ -22,7 +22,7 @@ vcftools, vcfpy, pandas, numpy and pytest, but no other software used by the ana
 ## Full run
 
 This installs all environments (about 15 GB) and really runs every analysis except IQ-TREE on
-simulated data with short settings. Run it by hand after larger changes, it is
+simulated data with short settings. It took 45 minutes on 4 cores. Run it by hand after larger changes; it is
 too big for GitHub. The simulation needs msprime.
 
 ```bash
