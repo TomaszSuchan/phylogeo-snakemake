@@ -108,6 +108,7 @@ rule easysfs_count_L:
         L="results/{project}/stairwayplot2/easysfs/{grouping}/{project}.{stratum}.L.txt",
     params:
         samples_file="results/{project}/stairwayplot2/easysfs/{grouping}/samples/{project}.{stratum}.samples.txt",
+        proj_file="results/{project}/stairwayplot2/easysfs/{grouping}/samples/{project}.{stratum}.proj.txt",
     log:
         "logs/{project}/easysfs_count_L.{grouping}.{stratum}.log"
     benchmark:
@@ -121,7 +122,8 @@ rule easysfs_count_L:
     shell:
         r"""
         set -euo pipefail
-        bcftools view -S {params.samples_file} -H {input.vcf} 2> {log} | wc -l > {output.L}
+        bcftools view -S {params.samples_file} -Ou {input.vcf} 2> {log} \
+          | bcftools view -i "AN>=$(cat {params.proj_file})" -H 2>> {log} | wc -l > {output.L}
         """
 
 
