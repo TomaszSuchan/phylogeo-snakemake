@@ -425,9 +425,8 @@ parameters: &global_params
       color_by: "Site"
       # Highest axis index used when drawing ggplot scatters (PC1 vs PC2 only; does not add more PDFs).
       pc_max: 4
-      # Squared-loading cutoff for loadingplot allele labels; null = adegenet default (e.g. label top contributors).
-      # Numeric example: 0.95 labels alleles above the 95th percentile of squared loadings on that axis.
-      loading_threshold: null
+      # Alleles above this quantile of the squared loadings are labelled.
+      loading_threshold: 0.999
       # Non-map sPCA figures, in cm. Geographic plots (plot.spca, colorplot, per-axis maps)
       # use map_background. The eigenvalue barplot keeps its fixed size.
       scree_width: 25.4            # 10 in
