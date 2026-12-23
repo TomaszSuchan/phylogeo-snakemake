@@ -169,7 +169,7 @@ cat("Loci per individual - Mean:", round(mean(loci_per_ind), 2),
     ", Min:", min(loci_per_ind),
     ", Max:", max(loci_per_ind), "\n")
 
-genetic_dist <- dist.binary(gen_matrix, method = 1)
+genetic_dist <- dist(gen_matrix)
 
 # Perform AMOVA
 cat("Performing AMOVA with", nperm, "permutations...\n")
@@ -198,6 +198,7 @@ amova_result <- poppr.amova(
   genind_obj,
   hier = hier_formula,
   dist = genetic_dist,
+  squared = FALSE,
   nperm = nperm
 )
 
