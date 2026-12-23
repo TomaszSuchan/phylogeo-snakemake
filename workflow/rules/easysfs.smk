@@ -68,7 +68,7 @@ rule easysfs_subset_vcf:
         vcf_index=allsites_analysis_index,
         samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         vcf="results/{project}/stairwayplot2/easysfs/{grouping}/vcf/{project}.{stratum}.biallelic.vcf.gz",
         index="results/{project}/stairwayplot2/easysfs/{grouping}/vcf/{project}.{stratum}.biallelic.vcf.gz.csi",
@@ -103,7 +103,7 @@ rule easysfs_count_L:
         vcf_index=allsites_analysis_index,
         samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         L="results/{project}/stairwayplot2/easysfs/{grouping}/{project}.{stratum}.L.txt",
     params:
@@ -135,7 +135,7 @@ rule easysfs_run:
         L=rules.easysfs_count_L.output.L,
         samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         sfs_dir=directory("results/{project}/stairwayplot2/easysfs/{grouping}/sfs/{project}.{stratum}"),
     params:

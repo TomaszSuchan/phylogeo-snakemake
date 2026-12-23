@@ -37,7 +37,7 @@ rule gone2_currentne2_common_subset_vcf:
         vcf=rules.subset_vcf_after_relatedness.output.vcf,
         samples=lambda wildcards: checkpoints.gone2_currentne2_common_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         vcf="results/{project}/gone2_currentne2_common/{grouping}/vcf/{project}.{stratum}.vcf",
         chrom_filter="results/{project}/gone2_currentne2_common/{grouping}/vcf/{project}.{stratum}.chrom_filter.tsv",

@@ -893,19 +893,19 @@ def _pop_safe_values_from_tsv(path, min_individuals=None):
 def _gone2_currentne2_common_pops(wildcards):
     ck = checkpoints.gone2_currentne2_common_prepare_samples.get(
         project=wildcards.project, grouping=wildcards.grouping
-    ).get()
+    )
     return _pop_safe_values_from_tsv(ck.output.populations)
 
 
 def _stairwayplot2_pops(wildcards):
     ck = checkpoints.easysfs_prepare_samples.get(
         project=wildcards.project, grouping=wildcards.grouping
-    ).get()
+    )
     return _pop_safe_values_from_tsv(ck.output.populations)
 
 
 def _relatedness_stratum_pops(wildcards):
-    ck = checkpoints.relatedness_prepare_samples.get(project=wildcards.project).get()
+    ck = checkpoints.relatedness_prepare_samples.get(project=wildcards.project)
     return _pop_safe_values_from_tsv(
         ck.output.populations, min_individuals=_RELATEDNESS_MIN_STRATUM_INDIVIDUALS
     )
@@ -1085,7 +1085,7 @@ _RELATEDNESS_MIN_STRATUM_INDIVIDUALS = 2
 def _relatedness_population_label(project, pop_safe):
     import csv
 
-    ck = checkpoints.relatedness_prepare_samples.get(project=project).get()
+    ck = checkpoints.relatedness_prepare_samples.get(project=project)
     populations_path = ck.output.populations
     with open(populations_path, newline="") as handle:
         for row in csv.DictReader(handle, delimiter="\t"):

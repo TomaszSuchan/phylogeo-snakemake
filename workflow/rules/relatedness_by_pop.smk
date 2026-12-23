@@ -47,7 +47,7 @@ rule relatedness_subset_vcf:
         vcf=rules.analysis_snps.output.vcf,
         samples=lambda wildcards: checkpoints.relatedness_prepare_samples.get(
             project=wildcards.project
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         vcf="results/{project}/relatedness_by_pop/vcf/{project}.{stratum}.vcf.gz",
         index="results/{project}/relatedness_by_pop/vcf/{project}.{stratum}.vcf.gz.csi",

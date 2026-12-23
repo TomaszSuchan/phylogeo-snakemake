@@ -36,7 +36,7 @@ rule stairwayplot2_blueprint:
         L=rules.easysfs_count_L.output.L,
         samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         blueprint="results/{project}/stairwayplot2/{grouping}/work/{project}.{stratum}/{project}.{stratum}.blueprint",
         stats="results/{project}/stairwayplot2/{grouping}/{project}.{stratum}.sfs_stats.tsv",
@@ -152,7 +152,7 @@ rule stairwayplot2_plot_ne_combined:
         ne=_stairwayplot2_ne_files,
         populations=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.populations,
+        ).output.populations,
     output:
         pdf="results/{project}/stairwayplot2/{grouping}/plots/{project}.stairwayplot2_ne_combined.pdf",
         rds="results/{project}/stairwayplot2/{grouping}/plots/{project}.stairwayplot2_ne_combined.rds",

@@ -31,7 +31,7 @@ def _winpca_snp_windows_flag(wildcards):
 
 
 def _winpca_read_selected_contigs(project):
-    ck = checkpoints.winpca_select_contigs.get(project=project).get()
+    ck = checkpoints.winpca_select_contigs.get(project=project)
     with open(ck.output.selected_contigs, encoding="utf-8") as handle:
         return [line.strip() for line in handle if line.strip()]
 
@@ -176,7 +176,7 @@ rule winpca_pca:
         vcf = rules.select_biallelic.output.biallelic_vcf,
         contig_snps = lambda wildcards: checkpoints.winpca_select_contigs.get(
             project=wildcards.project
-        ).get().output.contig_snps,
+        ).output.contig_snps,
         install = rules.install_winpca.output
     output:
         pc_1 = "results/{project}/winpca/{project}.{chrom}.pc_1.tsv.gz",
@@ -220,7 +220,7 @@ rule winpca_chromplot:
         hetp = rules.winpca_pca.output.hetp,
         contig_snps = lambda wildcards: checkpoints.winpca_select_contigs.get(
             project=wildcards.project
-        ).get().output.contig_snps,
+        ).output.contig_snps,
         indpopdata = rules.generate_popdata.output.indpopdata,
         install = rules.install_winpca.output
     output:
