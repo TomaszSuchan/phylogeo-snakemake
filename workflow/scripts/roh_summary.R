@@ -97,7 +97,11 @@ per_ind <- roh_data %>%
 # Add population information if available
 if (!is.null(indpopdata)) {
   ind_col <- if ("Ind" %in% colnames(indpopdata)) "Ind" else "Sample"
-  per_ind <- merge(per_ind, indpopdata, by.x = "Sample", by.y = ind_col, all.x = TRUE)
+  per_ind <- merge(per_ind, indpopdata, by.x = "Sample", by.y = ind_col, all = TRUE)
+}
+# Individuals without any ROH count as zero, not as missing
+for (col in c("N_ROH_segments", "Total_ROH_length_bp", "Total_ROH_length_Mb")) {
+  per_ind[[col]][is.na(per_ind[[col]])] <- 0
 }
 
 # Calculate F_ROH (fraction of genome in ROH)
@@ -132,7 +136,8 @@ roh_by_class <- roh_data %>%
     id_cols = Sample,
     names_from = ROH_class,
     values_from = c(N_segments, Total_length_Mb),
-    values_fill = 0
+    values_fill = 0,
+    names_expand = TRUE  # keep length classes without any ROH
   )
 
 # Merge with per_ind
@@ -149,9 +154,7 @@ if (length(class_cols) > 0) {
 for (cls in ROH_CLASS_LEVELS) {
   len_col <- paste0("Total_length_Mb_", cls)
   froh_col <- paste0("F_ROH_", cls)
-  if (len_col %in% colnames(per_ind)) {
-    per_ind[[froh_col]] <- per_ind[[len_col]] * 1e6 / genome_size
-  }
+  per_ind[[froh_col]] <- per_ind[[len_col]] * 1e6 / genome_size
 }
 
 cat("  Processed", nrow(per_ind), "individuals\n")
