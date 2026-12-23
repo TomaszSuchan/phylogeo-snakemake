@@ -6,7 +6,7 @@ dependencies:
   - r-adegenet=2.1.11
   - r-adespatial
   - r-vcfr
-  - r-poppr
+  - r-poppr=2.9.8
   - r-splancs  # needed by the sPCA axis plots
   - r-geosphere
   - r-ggplot2

@@ -1,9 +1,10 @@
 channels:
   - conda-forge
   - bioconda
+# methods_version: fastnntr=0.2.5
 dependencies:
   - r-base
-  - r-phangorn
+  - r-phangorn=2.12.1
   - r-ggplot2
   - r-remotes
   - bioconductor-ggtree

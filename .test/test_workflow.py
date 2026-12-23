@@ -1,9 +1,11 @@
 """Tests that need only snakemake, bcftools, vcfpy, pandas and numpy. Run: pytest .test -q"""
 import os
 import re
+import runpy
 import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -85,18 +87,69 @@ def test_unnamed_params_are_unwrapped():
     assert not bad
 
 
+def shipped_parameters():
+    return yaml.safe_load((REPO / "config/config.yaml").read_text())["parameters"]
+
+
+def write_methods(folder, analyses, **changes):
+    """Run generate_methods.py with small made-up statistics; returns the text."""
+    stats = "Number of RAD fragments: 1500\nNumber of variants: 12345\nNumber of samples: 40\n"
+    files = {
+        "vcf_stats": stats, "vcf_stats_filtered": stats, "vcf_stats_biallelic": stats,
+        "imiss_thinned": "INDV\tF_MISS\na\t0.1\nb\t0.2\n",
+        "samples_removed": "sample\treason\nx\tduplicate of y (KING kinship 0.5)\nz\tindividual missingness 0.61 > 0.5\n",
+        "depth_summary_filtered": "Per-individual mean depth\nMean: 24.3\nMedian: NA\nSD: 1\nMinimum: 23\nMaximum: 25\n",
+        "snp_density": "scope\tmean_snps_per_window\twindows_comparable\ngenome\t139.8\tyes\n",
+        "mainparams": (REPO / "data/mainparams").read_text(), "extraparams": (REPO / "data/extraparams").read_text(),
+    }
+    files["imiss_filtered"] = files["imiss_biallelic"] = files["imiss_thinned"]
+    for name, text in files.items():
+        (folder / name).write_text(text)
+    parameters = shipped_parameters() | changes
+    snakemake = SimpleNamespace(
+        input=SimpleNamespace(**{name: str(folder / name) for name in files}),
+        output=SimpleNamespace(methods=str(folder / "methods.md")),
+        params=SimpleNamespace(analyses={name: True for name in analyses}, parameters=parameters, project="test",
+                               envs_dir=str(REPO / "workflow/envs")),
+    )
+    runpy.run_path(str(REPO / "workflow/scripts/generate_methods.py"), {"snakemake": snakemake})
+    return (folder / "methods.md").read_text()
+
+
+ALL_ANALYSES = list(yaml.safe_load((REPO / ".test/config_all.yaml").read_text())["projects"]["test"]["analyses"])
+
+
+def test_methods_text_is_complete(tmp_path):
+    """No placeholders, and the reference list has exactly the papers cited in the text."""
+    pixy = shipped_parameters()["pixy"] | {"stats": ["pi", "fst", "dxy", "watterson_theta", "tajima_d"]}
+    filters = shipped_parameters()["vcf_filtering"] | {"f_missing": 0.3, "maf": 0.05, "max_ind_missing": 0.5}
+    versions = [
+        (ALL_ANALYSES, {}), (ALL_ANALYSES, {"thinning_strategy": "none", "ploidy": 4}), ([], {}),
+        (ALL_ANALYSES, {"thinning_strategy": "ld_pruning", "pixy": pixy, "vcf_filtering": filters, "k_values": [2]}),
+        *[([name, "admixture"] if name == "evaladmix" else [name], {}) for name in ALL_ANALYSES],
+    ]
+    for analyses, changes in versions:
+        text = write_methods(tmp_path, analyses, **changes)
+        body, references = text.split("## References")
+        body = " ".join(body.split())
+        assert not re.search(r"\bNA\b|None|True|False|VERSION|\{|\}|\(s\)|~|\.\.|,,| ,|\d+e-\d", body), body
+        for line in references.strip().splitlines():
+            author, year = re.match(r"- ([^,(]+).*?(?:\((\d{4})\)|$)", line).groups()
+            cited = [m for m in re.findall(re.escape(author.split(" ")[0]) + r"[^();]*", body)]
+            assert any((year or "") in m for m in cited), line
+        for author, year in re.findall(r"([A-Z][\w-]+)(?: et al\.| & [\w-]+)? ((?:19|20)\d\d)\b", body):
+            assert re.search(rf"{author}.*\({year}\)", references), (author, year)
+
+
 def test_methods_settings_are_in_the_shipped_config():
     code = (REPO / "workflow/scripts/generate_methods.py").read_text()
-    shipped = yaml.safe_load((REPO / "config/config.yaml").read_text())["parameters"]
-    paths = [re.findall(r"\w+", keys) for keys in re.findall(r'_req_path\(p, ((?:"\w+", )+)', code)]
-    for key, prefix in re.findall(r'_req\(\s*\w+,\s*"([^"]+)",\s*project=project,\s*prefix=\(([^)]*)\)', code):
-        paths.append([*re.findall(r'"([^"]+)"', prefix), key])
+    paths = set(re.findall(r"""setting\(["']([\w.-]+)["']\)""", code))
     bad = []
     for path in paths:
-        value = shipped
-        for key in path:
+        value = shipped_parameters()
+        for key in path.split("."):
             if not isinstance(value, dict) or key not in value:
-                bad.append(".".join(path))
+                bad.append(path)
                 break
             value = value[key]
     assert len(paths) > 100 and not bad
