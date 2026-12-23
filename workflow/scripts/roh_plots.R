@@ -106,7 +106,7 @@ group_boxplot <- function(data, col, y, fill_values = NULL) {
       geom_boxplot_styled(fill = HISTOGRAM_FILL)
   }
   p +
-    geom_jitter(width = 0.2, alpha = 0.5, size = point_size) +
+    geom_jitter(width = 0.2, height = 0, alpha = 0.5, size = point_size) +
     theme_bw() +
     axis_theme +
     theme(

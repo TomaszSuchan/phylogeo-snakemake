@@ -66,12 +66,12 @@ parse_summary <- function(block) {
   parsed <- lapply(strsplit(rows, "\t", fixed = TRUE), function(parts) {
     parts <- trimws(parts)
     parts <- parts[nzchar(parts)]
-    if (length(parts) < 4) return(NULL)
+    if (length(parts) < 5) return(NULL)
     data.frame(
       group = parts[1],
       n = as.integer(parts[2]),
       mean = as.numeric(parts[3]),
-      sd = as.numeric(parts[4]),
+      sd = as.numeric(parts[5]),
       stringsAsFactors = FALSE
     )
   })

@@ -534,6 +534,7 @@ rule compile_samples_removed:
 rule plot_removed_individuals_barplot:
     input:
         removed_individuals=rules.categorize_removed_individuals.output.categorized,
+        removed_missing="results/{project}/stats_samples/{project}.samples_removed_imiss.txt",
         # Use indpopdata_all.txt which includes all individuals before filtering
         # (so removed individuals can be matched to their Site/Region)
         popdata="results/{project}/indpopdata_all.txt"
