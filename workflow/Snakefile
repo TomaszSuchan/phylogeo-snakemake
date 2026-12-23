@@ -185,6 +185,7 @@ def _dapc_map_inputs(wildcards):
 def _tess3_ggmap_inputs(wildcards):
     inputs = {
         "results_rds": f"results/{wildcards.project}/tess3/{wildcards.project}.tess3.K{wildcards.k}.results.rds",
+        "qmatrix": _ancestry_aligned_q("tess3", wildcards.project, wildcards.k),
         "indpopdata": f"results/{wildcards.project}/indpopdata.txt",
         "install": ".snakemake/tess3_installed",
     }

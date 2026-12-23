@@ -187,7 +187,8 @@ rule plot_tess3_interpolation:
     Interpolated ancestry map using tess3r native plotting (FieldsKrigModel).
     """
     input:
-        results_rds = rules.tess3_analysis.output.results_rds
+        results_rds = rules.tess3_analysis.output.results_rds,
+        qmatrix = lambda wildcards: _ancestry_aligned_q("tess3", wildcards.project, wildcards.k)
     output:
         pdf = "results/{project}/tess3/plots/{project}.tess3.K{k}.interpolation.pdf"
     wildcard_constraints:

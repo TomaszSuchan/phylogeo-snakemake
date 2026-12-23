@@ -150,9 +150,9 @@ map_params$width <- as.numeric(params[["width"]])
 map_params$dpi <- as.numeric(params[["dpi"]])
 
 results <- readRDS(results_rds)
-tess3_obj <- results$tess3
 coords <- results$coordinates
-qmat <- qmatrix(tess3_obj, K = k)
+# Clusters in the same order, and so the same colours, as in the other plots
+qmat <- as.qmatrix(as.matrix(read.table(snakemake@input[["qmatrix"]])))
 n_clusters <- ncol(as.matrix(qmat))
 
 indpopdata <- read.table(
