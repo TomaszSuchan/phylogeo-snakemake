@@ -31,6 +31,7 @@ projects:
       rapidnj_snp: true
       fineradstructure: true
       treemix: true
+      fstats: true
       construct: true
       dapc: true
       spca: true

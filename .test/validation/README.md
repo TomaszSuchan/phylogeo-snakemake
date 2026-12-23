@@ -14,6 +14,7 @@ because it installs all programs and takes a few hours.
 | `simulate_inbreeding.py`, `check_roh.py` | is F_ROH correct for known inbreeding, with errors and fewer loci? | 1 min |
 | `check_ne.py` | how many individuals do GONE2 and currentNe2 need? | 10 min |
 | `check_rare_variants.py` | what does a MAC or MAF filter do to diversity? | 10 s |
+| `simulate_gene_flow.py`, `gene_flow.yaml`, `check_gene_flow.py` | does `fstats` find gene flow, and only where there was some? | 1 h |
 | `check_programs.py` | shows two silent errors of other programs that the workflow avoids | 10 s |
 
 `check_structure.py` needs only result tables. To save time, plots can be left out by naming the tables as targets.
@@ -52,4 +53,15 @@ python $V/check_programs.py results/diploid
 python $V/simulate_inbreeding.py inbreeding && python $V/check_roh.py inbreeding
 python $V/check_ne.py ne .snakemake/currentne2/currentne2 .snakemake/gone2/gone2
 python $V/check_rare_variants.py
+
+# 5. Gene flow
+for i in 0 1 2 3 4; do
+    python $V/simulate_gene_flow.py data/none$i none $i
+    python $V/simulate_gene_flow.py data/ancestral$i ancestral $i
+done
+python $V/simulate_gene_flow.py data/pulse0 pulse
+python $V/simulate_gene_flow.py data/hybrid0 hybrid
+cp data/none0.popmap.txt data/gene_flow.popmap.txt; cp data/none0.popdata.txt data/gene_flow.popdata.txt
+snakemake --cores 8 --use-conda -k --configfile $V/gene_flow.yaml
+python $V/check_gene_flow.py results/{none,pulse,hybrid,ancestral}?
 ```

@@ -143,14 +143,17 @@ def on(dataset, *labels):
 # ── references ───────────────────────────────────────────────────────────────
 
 REFERENCES = {
+    "admixtools": ("Maier et al. 2023", "Maier, R., Flegontov, P., Flegontova, O., Işıldak, U., Changmai, P. & Reich, D. (2023). On the limits of fitting complex models of population history to f-statistics. *eLife*, 12, e85492. https://doi.org/10.7554/eLife.85492"),
     "admixture": ("Alexander et al. 2009", "Alexander, D.H., Novembre, J. & Lange, K. (2009). Fast model-based estimation of ancestry in unrelated individuals. *Genome Research*, 19, 1655–1664. https://doi.org/10.1101/gr.094052.109"),
     "alstructure": ("Cabreros & Storey 2019", "Cabreros, I. & Storey, J.D. (2019). A likelihood-free estimator of population structure bridging admixture models and principal components analysis. *Genetics*, 212, 1009–1029. https://doi.org/10.1534/genetics.119.302159"),
     "amova": ("Excoffier et al. 1992", "Excoffier, L., Smouse, P.E. & Quattro, J.M. (1992). Analysis of molecular variance inferred from metric distances among DNA haplotypes. *Genetics*, 131, 479–491. https://doi.org/10.1093/genetics/131.2.479"),
     "bcftools": ("Danecek et al. 2021", "Danecek, P. et al. (2021). Twelve years of SAMtools and BCFtools. *GigaScience*, 10, giab008. https://doi.org/10.1093/gigascience/giab008"),
     "bcftools_roh": ("Narasimhan et al. 2016", "Narasimhan, V. et al. (2016). BCFtools/RoH: a hidden Markov model approach for detecting autozygosity from next-generation sequencing data. *Bioinformatics*, 32, 1749–1751. https://doi.org/10.1093/bioinformatics/btw044"),
+    "benjamini": ("Benjamini & Hochberg 1995", "Benjamini, Y. & Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. *Journal of the Royal Statistical Society B*, 57, 289–300. https://doi.org/10.1111/j.2517-6161.1995.tb02031.x"),
     "clue": ("Hornik 2005", "Hornik, K. (2005). A CLUE for CLUster Ensembles. *Journal of Statistical Software*, 14(12), 1–25. https://doi.org/10.18637/jss.v014.i12"),
     "construct": ("Bradburd et al. 2018", "Bradburd, G.S., Coop, G.M. & Ralph, P.L. (2018). Inferring continuous and discrete population genetic structure across space. *Genetics*, 210, 33–52. https://doi.org/10.1534/genetics.118.301333"),
     "dapc": ("Jombart et al. 2010", "Jombart, T., Devillard, S. & Balloux, F. (2010). Discriminant analysis of principal components: a new method for the analysis of genetically structured populations. *BMC Genetics*, 11, 94. https://doi.org/10.1186/1471-2156-11-94"),
+    "dsuite": ("Malinsky et al. 2021", "Malinsky, M., Matschiner, M. & Svardal, H. (2021). Dsuite – fast D-statistics and related admixture evidence from VCF files. *Molecular Ecology Resources*, 21, 584–595. https://doi.org/10.1111/1755-0998.13265"),
     "easysfs": ("Overcast, easySFS", "Overcast, I. easySFS: a tool for the effective selection of population size projection for construction of the site frequency spectrum. https://github.com/isaacovercast/easySFS"),
     "eems": ("Petkova et al. 2016", "Petkova, D., Novembre, J. & Stephens, M. (2016). Visualizing spatial population structure with estimated effective migration surfaces. *Nature Genetics*, 48, 94–100. https://doi.org/10.1038/ng.3464"),
     "emu": ("Meisner et al. 2021", "Meisner, J., Liu, S., Huang, M. & Albrechtsen, A. (2021). Large-scale inference of population structure in presence of missingness using PCA. *Bioinformatics*, 37, 1868–1875. https://doi.org/10.1093/bioinformatics/btab027"),
@@ -159,6 +162,7 @@ REFERENCES = {
     "evaladmix_corrected": ("van Waaij et al. 2023", "van Waaij, J., Li, S., Garcia-Erill, G., Albrechtsen, A. & Wiuf, C. (2023). Evaluation of population structure inferred by principal component analysis or the admixture model. *Genetics*, 225, iyad157. https://doi.org/10.1093/genetics/iyad157"),
     "evanno": ("Evanno et al. 2005", "Evanno, G., Regnaut, S. & Goudet, J. (2005). Detecting the number of clusters of individuals using the software STRUCTURE: a simulation study. *Molecular Ecology*, 14, 2611–2620. https://doi.org/10.1111/j.1365-294X.2005.02553.x"),
     "fastnnt": ("Newell & McMaster 2025", "Newell, R.J.P. & McMaster, E.S. (2025). Fast-NNT: Fast NeighbourNet Split Trees For Unrooted Phylogenetic Analysis (v0.2.5). Zenodo. https://doi.org/10.5281/zenodo.16907379"),
+    "fstatistics": ("Patterson et al. 2012", "Patterson, N. et al. (2012). Ancient admixture in human history. *Genetics*, 192, 1065–1093. https://doi.org/10.1534/genetics.112.145037"),
     "faststructure": ("Raj et al. 2014", "Raj, A., Stephens, M. & Pritchard, J.K. (2014). fastSTRUCTURE: variational inference of population structure in large SNP data sets. *Genetics*, 197, 573–589. https://doi.org/10.1534/genetics.114.164350"),
     "fineradstructure": ("Malinsky et al. 2018", "Malinsky, M. et al. (2018). RADpainter and fineRADstructure: population inference from RADseq data. *Molecular Biology and Evolution*, 35, 1284–1290. https://doi.org/10.1093/molbev/msy023"),
     "finestructure": ("Lawson et al. 2012", "Lawson, D.J., Hellenthal, G., Myers, S. & Falush, D. (2012). Inference of population structure using dense haplotype data. *PLOS Genetics*, 8, e1002453. https://doi.org/10.1371/journal.pgen.1002453"),
@@ -425,6 +429,29 @@ if analyses.get("treemix"):
         f"The number of edges was chosen with OptM{version('r-optm')} ({cite('optm')}; {setting('treemix.optm.method')} "
         f"method, {plural(setting('treemix.optm.replicates'), 'run')} per m).{boot_text}"
     )
+if analyses.get("fstats"):
+    outgroup = setting("fstats.outgroup")
+    tree = "a tree given by us" if setting("fstats.tree") else "a neighbour-joining tree of f2 distances"
+    text = (
+        f"Gene flow between populations was tested with f-statistics ({cite('fstatistics')}) from "
+        f"{on('biallelic', 'f3 and f4 statistics', *(['D and f-branch statistics'] if outgroup else []))} "
+        f"({num(STATS['biallelic']['snps'])} SNPs), for populations given by '{setting('fstats.population_column')}' with at "
+        f"least {plural(setting('fstats.min_individuals'), 'individual')}. Linked SNPs were kept, because the standard errors "
+        f"came from a jackknife over {num(setting('fstats.n_blocks'))} blocks of consecutive SNPs. ADMIXTOOLS "
+        f"2{version('admixtools')} ({cite('admixtools')}) calculated f3 for every population with all pairs of other "
+        f"populations as sources, where a negative value shows a mixture, and f4 for all sets of four populations. For each "
+        f"set, the pairing with the f4 closest to zero was tested; if it differs from zero, no tree without gene flow fits."
+    )
+    if outgroup:
+        text += (
+            f" With {outgroup} as the outgroup, Dsuite{version('dsuite')} ({cite('dsuite')}) calculated D and the f4-ratio for "
+            f"all trios of populations, arranged by {tree}, and the f-branch statistic, which assigns the excess sharing of "
+            f"alleles to branches of the tree."
+        )
+    section.append(text + (
+        f" P values were corrected for the number of tests by the false discovery rate ({cite('benjamini')}; "
+        f"α = {num(setting('fstats.alpha'))})."
+    ))
 ancestry = ("structure", "faststructure", "admixture", "snmf", "alstructure", "tess3", "construct", "dapc")
 if any(analyses.get(name) for name in ancestry):
     section.append(

@@ -30,6 +30,7 @@ projects:
       rapidnj_snp: false
       fineradstructure: false
       treemix: false
+      fstats: false
       construct: false
       dapc: false
       spca: false

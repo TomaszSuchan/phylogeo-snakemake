@@ -1,0 +1,20 @@
+# Workflow settings for the data of simulate_gene_flow.py. See README.md for the commands.
+settings: &settings
+  popmap: data/gene_flow.popmap.txt          # the same for all: 7 populations of 8 individuals
+  popdata: data/gene_flow.popdata.txt
+  map_boundary: "c(xmin=19.0, xmax=22.7, ymin=48.3, ymax=49.5)"
+  fstats: {outgroup: Out}
+
+projects:
+  none0: &project {ipyrad_prefix: data/none0, analyses: {fstats: true}, parameters: *settings}
+  none1: {<<: *project, ipyrad_prefix: data/none1}
+  none2: {<<: *project, ipyrad_prefix: data/none2}
+  none3: {<<: *project, ipyrad_prefix: data/none3}
+  none4: {<<: *project, ipyrad_prefix: data/none4}
+  pulse0: {<<: *project, ipyrad_prefix: data/pulse0}
+  hybrid0: {<<: *project, ipyrad_prefix: data/hybrid0}
+  ancestral0: {<<: *project, ipyrad_prefix: data/ancestral0}
+  ancestral1: {<<: *project, ipyrad_prefix: data/ancestral1}
+  ancestral2: {<<: *project, ipyrad_prefix: data/ancestral2}
+  ancestral3: {<<: *project, ipyrad_prefix: data/ancestral3}
+  ancestral4: {<<: *project, ipyrad_prefix: data/ancestral4}

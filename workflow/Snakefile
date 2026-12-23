@@ -16,7 +16,7 @@ ANALYSES = [
     "pcaone", "pcaone_emu", "pcaone_miss", "emupca", "spca",
     "pixy", "popgenstats", "relatedness", "roh", "amova", "genome_scan",
     "iqtree", "iqtree_trimal", "iqtree_robust", "njtree", "rapidnj_snp",
-    "fineradstructure", "treemix", "gone2", "currentne2", "stairwayplot2",
+    "fineradstructure", "treemix", "fstats", "gone2", "currentne2", "stairwayplot2",
     "winpca",
 ]
 
@@ -1336,6 +1336,7 @@ wildcard_constraints:
 
 include: "rules/genetic_distances.smk"
 include: "rules/neighbornet.smk"
+include: "rules/fstats.smk"
 include: "rules/pcoa.smk"
 include: "rules/plot_pca.smk"
 include: "rules/mapi.smk"
@@ -1700,6 +1701,11 @@ def _project_targets(project):
         if _treemix_bootstrap_enabled_from_params(params):
             add("treemix/~.treemix.bootstrap_{x}.tsv", x=("summary", "migration_edges"))
             add("treemix/plots/~.treemix.bootstrap_likelihoods.{ext}", ext=_PDF_RDS)
+
+    if on("fstats"):
+        plots = ["f3", "f4"] + (["dtrios", "fbranch"] if params["fstats"]["outgroup"] else [])
+        add("fstats/~.fstats.{x}", x=["populations.tsv", "tree.nwk", *(f"{plot}.tsv" for plot in plots)])
+        add("fstats/plots/~.fstats.{plot}.{ext}", plot=plots, ext=_PDF_RDS)
 
     # Effective population size
     for g in _gone2_currentne2_common_grouping_columns(params):

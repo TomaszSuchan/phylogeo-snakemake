@@ -135,6 +135,7 @@ parameters: &global_params
   # njtree: rapidNJ neighbour-joining tree from the filtered ipyrad .loci alignment.
   # fineradstructure: RADpainter/fineRADstructure coancestry and clustering.
   # treemix: OrientAGraph historical population graph with migration edges from allele counts.
+  # fstats: Tests for gene flow: f3 and f4 for all populations; with an outgroup also D and f-branch (Dsuite).
 
   ## Shared K values for clustering methods
   # Common K values to test for population structure (STRUCTURE, fastStructure,
@@ -717,6 +718,20 @@ parameters: &global_params
       likelihood_height: 12.7         # likelihood plot height in cm
       migration_arrow_length: 0.15  # arrow head size for migration edges (TreeMix default 0.05)
 
+  ## Tests for gene flow
+  # f3 and f4 (ADMIXTOOLS 2) need no outgroup. With an outgroup, D, f4-ratio and f-branch (Dsuite) are added.
+  fstats:
+    population_column: "Site"   # populations; at least 3 for f3, 4 for f4 or with an outgroup
+    outgroup: ""                # population that split off before all others and exchanged no genes with them
+    tree: ""                    # rooted Newick file with the population names, for D and f-branch;
+                                # empty = neighbour-joining tree of f2 distances, rooted with the outgroup
+    min_individuals: 2          # smaller populations are left out
+    n_blocks: 50                # jackknife blocks. Each has to be longer than the linkage between SNPs
+    alpha: 0.05                 # significance after correction for the number of tests (false discovery rate)
+    plot:
+      width: 20
+      height: 16
+
   ## Shared LD-Ne prep (GONE2 + currentNe2)
   # Per-population sample lists and filtered VCFs used by both tools.
   gone2_currentne2_common:
@@ -920,6 +935,10 @@ parameters: &global_params
       threads: 4
       mem_mb: 16000
       runtime: 240
+    fstats:
+      threads: 4
+      mem_mb: 16000
+      runtime: 240
     roh:
       threads: 4
       mem_mb: 8000
@@ -999,6 +1018,7 @@ projects:
       rapidnj_snp: false      # rapidNJ neighbour-joining tree from variable sites in the filtered VCF.
       fineradstructure: false # RADpainter/fineRADstructure coancestry and clustering.
       treemix: false          # OrientAGraph historical population graph with migration edges.
+      fstats: false           # Tests for gene flow: f3, f4 and, with an outgroup, D and f-branch.
       construct: false        # Spatial population structure model with conStruct.
       dapc: false             # Discriminant analysis of principal components clustering.
       spca: false              # Spatial PCA combining genetic variance and spatial autocorrelation.
@@ -1063,6 +1083,7 @@ projects:
   #     iqtree_robust: false    # Robust IQ-TREE output selection based on support threshold.
   #     fineradstructure: false # RADpainter/fineRADstructure coancestry and clustering.
   #     treemix: false          # OrientAGraph historical population graph with migration edges.
+  #     fstats: false           # Tests for gene flow: f3, f4 and, with an outgroup, D and f-branch.
   #
   #   parameters:
   #     <<: *global_params

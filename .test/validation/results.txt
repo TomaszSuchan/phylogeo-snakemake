@@ -197,3 +197,65 @@ GONE2, 30 individuals: Ne expected 5000, found 5157 (generation 1), 4545 (genera
 no filter                  pi -1%, Watterson's theta -1%, Tajima's D 0.01
 MAC > 1                    pi -8%, Watterson's theta -22%, Tajima's D 0.77
 MAC > 1 and MAF >= 0.05    pi -14%, Watterson's theta -32%, Tajima's D 1.09
+
+=== check_gene_flow.py
+none0: simulated no gene flow; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 10.8: E2 = E1 + W2
+  f4    0 of 35 significant; strongest |z| 2.4: (E1, E3) (W1, W2), more shared E1-W1 or E3-W2
+  D     0 of 20 significant; strongest z 2.1: P1 E1, P2 E3, P3 W2, D 0.04, f4-ratio 0.03
+  f-branch: highest value 0.00
+none1: simulated no gene flow; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 10.0: E2 = E1 + Out
+  f4    0 of 35 significant; strongest |z| 2.5: (E1, E2) (W1, W2), more shared E1-W1 or E2-W2
+  D     0 of 20 significant; strongest z 1.5: P1 W1, P2 W2, P3 E2, D 0.02, f4-ratio 0.02
+  f-branch: highest value 0.00
+none2: simulated no gene flow; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 9.2: W1 = E2 + W2
+  f4    0 of 35 significant; strongest |z| 2.9: (E2, Out) (W1, W3), more shared E2-W1 or Out-W3
+  D     0 of 20 significant; strongest z 3.0: P1 W3, P2 W1, P3 E2, D 0.06, f4-ratio 0.05
+  f-branch: highest value 0.00
+none3: simulated no gene flow; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 10.1: E1 = E2 + Out
+  f4    0 of 35 significant; strongest |z| 1.5: (E1, E3) (W1, W2), more shared E1-W1 or E3-W2
+  D     0 of 20 significant; strongest z 1.1: P1 W3, P2 W1, P3 E2, D 0.02, f4-ratio 0.02
+  f-branch: highest value 0.00
+none4: simulated no gene flow; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 10.5: E1 = E2 + W3
+  f4    0 of 35 significant; strongest |z| 2.5: (E1, Out) (W1, W3), more shared E1-W3 or Out-W1
+  D     0 of 20 significant; strongest z 2.3: P1 W1, P2 W3, P3 E1, D 0.04, f4-ratio 0.04
+  f-branch: highest value 0.00
+pulse0: simulated E1 into W1, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 1.3: W1 = E1 + W2
+  f4   14 of 35 significant; strongest |z| 6.8: (E1, Out) (W1, W2), more shared E1-W1 or Out-W2
+  D     9 of 20 significant; strongest z 6.8: P1 W2, P2 W1, P3 E1, D 0.10, f4-ratio 0.09
+  f-branch W1 - E1: simulated 0.10, found 0.09; highest value: W1 - E1 0.09
+hybrid0: simulated W2 = W3 + E3, 50% each; branches of the tree found: 3/4
+  f3    4 of 105 significant; lowest z -36.0: W2 = E3 + W3
+  f4   15 of 35 significant; strongest |z| 14.2: (E3, W2) (W1, W3), more shared E3-W1 or W2-W3
+  D     9 of 20 significant; strongest z 28.0: P1 W3, P2 W2, P3 E3, D 0.34, f4-ratio 0.41
+  f-branch W2 - E3: simulated 0.50, found 0.42; highest value: W3 - W2 0.64
+ancestral0: simulated E3 into the ancestor of W1 and W2, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 11.7: W1 = E1 + W2
+  f4    0 of 35 significant; strongest |z| 3.2: (E1, Out) (W1, W3), more shared E1-W1 or Out-W3
+  D     0 of 20 significant; strongest z 3.0: P1 W3, P2 W1, P3 E1, D 0.06, f4-ratio 0.05
+  f-branch W1+W2 - E3: simulated 0.10, found 0.00; highest value: W1+W2 - E3 0.00
+ancestral1: simulated E3 into the ancestor of W1 and W2, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 9.7: W1 = E3 + W2
+  f4    6 of 35 significant; strongest |z| 4.0: (E3, Out) (W2, W3), more shared E3-W2 or Out-W3
+  D     6 of 20 significant; strongest z 4.2: P1 W3, P2 W2, P3 E3, D 0.07, f4-ratio 0.06
+  f-branch W1+W2 - E3: simulated 0.10, found 0.05; highest value: W1+W2 - E3 0.05
+ancestral2: simulated E3 into the ancestor of W1 and W2, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 11.2: W1 = E1 + W3
+  f4    7 of 35 significant; strongest |z| 6.6: (E3, Out) (W2, W3), more shared E3-W2 or Out-W3
+  D     7 of 20 significant; strongest z 6.5: P1 W3, P2 W2, P3 E3, D 0.10, f4-ratio 0.10
+  f-branch W1+W2 - E3: simulated 0.10, found 0.08; highest value: W1+W2 - E3 0.08
+ancestral3: simulated E3 into the ancestor of W1 and W2, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 10.3: W1 = E3 + W3
+  f4    2 of 35 significant; strongest |z| 3.5: (E3, Out) (W2, W3), more shared E3-W2 or Out-W3
+  D     4 of 20 significant; strongest z 3.5: P1 W3, P2 W2, P3 E3, D 0.06, f4-ratio 0.06
+  f-branch W1+W2 - E3: simulated 0.10, found 0.05; highest value: W1+W2 - E3 0.05
+ancestral4: simulated E3 into the ancestor of W1 and W2, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 9.9: E2 = E1 + Out
+  f4    4 of 35 significant; strongest |z| 3.6: (E3, Out) (W2, W3), more shared E3-W2 or Out-W3
+  D     4 of 20 significant; strongest z 3.7: P1 W3, P2 W2, P3 E3, D 0.07, f4-ratio 0.06
+  f-branch W1+W2 - E3: simulated 0.10, found 0.05; highest value: W1+W2 - E1 0.05

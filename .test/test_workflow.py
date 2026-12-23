@@ -125,6 +125,7 @@ def test_methods_text_is_complete(tmp_path):
     filters = shipped_parameters()["vcf_filtering"] | {"f_missing": 0.3, "maf": 0.05, "max_ind_missing": 0.5}
     versions = [
         (ALL_ANALYSES, {}), (ALL_ANALYSES, {"thinning_strategy": "none", "ploidy": 4}), ([], {}),
+        (["fstats"], {"fstats": shipped_parameters()["fstats"] | {"outgroup": "Doc_BAR", "tree": "tree.nwk"}}),
         (ALL_ANALYSES, {"thinning_strategy": "ld_pruning", "pixy": pixy, "vcf_filtering": filters, "k_values": [2]}),
         *[([name, "admixture"] if name == "evaladmix" else [name], {}) for name in ALL_ANALYSES],
     ]
@@ -186,6 +187,34 @@ def test_polyploids_stop_diploid_analyses(tmp_path, workdir):
     assert bad.returncode != 0 and "analyses.admixture" in bad.stdout + bad.stderr
     good = sh(f"snakemake -n -q --configfile {config_file(tmp_path, changes, ['snmf', 'treemix', 'structure', 'pcoa', 'amova'])}", workdir)
     assert good.returncode == 0, good.stdout + good.stderr
+
+
+def test_fstats_runs_dsuite_only_with_an_outgroup(tmp_path, workdir):
+    for outgroup, expected in (("", False), ("Doc_BAR", True)):
+        cfg = config_file(tmp_path, {"fstats": {"outgroup": outgroup}}, ["fstats"])
+        run = sh(f"snakemake -n -q rules --configfile {cfg}", workdir)
+        assert run.returncode == 0, run.stdout + run.stderr
+        assert ("fstats_dsuite" in run.stdout + run.stderr) == expected
+
+
+def test_fstats_populations(tmp_path):
+    """Codes for the programs; small populations are ignored; an unknown outgroup stops with a message."""
+    samples = tmp_path / "indpopdata.txt"
+    samples.write_text("Ind\tSite\na\tZápad (W)\nb\tZápad (W)\nc\tEast\nd\tEast\ne\tSmall\nf\tOut 1\ng\tNorth\nh\tNorth\n")
+    script = str(REPO / "workflow/scripts/fstats_populations.py")
+    out = {name: str(tmp_path / name) for name in ("populations", "samples")}
+
+    def run(outgroup):
+        code = (f"import runpy, builtins\nfrom types import SimpleNamespace as N\n"
+                f"builtins.snakemake = N(input=N(indpopdata={str(samples)!r}), output=N(**{out!r}), log=[{str(tmp_path / 'log')!r}],"
+                f" params=N(column='Site', outgroup={outgroup!r}, min_individuals=2))\nrunpy.run_path({script!r})")
+        return subprocess.run(["python", "-c", code], capture_output=True, text=True).returncode
+
+    assert run("Out 1") == 0
+    codes = dict(line.split("\t") for line in Path(out["samples"]).read_text().splitlines())
+    assert codes == {"a": "P4", "b": "P4", "c": "P1", "d": "P1", "e": "xxx", "f": "Outgroup", "g": "P2", "h": "P2"}
+    assert "Západ (W)" in Path(out["populations"]).read_text()
+    assert run("Nowhere") != 0 and "no population 'Nowhere'" in (tmp_path / "log").read_text()
 
 
 # --- Checkpoints: run them, then plan the rest again ---------------------------------------------
