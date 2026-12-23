@@ -183,11 +183,11 @@ The pipeline applies filtering steps in the following order:
 #### 3. Relatedness Filtering (Optional)
 - **KING-based filtering**: Filter related/clonal individuals using plink2 KING method
 - **Parameters** (from `parameters.relatedness_filtering`):
-  - `parameters.relatedness_filtering.enabled` <BOOLEAN>: Enable/disable relatedness filtering (default: `false`). Enable this when close kin could bias PCA, ancestry clustering, allele frequencies, or diversity summaries.
+  - `parameters.relatedness_filtering.enabled` <BOOLEAN>: Enable/disable relatedness filtering (default: `true`). Keep it on when close kin could bias PCA, ancestry clustering, allele frequencies, or diversity summaries.
   - `parameters.relatedness_filtering.king_threshold` <FLOAT>: KING kinship threshold for filtering (default: `0.0884`, equivalent to PI-HAT > 0.2, 2nd-degree relatives)
     - Common values: `0.354` (duplicates/twins), `0.177` (1st-degree), `0.0884` (2nd-degree), `0.0442` (3rd-degree). Lower values are stricter and remove more distant relatives.
   - `parameters.relatedness_filtering.mac_threshold` <INTEGER>: Minimum Minor Allele Count (MAC) for KING calculation (default: `2`, which drops singletons). Raising this further excludes rarer variants from the kinship calculation.
-  - `parameters.relatedness_filtering.group_by` <LIST[STRING]>: List of columns from popdata to group barplots by (`config/config.yaml`: `["Region"]`). If the key is missing, no grouped barplots are made. These columns must exist in `indpopdata`.
+  - `parameters.relatedness_filtering.group_by` <LIST[STRING]>: List of columns from popdata to group barplots by (default: `["Site"]`). If the key is missing, no grouped barplots are made. These columns must exist in `indpopdata`.
 - **Output**: Retained samples in `filtered_data/<project>.samples_to_keep.txt` plus the KING table. Relatedness-only removals are written to `stats_samples/<project>.samples_removed_relatedness.txt` and categorised in `<project>.relatedness_filtered_samples.txt`, with barplots `plots/<project>.removed_individuals_by_<group>.pdf`. The combined exclusion list (relatedness + individual missingness) is `stats_samples/<project>.samples_removed.txt` and is summarised in `methods.md`.
 
 #### 4. Individual Missingness Filtering (After Relatedness)

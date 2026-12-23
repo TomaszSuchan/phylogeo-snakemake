@@ -13,7 +13,7 @@ def _winpca_color_flag(wildcards):
     # Prefer winpca.colors; else parameters.group_colors for winpca.color_by.
     colors = _winpca_params(wildcards).get("colors") or {}
     if not colors:
-        color_by = _winpca_params(wildcards).get("color_by", "Region")
+        color_by = _winpca_params(wildcards)["color_by"]
         colors = _metadata_group_colors(wildcards.project, color_by) or {}
     if not colors:
         return ""
@@ -233,7 +233,7 @@ rule winpca_chromplot:
         "benchmarks/{project}/winpca_chromplot.{chrom}.txt"
     params:
         prefix = lambda wildcards: f"results/{wildcards.project}/winpca/{wildcards.project}.{wildcards.chrom}",
-        color_by = lambda wildcards: _winpca_params(wildcards).get("color_by", "Region"),
+        color_by = lambda wildcards: _winpca_params(wildcards)["color_by"],
         color_flag = _winpca_color_flag,
         numeric_flag = _winpca_numeric_flag,
     conda:
@@ -277,7 +277,7 @@ rule winpca_genomeplot:
     params:
         run_prefix = lambda wildcards: f"results/{wildcards.project}/winpca/",
         run_ids = _winpca_genomeplot_ids,
-        color_by = lambda wildcards: _winpca_params(wildcards).get("color_by", "Region"),
+        color_by = lambda wildcards: _winpca_params(wildcards)["color_by"],
         color_flag = _winpca_color_flag,
         numeric_flag = _winpca_numeric_flag,
     conda:
