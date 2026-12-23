@@ -242,7 +242,8 @@ spca_obj <- tryCatch(
   error = function(e) stop("spca() failed: ", conditionMessage(e))
 )
 
-gen_tab <- tab(gen, freq = FALSE)
+# As inside spca(): allele frequencies, with missing genotypes set to the mean
+gen_tab <- tab(gen, freq = TRUE, NA.method = "mean")
 if (!is.matrix(gen_tab)) gen_tab <- as.matrix(gen_tab)
 
 nfnega_fit <- as.integer(spca_obj$nfnega)
