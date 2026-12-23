@@ -1,4 +1,4 @@
-# Filter ledger and Tier-2 diagnostics (within-pop missingness, ploidy check).
+# Filter ledger and Tier-2 diagnostics (within-pop missingness).
 
 
 rule write_filter_ledger:
@@ -72,40 +72,4 @@ rule within_pop_missingness_report:
             --indpopdata {input.indpopdata} \
             --group-by {params.group_by} \
             --out {output.tsv} &> {log}
-        """
-
-
-def _ploidy_report_args(wildcards):
-    params = config["projects"][wildcards.project]["parameters"]
-    args = []
-    snmf_p = params.get("snmf", {}).get("ploidy")
-    dapc_p = params.get("dapc", {}).get("ploidy")
-    if snmf_p is not None:
-        args.append(f"--snmf-ploidy {int(snmf_p)}")
-    if dapc_p is not None:
-        args.append(f"--dapc-ploidy {int(dapc_p)}")
-    return " ".join(args)
-
-
-rule ploidy_validation_report:
-    input:
-        vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
-    output:
-        tsv="results/{project}/stats_vcf/{project}.ploidy_validation.tsv",
-    log:
-        "logs/{project}/ploidy_validation_report.log",
-    params:
-        extra=_ploidy_report_args,
-    conda:
-        "../envs/python.yaml"
-    threads: 1
-    resources:
-        mem_mb=4000,
-        runtime=60,
-    shell:
-        """
-        python workflow/scripts/ploidy_validation_report.py \
-            --vcf {input.vcf} \
-            --out {output.tsv} \
-            {params.extra} &> {log}
         """

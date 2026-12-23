@@ -42,9 +42,8 @@ rule tess3_genotypes:
     benchmark:
         "benchmarks/{project}/tess3_genotypes.txt"
     params:
-        ploidy = lambda wildcards: _tess3_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         method_label = "tess3r",
-        ploidy_param = "tess3",
     conda:
         "../envs/tess3.yaml"
     threads: 1
@@ -77,7 +76,7 @@ rule tess3_choose_k:
         replicates = lambda wildcards: _tess3_params(wildcards).get("replicates", 1),
         max_iteration = lambda wildcards: _tess3_params(wildcards).get("max_iteration", 200),
         tolerance = lambda wildcards: _tess3_params(wildcards).get("tolerance", 1e-05),
-        ploidy = lambda wildcards: _tess3_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         mask = lambda wildcards: _tess3_params(wildcards).get("mask", 0),
         crossvalid = lambda wildcards: _tess3_params(wildcards).get("crossvalid", False),
         crossentropy = lambda wildcards: _tess3_params(wildcards).get("crossentropy", False)
@@ -141,7 +140,7 @@ rule tess3_analysis:
         replicates = lambda wildcards: _tess3_params(wildcards).get("replicates", 1),
         max_iteration = lambda wildcards: _tess3_params(wildcards).get("max_iteration", 200),
         tolerance = lambda wildcards: _tess3_params(wildcards).get("tolerance", 1e-05),
-        ploidy = lambda wildcards: _tess3_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         map_method = lambda wildcards: _tess3_params(wildcards).get("map_method", "map.max"),
         map_resolution = lambda wildcards: _tess3_map_resolution(wildcards),
         interpolation_knots = lambda wildcards: _tess3_params(wildcards).get("interpolation_knots", 10),

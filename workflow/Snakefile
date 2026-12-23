@@ -1526,6 +1526,65 @@ def _merge_config_parameters():
 
 _merge_config_parameters()
 
+# Settings that moved. An old key would be ignored silently, so stop instead.
+_MOVED_KEYS = {
+    "tess3.ploidy": "ploidy",
+    "snmf.ploidy": "ploidy",
+    "alstructure.ploidy": "ploidy",
+    "dapc.ploidy": "ploidy",
+}
+
+
+def _validate_moved_keys():
+    for project, project_config in config["projects"].items():
+        moved = []
+        for old, new in _MOVED_KEYS.items():
+            node = project_config["parameters"]
+            for key in old.split("."):
+                node = node.get(key) if isinstance(node, dict) else None
+            if node is not None:
+                moved.append(f"  {old} -> {new}")
+        if moved:
+            raise ValueError(
+                f"Project '{project}': these parameters have moved, please rename them:\n"
+                + "\n".join(moved)
+            )
+
+
+_validate_moved_keys()
+
+# Analyses that accept genotypes of any ploidy. All others assume diploids; some of
+# them (PLINK, the STRUCTURE export) would silently turn polyploid genotypes into missing data.
+_ANY_PLOIDY = {
+    "tess3", "snmf", "alstructure", "dapc", "treemix",
+    "iqtree", "iqtree_trimal", "iqtree_robust", "njtree",
+}
+
+
+def _ploidy(project):
+    return int(config["projects"][project]["parameters"]["ploidy"])
+
+
+def _validate_ploidy():
+    for project, project_config in config["projects"].items():
+        if _ploidy(project) <= 2:
+            continue
+        params = project_config["parameters"]
+        analyses = project_config.get("analyses") or {}
+        diploid_only = [f"analyses.{a}" for a in ANALYSES if analyses.get(a) and a not in _ANY_PLOIDY]
+        if params["relatedness_filtering"]["enabled"]:
+            diploid_only.append("relatedness_filtering.enabled")
+        if params["thinning_strategy"] == "ld_pruning":
+            diploid_only.append("thinning_strategy: ld_pruning")
+        if diploid_only:
+            raise ValueError(
+                f"Project '{project}' has ploidy {_ploidy(project)}. These settings need "
+                f"diploid data, please switch them off: {', '.join(diploid_only)}"
+            )
+
+
+_validate_ploidy()
+
 # Include rule files
 include: "rules/preprocessing.smk"
 include: "rules/preprocessing_ld_pruning.smk"
@@ -1779,7 +1838,6 @@ def get_all_targets():
             f"results/{project}/stats_samples/{project}.imiss_filter_report.tsv",
             f"results/{project}/stats_vcf/{project}.filter_ledger.tsv",
             f"results/{project}/stats_vcf/{project}.within_pop_missingness.tsv",
-            f"results/{project}/stats_vcf/{project}.ploidy_validation.tsv",
         ])
         rel_filt = params.get("relatedness_filtering", {})
         if rel_filt.get("enabled", False):

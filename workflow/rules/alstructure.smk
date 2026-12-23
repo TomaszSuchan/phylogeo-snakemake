@@ -49,9 +49,8 @@ rule alstructure_genotypes:
     benchmark:
         "benchmarks/{project}/alstructure_genotypes.txt"
     params:
-        ploidy = lambda wildcards: _alstructure_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         method_label = "ALStructure",
-        ploidy_param = "alstructure",
     conda:
         "../envs/alstructure.yaml"
     threads: 1

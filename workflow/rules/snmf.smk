@@ -16,7 +16,7 @@ rule snmf_genotypes:
     Stream the analysis VCF to an LEA/sNMF .geno file via bcftools (no full VCF load).
 
     .geno: one row per SNP, one digit per individual (0/1/2 alt copies, 9 = missing),
-    no separators. Sample order matches VCF / indpopdata. With snmf.ploidy=1,
+    no separators. Sample order matches VCF / indpopdata. With ploidy: 1,
     diploid-encoded haploid/pseudohaploid calls (0/0, 1/1) are collapsed to 0/1.
     """
     input:
@@ -30,7 +30,7 @@ rule snmf_genotypes:
     benchmark:
         "benchmarks/{project}/snmf_genotypes.txt"
     params:
-        ploidy = lambda wildcards: int(_snmf_params(wildcards).get("ploidy", 2))
+        ploidy = lambda wildcards: _ploidy(wildcards.project)
     conda:
         "../envs/bcftools.yaml"
     threads: 1
@@ -135,7 +135,7 @@ rule snmf_choose_k:
         alpha = lambda wildcards: _snmf_params(wildcards).get("alpha", 10),
         tolerance = lambda wildcards: _snmf_params(wildcards).get("tolerance", 1e-05),
         iterations = lambda wildcards: _snmf_params(wildcards).get("iterations", 200),
-        ploidy = lambda wildcards: _snmf_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         percentage = lambda wildcards: _snmf_params(wildcards).get("percentage", 0.05),
         seed = lambda wildcards: _snmf_params(wildcards).get("seed", 42)
     conda:
@@ -196,7 +196,7 @@ rule snmf_analysis:
         alpha = lambda wildcards: _snmf_params(wildcards).get("alpha", 10),
         tolerance = lambda wildcards: _snmf_params(wildcards).get("tolerance", 1e-05),
         iterations = lambda wildcards: _snmf_params(wildcards).get("iterations", 200),
-        ploidy = lambda wildcards: _snmf_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         percentage = lambda wildcards: _snmf_params(wildcards).get("percentage", 0.05),
         seed = lambda wildcards: _snmf_params(wildcards).get("seed", 42)
     conda:

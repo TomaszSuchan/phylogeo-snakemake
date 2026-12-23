@@ -15,7 +15,7 @@ that it can be pasted into a manuscript Methods section and trimmed down as
 needed. Best-K values are NOT written to the methods (they are results).
 
 Config path notation (shared with README.md): cite settings as dot paths into
-config.yaml, e.g. parameters.tess3.ploidy or projects.MyProject.samples.
+config.yaml, e.g. parameters.tess3.method or projects.MyProject.samples.
 Use config_path() when a config key needs to be named in generated prose.
 """
 
@@ -723,7 +723,7 @@ if analyses.get("tess3", False):
     reps = _req(tp, "replicates", project=project, prefix=("tess3",))
     max_iter = _req(tp, "max_iteration", project=project, prefix=("tess3",))
     tol = _req(tp, "tolerance", project=project, prefix=("tess3",))
-    ploidy = _req(tp, "ploidy", project=project, prefix=("tess3",))
+    ploidy = _req(p, "ploidy", project=project)
     method = _req(tp, "method", project=project, prefix=("tess3",))
     mask = _req(tp, "mask", project=project, prefix=("tess3",))
     crossvalid = bool(_req(tp, "crossvalid", project=project, prefix=("tess3",)))
@@ -762,7 +762,7 @@ if analyses.get("snmf", False):
     sp = _req_path(p, "snmf", project=project)
     reps      = _req(sp, "repetitions", project=project, prefix=("snmf",))
     alpha     = _req(sp, "alpha", project=project, prefix=("snmf",))
-    ploidy    = _req(sp, "ploidy", project=project, prefix=("snmf",))
+    ploidy    = _req(p, "ploidy", project=project)
     tol       = _req(sp, "tolerance", project=project, prefix=("snmf",))
     iters     = _req(sp, "iterations", project=project, prefix=("snmf",))
     pct       = _req(sp, "percentage", project=project, prefix=("snmf",))
@@ -791,7 +791,7 @@ if analyses.get("snmf", False):
 
 if analyses.get("alstructure", False):
     ap = _req_path(p, "alstructure", project=project)
-    a_ploidy = _req(ap, "ploidy", project=project, prefix=("alstructure",))
+    a_ploidy = _req(p, "ploidy", project=project)
     a_svd    = _req(ap, "svd_method", project=project, prefix=("alstructure",))
     a_order  = _req(ap, "order_method", project=project, prefix=("alstructure",))
     struct_parts.append(

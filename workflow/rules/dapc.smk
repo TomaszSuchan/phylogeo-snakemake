@@ -18,7 +18,7 @@ rule dapc_genotypes:
     output:
         genlight_rds = "results/{project}/dapc/{project}.dapc.genlight.rds"
     params:
-        ploidy = lambda wildcards: int(_dapc_params(wildcards).get("ploidy", 2))
+        ploidy = lambda wildcards: _ploidy(wildcards.project)
     conda:
         "../envs/adegenet.yaml"
     threads: 1

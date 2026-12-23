@@ -21,7 +21,6 @@ indpopdata_file <- snakemake@input[["indpopdata"]]
 geno_rds <- snakemake@output[["geno_rds"]]
 ploidy <- as.integer(snakemake@params[["ploidy"]])
 method_label <- snakemake@params[["method_label"]]
-ploidy_param <- snakemake@params[["ploidy_param"]]
 
 dir.create(dirname(geno_rds), recursive = TRUE, showWarnings = FALSE)
 
@@ -65,6 +64,8 @@ geno_dosage <- apply(gt, c(1, 2), function(x) {
 })
 geno <- t(geno_dosage)
 storage.mode(geno) <- "double"
+# ploidy 1: haploids written as 0/0 and 1/1 become 0 and 1
+if (ploidy == 1L) geno <- pmin(geno, 1)
 rownames(geno) <- sample_names
 colnames(geno) <- rownames(gt)
 
@@ -73,7 +74,7 @@ if (any(geno > ploidy, na.rm = TRUE)) {
   stop(
     "Genotype dosages exceed configured ploidy (", ploidy, "). ",
     "Maximum observed dosage: ", max(bad), ". ",
-    "Increase ", ploidy_param, ".ploidy if this is expected."
+    "Set parameters.ploidy to the ploidy of the samples."
   )
 }
 

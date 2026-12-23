@@ -9,6 +9,12 @@ parameters: &global_params
   popseparator: "-" # e.g. "ind1-pop1", separator is "-"
   # (if both popdata and popseparator are provided, popmap file takes precedence)
   
+  ## Ploidy of the samples: 2 for diploids, 4 for tetraploids, and so on.
+  # 1 for haploids, including haploids or inbred lines written as 0/0 and 1/1.
+  # Above 2, only these analyses can be used: tess3, snmf, alstructure, dapc, treemix,
+  # iqtree, iqtree_trimal, iqtree_robust, njtree. The workflow stops if others are enabled.
+  ploidy: 2
+
   ## Population data file
   # This is used for analyses that incorporate geographic information,
   # such as plotting structure results on a map or coloring PCA plots by geography.
@@ -286,7 +292,6 @@ parameters: &global_params
   # Genotypes are converted from VCF GT fields to alternate-allele dosages (0..ploidy;
   # same matrix layout as tess3r/lfmm; see tess3r vignette).
   tess3:
-    ploidy: 2                 # tess3() ploidy: allele dosage range 0..ploidy (required; no package default; use 1 for haploids or inbred diploids coded as haploid)
     method: "projected.ls"    # tess3() method: "projected.ls" (fast default) or "qp" (slower quadratic-programming sensitivity check)
     replicates: 1             # tess3() rep: independent algorithm starts per K
     max_iteration: 200        # tess3() max.iteration: maximum ALS/projected least-squares iterations
@@ -309,7 +314,6 @@ parameters: &global_params
   # (alternate-allele dosage 0..ploidy, missing coded 9). Maps are only produced
   # when popdata coordinates are available; barplots are always produced.
   snmf:
-    ploidy: 2                 # snmf() ploidy: allele dosage range 0..ploidy (use 1 for haploids/inbred diploids coded as haploid)
     repetitions: 10           # snmf() repetitions: independent runs per K; the lowest-cross-entropy run is kept
     alpha: 10                 # snmf() alpha: regularisation on ancestry coefficients; increase (e.g. 100) for small/noisy SNP sets to reduce overfitting
     tolerance: 1.0e-5         # snmf() tolerance: convergence tolerance
@@ -327,7 +331,6 @@ parameters: &global_params
   # (0..ploidy); ALStructure imputes missing genotypes internally (per-locus mean).
   # Requires K >= 2 (estimate_d enforces d >= 2); K = 1 in k_values is skipped, like DAPC.
   alstructure:
-    ploidy: 2                 # allele dosage range 0..ploidy (use 1 for haploids/inbred diploids coded as haploid)
     svd_method: "base"        # alstructure() svd_method: "base" (base svd) or "truncated_svd" (svd::propack.svd, faster on large m)
     tolerance: 1.0e-5         # alstructure() tol: ALS convergence criterion on Q
     max_iters: 1000           # alstructure() max_iters: maximum ALS iterations
@@ -349,7 +352,6 @@ parameters: &global_params
   # Discriminant analysis of principal components for genotype-based clustering.
   # K range is driven by the top-level k_values list (K >= 2; K=1 is skipped as DAPC requires at least 2 clusters)
   dapc:
-    ploidy: 2            # max allele dosage in the analysis VCF (1 for haploid/pseudohaploid)
     n_pca: 50            # number of PCA axes to retain (can be informed by PCAone outputs)
     n_da: 10             # number of discriminant axes to retain
     n_rep: 30            # number of cross-validation replicates (reserved for future use)
