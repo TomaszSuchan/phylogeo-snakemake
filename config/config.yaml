@@ -61,7 +61,7 @@ parameters: &global_params
   relatedness_filtering:
     enabled: true             # enable KING-based relatedness filtering in preprocessing
     king_threshold: 0.0884    # 2nd-degree relatives threshold
-    mac_threshold: 1          # KING uses SNPs with MAC > this (1 = drop singletons, 0 = keep them), like vcf_filtering.mac
+    mac: 1                    # KING uses SNPs with MAC > mac (1 = drop singletons, 0 = keep them), like vcf_filtering.mac
     group_by: ["Site"]        # grouping columns for removed-individual plots
 
   # Steps 4-7: individual- then variant-level filtering before thinning/LD pruning.
@@ -715,7 +715,7 @@ parameters: &global_params
     recombination_rate_cM_per_Mb: 2.5        # -r for both tools (constant cM/Mb)
     min_chromosome_cM: 20                    # drop chroms with SNP-span genetic length <= this
     f_missing: 1.0                         # per-pop locus filter; 1.0 disables missingness filtering
-    mac_threshold: 1                         # per-pop MAC > threshold, in addition to vcf_filtering
+    mac: 1                                   # keep SNPs with MAC > mac within each population, in addition to vcf_filtering
     min_individuals: 10
     min_snps: 1000
     # Optional sort_by per group_by column; colours from parameters.group_colors.
@@ -1060,7 +1060,7 @@ projects:
   #     relatedness_filtering:
   #       enabled: false
   #       king_threshold: 0.0884
-  #       mac_threshold: 1
+  #       mac: 1
   #       group_by: ["Region"]
   #
   #     # 3. Variant missingness, MAC and MAF.

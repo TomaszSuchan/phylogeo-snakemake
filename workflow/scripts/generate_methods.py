@@ -407,7 +407,7 @@ max_ind_missing = float(
 rel_filt  = _req_path(p, "relatedness_filtering", project=project)
 rel_on    = bool(_req(rel_filt, "enabled", project=project, prefix=("relatedness_filtering",)))
 king_thr  = _req(rel_filt, "king_threshold", project=project, prefix=("relatedness_filtering",))
-mac_thr   = _req(rel_filt, "mac_threshold", project=project, prefix=("relatedness_filtering",))
+mac_thr   = _req(rel_filt, "mac", project=project, prefix=("relatedness_filtering",))
 vcf_thin  = _req_path(p, "vcf_thinning", project=project)
 thin_meth = _req(vcf_thin, "method", project=project, prefix=("vcf_thinning",))
 ld        = _req_path(p, "ld_pruning", project=project)
@@ -1606,7 +1606,7 @@ if analyses.get("gone2", False) or analyses.get("currentne2", False):
         gone2_currentne2_common, "min_snps", project=project, prefix=gone2_prefix
     )
     gone2_currentne2_common_mac = _req(
-        gone2_currentne2_common, "mac_threshold", project=project, prefix=gone2_prefix
+        gone2_currentne2_common, "mac", project=project, prefix=gone2_prefix
     )
     _gone2_col_phrase = (
         f"each of the {gone2_currentne2_common_pop} columns"

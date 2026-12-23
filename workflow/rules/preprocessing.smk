@@ -287,8 +287,8 @@ rule convert_vcf_to_plink_for_king:
     benchmark:
         "benchmarks/{project}/convert_vcf_to_plink_for_king.txt"
     params:
-        # plink2 --mac means "at least", mac_threshold means "more than", as vcf_filtering.mac does.
-        min_mac=lambda wildcards: int(config["projects"][wildcards.project]["parameters"]["relatedness_filtering"]["mac_threshold"]) + 1,
+        # plink2 --mac means "at least"; mac in the config means "more than".
+        min_mac=lambda wildcards: int(config["projects"][wildcards.project]["parameters"]["relatedness_filtering"]["mac"]) + 1,
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     conda:
         "../envs/plink.yaml"

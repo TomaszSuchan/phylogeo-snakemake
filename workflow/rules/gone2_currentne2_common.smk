@@ -2,7 +2,7 @@
 Shared prep for GONE2 and currentNe2: per-population samples + filtered VCFs.
 
 Sites come from filtered.vcf.gz. Each population keeps biallelic SNPs, then applies
-MAC > mac_threshold on allele counts recomputed in that population.
+MAC > mac on allele counts recomputed in that population.
 
 One prep tree per grouping column (group_by):
 results/{project}/gone2_currentne2_common/{grouping}/...
@@ -47,7 +47,7 @@ rule gone2_currentne2_common_subset_vcf:
             f"{wildcards.project}.{wildcards.stratum}.samples.txt"
         ),
         f_missing=lambda wildcards: config["projects"][wildcards.project]["parameters"]["gone2_currentne2_common"].get("f_missing", 1.0),
-        mac_threshold=lambda wildcards: config["projects"][wildcards.project]["parameters"]["gone2_currentne2_common"].get("mac_threshold", 1),
+        mac=lambda wildcards: config["projects"][wildcards.project]["parameters"]["gone2_currentne2_common"].get("mac", 1),
         min_snps=lambda wildcards: config["projects"][wildcards.project]["parameters"]["gone2_currentne2_common"].get("min_snps", 1000),
         recombination_rate=lambda wildcards: config["projects"][wildcards.project]["parameters"]["gone2_currentne2_common"].get("recombination_rate_cM_per_Mb", 2.5),
         # GONE2 hard-fails if any chromosome span is <= 20 cM; applied to shared inputs.
@@ -74,7 +74,7 @@ rule gone2_currentne2_common_subset_vcf:
         bcftools view -S {params.samples_file} -m2 -M2 -v snps -Ou {input.vcf} \
         | bcftools filter -e 'F_MISSING > {params.f_missing}' -Ou - \
         | bcftools +fill-tags - -Ou -- -t AC,AN,AF \
-        | bcftools view -i 'MAC > {params.mac_threshold}' -Ou - \
+        | bcftools view -i 'MAC > {params.mac}' -Ou - \
         | bcftools view -Oz -o "$TMP_VCF" > {log} 2>&1
         bcftools index --csi "$TMP_VCF" >> {log} 2>&1
 
