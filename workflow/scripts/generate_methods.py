@@ -828,9 +828,10 @@ if analyses.get("evaladmix", False):
         methods_str = ", ".join(eval_methods)
         struct_parts.append(
             f"The adequacy of the inferred ancestry models was assessed with "
-            f"evalAdmix (Garcia-Erill & Albrechtsen 2020) for {methods_str}. evalAdmix "
+            f"evalAdmix (Garcia-Erill & Albrechtsen 2020), using the bias-corrected "
+            f"estimator of van Waaij et al. (2023), for {methods_str}. evalAdmix "
             f"compares the residual correlation structure of genotypes not "
-            f"explained by the fitted Q and P matrices against that expected "
+            f"explained by the fitted ancestry proportions against that expected "
             f"under the model, helping to identify misspecified K values or "
             f"populations with correlated ancestry not captured by the model."
         )
@@ -1856,6 +1857,12 @@ if analyses.get("evaladmix", False):
         "Garcia-Erill, G. & Albrechtsen, A. (2020). Evaluation of model fit of inferred "
         "admixture proportions. *Molecular Ecology Resources*, 20, 936–949. "
         "https://doi.org/10.1111/1755-0998.13171"
+    )
+    refs["evaladmix_corrected"] = (
+        "van Waaij, J., Li, S., Garcia-Erill, G., Albrechtsen, A. & Wiuf, C. (2023). "
+        "Evaluation of population structure inferred by principal component analysis or "
+        "the admixture model. *Genetics*, 225, iyad157. "
+        "https://doi.org/10.1093/genetics/iyad157"
     )
 
 if analyses.get("dapc", False):

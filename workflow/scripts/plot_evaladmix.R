@@ -27,21 +27,18 @@ message("\n=== READING INPUT FILES ===\n")
 
 # Read correlation matrix (r)
 message("Reading correlation matrix from: ", corres_file)
-r <- as.matrix(read.table(corres_file, header = FALSE, sep = " "))
+r <- as.matrix(read.table(corres_file, header = FALSE))
 message(sprintf("Correlation matrix dimensions: %d x %d", nrow(r), ncol(r)))
 
 # Read admixture proportions (q) - optional but recommended for ordering
 message("Reading admixture proportions from: ", qfile)
-q <- as.matrix(read.table(qfile, header = FALSE, sep = " "))
+q <- as.matrix(read.table(qfile, header = FALSE))
 message(sprintf("Q matrix dimensions: %d x %d", nrow(q), ncol(q)))
 
 # Read indpopdata to get population assignments in filtered VCF order
 message("Reading indpopdata from: ", indpopdata_file)
 indpopdata <- read.table(indpopdata_file, header = TRUE, sep = "\t", stringsAsFactors = FALSE)
 indpopdata <- indpopdata[!duplicated(indpopdata$Ind), ]
-if (nrow(indpopdata) > nrow(q)) {
-  indpopdata <- indpopdata[1:nrow(q), ]
-}
 pop <- as.vector(indpopdata$Site)
 message(sprintf("indpopdata contains %d individuals", length(pop)))
 

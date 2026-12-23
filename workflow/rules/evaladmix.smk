@@ -4,106 +4,57 @@ evalAdmix evaluates the fit of admixture models by calculating correlation of re
 Works with ADMIXTURE, fastStructure, and STRUCTURE outputs.
 """
 
-# Rule to install evaladmix from source (if not already installed)
 rule install_evaladmix:
     input:
         env="workflow/envs/evaladmix.yaml",
     output:
-        touch(".snakemake/evaladmix_installed")
+        evaladmix=".snakemake/evalAdmix/evalAdmix",
+    params:
+        url="https://github.com/GenisGE/evalAdmix.git",
+        clone_dir=".snakemake/evalAdmix",
+        # pinned 2026-11-28
+        git_ref="1c1e8826768479f5d417dedf6c1258d400ed57ea",
     log:
         "logs/evaladmix_install.log"
     conda:
         "../envs/evaladmix.yaml"
-    params:
-        # pinned 2026-11-28
-        git_ref="1c1e8826768479f5d417dedf6c1258d400ed57ea",
+    localrule: True
     shell:
+        r"""
+        set -euo pipefail
+        # git clone refuses a non-empty target, so drop any earlier clone first.
+        rm -rf "{params.clone_dir}"
+        git clone "{params.url}" "{params.clone_dir}" > {log} 2>&1
+        git -C "{params.clone_dir}" checkout "{params.git_ref}" >> {log} 2>&1
+        make -C "{params.clone_dir}" >> {log} 2>&1
         """
-        set -e  # Exit on error
-        set -x  # Print commands for debugging
-        
-        # Check if evalAdmix is already installed
-        if ! command -v evalAdmix &> /dev/null; then
-            echo "evalAdmix not found. Installing from source..."
-            echo "Repository: https://github.com/GenisGE/evalAdmix"
-            
-            # Clone and build evaladmix from GitHub
-            TMPDIR=$(mktemp -d)
-            echo "Using temporary directory: $TMPDIR"
-            cd $TMPDIR || {{ echo "Failed to cd to $TMPDIR"; exit 1; }}
-            
-            echo "Cloning evalAdmix repository from https://github.com/GenisGE/evalAdmix..."
-            git clone https://github.com/GenisGE/evalAdmix.git || {{ echo "git clone failed"; exit 1; }}
-            
-            cd evalAdmix || {{ echo "Failed to cd to evalAdmix directory"; exit 1; }}
-            git checkout {params.git_ref} >> {log} 2>&1 || {{ echo "git checkout failed"; exit 1; }}
-            
-            echo "Building evalAdmix..."
-            make || {{ echo "make failed. Checking Makefile..."; cat Makefile; exit 1; }}
-            
-            # Check if binary was created
-            if [ ! -f evalAdmix ]; then
-                echo "ERROR: evalAdmix binary not found after make"
-                ls -la
-                exit 1
-            fi
-            
-            echo "Installing evalAdmix to $CONDA_PREFIX/bin"
-            mkdir -p $CONDA_PREFIX/bin || {{ echo "Failed to create bin directory"; exit 1; }}
-            cp evalAdmix $CONDA_PREFIX/bin/ || {{ echo "Failed to copy evalAdmix"; exit 1; }}
-            
-            # Verify installation
-            if [ ! -f $CONDA_PREFIX/bin/evalAdmix ]; then
-                echo "ERROR: evalAdmix not found in $CONDA_PREFIX/bin after installation"
-                exit 1
-            fi
-            
-            chmod +x $CONDA_PREFIX/bin/evalAdmix
-            cd - || true
-            rm -rf $TMPDIR
-            echo "evalAdmix installed successfully at $CONDA_PREFIX/bin/evalAdmix"
-        else
-            echo "evalAdmix already installed at $(command -v evalAdmix)"
-        fi
-        """
+
 
 _EVALADMIX_METHODS = ("admixture", "faststructure", "structure")
 
 
-def _evaladmix_inputs(wildcards):
-    method = wildcards.method
-    inputs = {
-        "bed": rules.vcf_to_plink.output.bed,
-        "bim": rules.vcf_to_plink.output.bim,
-        "fam": rules.vcf_to_plink.output.fam,
-        "install": rules.install_evaladmix.output,
-    }
-    project = wildcards.project
-    k = wildcards.k
-    if method == "admixture":
-        inputs["qfile"] = rules.admixture.output.Q.format(project=project, k=k)
-        inputs["pfile"] = rules.admixture.output.P.format(project=project, k=k)
-    elif method == "faststructure":
-        inputs["qfile"] = rules.faststructure.output.meanQ.format(project=project, k=k)
-        inputs["pfile"] = rules.faststructure.output.meanP.format(project=project, k=k)
-    elif method == "structure":
-        inputs["qfile"] = rules.structure_summarize_pophelper.output.qmatrix.format(
-            project=project, k=k
-        )
-        inputs["pfile"] = rules.structure_extract_pfile.output.pfile.format(project=project, k=k)
-    else:
-        raise ValueError(f"Unknown evalAdmix method {method!r}")
-    return inputs
+def _evaladmix_qfile(wildcards):
+    return _ancestry_raw_q(wildcards.method, wildcards.project, wildcards.k)
 
 
 rule evaladmix:
     """
-    Run evalAdmix for ADMIXTURE, fastStructure, or STRUCTURE results.
+    Residual correlations for ADMIXTURE, fastStructure, or STRUCTURE results.
+
+    Uses the corrected estimator (van Waaij et al. 2023), which needs genotypes and Q only.
+    evalAdmix still requires -fname to name a file with one row per SNP, but does not use
+    its values with this estimator, so a constant file is written for it.
     """
     input:
-        unpack(_evaladmix_inputs),
+        bed = rules.vcf_to_plink.output.bed,
+        bim = rules.vcf_to_plink.output.bim,
+        fam = rules.vcf_to_plink.output.fam,
+        evaladmix = rules.install_evaladmix.output.evaladmix,
+        qfile = _evaladmix_qfile,
     output:
         corres = "results/{project}/{method}/evaladmix/{project}.{method}.K{k}.corres",
+        qfile = temporary("results/{project}/{method}/evaladmix/{project}.{method}.K{k}.Q.tmp"),
+        pfile = temporary("results/{project}/{method}/evaladmix/{project}.{method}.K{k}.P.tmp"),
     wildcard_constraints:
         method = "|".join(_EVALADMIX_METHODS),
     log:
@@ -111,75 +62,29 @@ rule evaladmix:
     benchmark:
         "benchmarks/{project}/evaladmix_{method}.K{k}.txt",
     params:
-        plink_prefix = "results/{project}/filtered_data/{project}.biallelic_snps_thinned",
-        output_prefix = lambda wildcards, output: str(output.corres),
+        plink_prefix = lambda wildcards, input: input.bed.removesuffix(".bed"),
     conda:
         "../envs/evaladmix.yaml",
-    threads: lambda wildcards: _res(wildcards, "default", "threads"),
+    threads: 1
     resources:
         mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
         runtime = lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
-        """
-        if [ "{wildcards.method}" = "structure" ]; then
-            set -e
-            mkdir -p $(dirname {output.corres})
-            tr '\t' ' ' < {input.qfile} > results/{wildcards.project}/structure/evaladmix/{wildcards.project}.structure.K{wildcards.k}.Q.tmp
-            evalAdmix \
-                -plink {params.plink_prefix} \
-                -fname {input.pfile} \
-                -qname results/{wildcards.project}/structure/evaladmix/{wildcards.project}.structure.K{wildcards.k}.Q.tmp \
-                -o {params.output_prefix} \
-                -P {threads} \
-                > {log} 2>&1
-            rm -f results/{wildcards.project}/structure/evaladmix/{wildcards.project}.structure.K{wildcards.k}.Q.tmp
-            if [ ! -f {params.output_prefix}.txt ] && [ ! -f {output.corres} ]; then
-                echo "ERROR: evalAdmix did not create output file" >&2
-                echo "Expected: {output.corres} or {params.output_prefix}.txt" >&2
-                ls -la $(dirname {output.corres})/ || true
-                exit 1
-            fi
-            if [ -f {params.output_prefix}.txt ] && [ ! -f {output.corres} ]; then
-                mv {params.output_prefix}.txt {output.corres}
-            fi
-        else
-            evalAdmix \
-                -plink {params.plink_prefix} \
-                -fname {input.pfile} \
-                -qname {input.qfile} \
-                -o {params.output_prefix} \
-                -P {threads} \
-                > {log} 2>&1
+        r"""
+        tr -s '\t ' ' ' < {input.qfile} > {output.qfile}
+        awk -v k={wildcards.k} '{{for (i = 1; i <= k; i++) printf "0.5%s", (i < k ? " " : "\n")}}' {input.bim} > {output.pfile}
+        {input.evaladmix} \
+            -plink {params.plink_prefix} \
+            -fname {output.pfile} \
+            -qname {output.qfile} \
+            -method corrected \
+            -o {output.corres} > {log} 2>&1
+        # evalAdmix exits 0 even when it fails.
+        if [ ! -s {output.corres} ]; then
+            echo "ERROR: evalAdmix wrote no correlations" >> {log}
+            exit 1
         fi
         """
-
-rule structure_extract_pfile:
-    """
-    Extract P file (ancestral frequencies) from STRUCTURE output.
-    This is a simplified extraction - for accurate results, a more sophisticated parser
-    would extract actual allele frequencies from STRUCTURE output files.
-    """
-    input:
-        structure_runs = lambda wildcards: expand(
-            "results/{project}/structure/{project}.structure.K{k}.R{r}_f",
-            project=wildcards.project,
-            k=wildcards.k,
-            r=range(1, config["projects"][wildcards.project]["parameters"]["structure"].get("replicates", 1) + 1)
-        )
-    output:
-        pfile = "results/{project}/structure/evaladmix/{project}.structure.K{k}.P"
-    log:
-        "logs/{project}/structure_extract_pfile.K{k}.log"
-    benchmark:
-        "benchmarks/{project}/structure_extract_pfile.K{k}.txt"
-    conda:
-        "../envs/r-pophelper.yaml"
-    threads: lambda wildcards: _res(wildcards, "default", "threads")
-    resources:
-        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
-        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
-    script:
-        "../scripts/extract_structure_pfile.R"
 
 _EVALADMIX_PLOT_LABELS = {
     "admixture": "ADMIXTURE",
@@ -188,36 +93,15 @@ _EVALADMIX_PLOT_LABELS = {
 }
 
 
-def _evaladmix_plot_inputs(wildcards):
-    method = wildcards.method
-    project = wildcards.project
-    k = wildcards.k
-    inputs = {
-        "corres": rules.evaladmix.output.corres.format(
-            project=project, method=method, k=k
-        ),
-        "indpopdata": rules.generate_popdata.output.indpopdata,
-        "visfuns": "workflow/scripts/visFuns.R",
-    }
-    if method == "admixture":
-        inputs["qfile"] = rules.admixture.output.Q.format(project=project, k=k)
-    elif method == "faststructure":
-        inputs["qfile"] = rules.faststructure.output.meanQ.format(project=project, k=k)
-    elif method == "structure":
-        inputs["qfile"] = rules.structure_summarize_pophelper.output.qmatrix.format(
-            project=project, k=k
-        )
-    else:
-        raise ValueError(f"Unknown evalAdmix method {method!r}")
-    return inputs
-
-
 rule plot_evaladmix:
     """
     Plot evalAdmix correlation matrix for an ancestry method.
     """
     input:
-        unpack(_evaladmix_plot_inputs),
+        corres = rules.evaladmix.output.corres,
+        qfile = _evaladmix_qfile,
+        indpopdata = rules.generate_popdata.output.indpopdata,
+        visfuns = "workflow/scripts/visFuns.R",
     output:
         pdf = "results/{project}/{method}/evaladmix/plots/{project}.{method}.K{k}.evaladmix.pdf",
         rds = "results/{project}/{method}/evaladmix/plots/{project}.{method}.K{k}.evaladmix.rds",
@@ -240,5 +124,3 @@ rule plot_evaladmix:
         runtime = lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_evaladmix.R"
-
-
