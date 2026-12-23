@@ -354,14 +354,13 @@ parameters: &global_params
   construct:
     n_chains: 2        # independent MCMC chains; >=2 is required to assess convergence across chains (1 cannot)
     n_iterations: 50000  # MCMC iterations per chain; a safer minimum than 10000. Increase for final runs and verify convergence from trace plots
-    save.files: true   # whether to save intermediate files
     crs: 4326          # coordinate reference system for plotting (4326 = WGS84)
   
   ## DAPC parameters
   # Discriminant analysis of principal components for genotype-based clustering.
   # K range is driven by the top-level k_values list (K >= 2; K=1 is skipped as DAPC requires at least 2 clusters)
   dapc:
-    n_pca: 50            # number of PCA axes to retain (can be informed by PCAone outputs)
+    n_pca: 50            # number of PCA axes to retain; at most a third of the individuals is used
     n_da: 10             # number of discriminant axes to retain
     criterion: "diffNgroup"  # criterion for cluster selection: "diffNgroup", "min", "goesup", "smoothNgoesup", or "goodfit"
 
@@ -772,10 +771,17 @@ parameters: &global_params
   ## rapidNJ neighbour-joining parameters
   # Alignment-based NJ from the filtered .loci concatenation (same keep-list as IQ-TREE).
   # rapidNJ supports Kimura and Jukes-Cantor distance models plus bootstrap replicates.
+  # Heterozygous positions are treated as missing, because rapidNJ would count them as differences.
   njtree:
     distance_model: kim    # jc (Jukes-Cantor) or kim (Kimura 2-parameter)
     bootstraps: 1000       # bootstrap replicates; set 0 to skip
     support_threshold: 70  # minimum bootstrap support value to display on tree (0-100)
+
+  # The same for the tree from the analysis SNPs only.
+  rapidnj_snp:
+    distance_model: kim
+    bootstraps: 1000
+    support_threshold: 70
 
   ## Analysis resources
   #

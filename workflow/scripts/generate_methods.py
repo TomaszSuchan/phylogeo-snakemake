@@ -844,6 +844,8 @@ if analyses.get("dapc", False):
     dp    = _req_path(p, "dapc", project=project)
     n_pca = _req(dp, "n_pca", project=project, prefix=("dapc",))
     n_da  = _req(dp, "n_da", project=project, prefix=("dapc",))
+    if str(n_pca).isdigit() and str(n_samples).isdigit():
+        n_pca = min(int(n_pca), max(1, int(n_samples) // 3))  # as in dapc_analysis.R
     # DAPC fits use k_values filtered to >= 2. The BIC curve also includes K = 1.
     dapc_ks   = [int(k) for k in k_vals if int(k) >= 2]
     k_tested_da = k_str(dapc_ks)
@@ -901,11 +903,10 @@ if analyses.get("construct", False):
         f"each layer and asks how much discrete structure remains after this "
         f"continuous spatial covariance has been accounted for. Models with "
         f"K = {k_tested} spatial layers were fit, each using {n_chains} MCMC "
-        f"chain(s) of {n_iter:,} iterations. Spatial and non-spatial model fits, "
-        f"cross-validation scores, and the contribution of each layer to the "
-        f"explained covariance were compared to identify layer counts that improved "
-        f"prediction without over-interpreting clinal variation as discrete "
-        f"population structure."
+        f"chain(s) of {n_iter:,} iterations. The chain with the highest posterior "
+        f"was used. The posterior of the fits and the contribution of each layer to "
+        f"the explained covariance were compared between values of K, so that clinal "
+        f"variation is not over-interpreted as discrete population structure."
     )
 
 if analyses.get("treemix", False):
@@ -1443,7 +1444,8 @@ if analyses.get("njtree", False):
         f"RAD-seq sequence alignment built from the ipyrad .loci file after "
         f"restricting to individuals retained in the filtered dataset, using "
         f"RapidNJ {vn(versions, 'rapidnj')} (Simonsen et al. 2008). "
-        f"Pairwise distances were computed under {dist_name}, and the tree was "
+        f"Pairwise distances were computed under {dist_name} from positions "
+        f"homozygous in both individuals, and the tree was "
         f"reconstructed with the neighbour-joining algorithm. {boot_clause} "
         f"The tree was displayed unrooted."
     )
@@ -1468,7 +1470,7 @@ if analyses.get("rapidnj_snp", False):
         f"A second neighbour-joining phylogeny (rapidnj-snp) was inferred from "
         f"variable sites only: biallelic SNPs from the filtered analysis VCF were "
         f"encoded as a sequence alignment (homozygotes as the corresponding base, "
-        f"heterozygotes as IUPAC ambiguity codes, missing genotypes as N) and "
+        f"heterozygotes and missing genotypes as missing data) and "
         f"analysed with RapidNJ {vn(versions, 'rapidnj')} (Simonsen et al. 2008) "
         f"under {dist_name}. {boot_clause} The tree was displayed unrooted."
     )

@@ -6,14 +6,7 @@ Runs in parallel with loci-based njtree when both analyses are enabled.
 
 
 def _rapidnj_snp_params(wildcards):
-    params = config["projects"][wildcards.project]["parameters"]
-    nj = params.get("njtree", {})
-    snp = params.get("rapidnj_snp", {})
-    return {
-        "distance_model": snp.get("distance_model", nj.get("distance_model", "kim")),
-        "bootstraps": int(snp.get("bootstraps", nj.get("bootstraps", 1000))),
-        "support_threshold": snp.get("support_threshold", nj.get("support_threshold", 70)),
-    }
+    return config["projects"][wildcards.project]["parameters"]["rapidnj_snp"]
 
 
 rule vcf_to_snp_alignment:
@@ -64,8 +57,12 @@ rule rapidnj_snp:
     shell:
         """
         # -a is the sequence distance model (jc/kim). Do not use -d here: that is HDD cache dir.
-        rapidnj {input.fasta} -i fa -a {params.distance_model} -c {threads} \
+        # rapidNJ counts N and IUPAC codes as differences, but skips gaps.
+        masked="$(mktemp)"
+        sed '/^>/!s/[^ACGTacgt]/-/g' {input.fasta} > "$masked"
+        rapidnj "$masked" -i fa -a {params.distance_model} -c {threads} \
             -x {output.treefile} {params.bootstrap_flag} > {log} 2>&1
+        rm -f "$masked"
         """
 
 

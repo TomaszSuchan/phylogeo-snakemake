@@ -27,8 +27,12 @@ rule njtree:
     shell:
         """
         # -a is the sequence distance model (jc/kim). Do not use -d here: that is HDD cache dir.
-        rapidnj {input.fasta} -i fa -a {params.distance_model} -c {threads} \
+        # rapidNJ counts N and IUPAC codes as differences, but skips gaps.
+        masked="$(mktemp)"
+        sed '/^>/!s/[^ACGTacgt]/-/g' {input.fasta} > "$masked"
+        rapidnj "$masked" -i fa -a {params.distance_model} -c {threads} \
             -x {output.treefile} {params.bootstrap_flag} > {log} 2>&1
+        rm -f "$masked"
         """
 
 
