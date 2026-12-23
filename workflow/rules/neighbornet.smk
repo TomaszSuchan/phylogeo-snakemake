@@ -74,12 +74,12 @@ rule plot_neighbornet:
             "neighbornet",
             wildcards.project, wildcards.color_by, "colors"
         ),
-        width=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"].get("neighbornet", {}).get("width"), 30.48),
-        height=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"].get("neighbornet", {}).get("height"), 30.48),
-        dpi=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("neighbornet", {}).get("dpi", 300),
-        linewidth=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("neighbornet", {}).get("linewidth", 0.5),
-        tip_label_size=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("neighbornet", {}).get("tip_label_size", 2.2),
-        legend_size=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("neighbornet", {}).get("legend_size", 10),
+        width=lambda wildcards: _plot_param(wildcards.project, "neighbornet.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "neighbornet.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "neighbornet.plot", "dpi"),
+        linewidth=lambda wildcards: _plot_param(wildcards.project, "neighbornet.plot", "linewidth"),
+        tip_label_size=lambda wildcards: _plot_param(wildcards.project, "neighbornet.plot", "tip_label_size"),
+        legend_size=lambda wildcards: _plot_param(wildcards.project, "neighbornet.plot", "legend_size"),
     conda:
         "../envs/neighbornet.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]

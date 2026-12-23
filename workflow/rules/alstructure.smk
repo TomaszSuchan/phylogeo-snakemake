@@ -102,9 +102,9 @@ rule plot_alstructure_eigenvalues:
         "logs/{project}/plot_alstructure_eigenvalues.log"
     params:
         ylab = "Latent-subspace eigenvalue",
-        width = lambda wildcards: _choose_k_plot_param(wildcards, "width", 25.4),
-        height = lambda wildcards: _choose_k_plot_param(wildcards, "height", 12.7),
-        dpi = lambda wildcards: _choose_k_plot_param(wildcards, "dpi", 300)
+        width = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "dpi")
     conda:
         "../envs/alstructure.yaml"
     threads: 1

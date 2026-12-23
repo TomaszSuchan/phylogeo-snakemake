@@ -215,8 +215,9 @@ rule plot_genome_scan_imiss_histogram:
     log:
         "logs/{project}/plot_genome_scan_imiss_histogram.log"
     params:
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
+        width = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "dpi"),
     conda:
         "../envs/r-plot.yaml"
     threads: 1
@@ -236,8 +237,9 @@ rule plot_genome_scan_lmiss_histogram:
     log:
         "logs/{project}/plot_genome_scan_lmiss_histogram.log"
     params:
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
+        width = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "dpi"),
     conda:
         "../envs/r-plot.yaml"
     threads: 1
@@ -258,11 +260,12 @@ rule plot_genome_scan:
     params:
         pop1 = lambda wildcards: config["projects"][wildcards.project]["parameters"]["genome_scan"].get("pop1", ""),
         pop2 = lambda wildcards: config["projects"][wildcards.project]["parameters"]["genome_scan"].get("pop2", ""),
-        width = lambda wildcards: _genome_scan_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _genome_scan_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _genome_scan_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _genome_scan_plot_style_params(wildcards)["axis_text_size"],
-        point_size = lambda wildcards: _genome_scan_plot_style_params(wildcards)["point_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "genome_scan.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "genome_scan.plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "genome_scan.plot", "dpi"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "genome_scan.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "genome_scan.plot", "axis_text_size"),
+        point_size = lambda wildcards: _plot_param(wildcards.project, "genome_scan.plot", "point_size"),
     log:
         "logs/{project}/plot_genome_scan.log"
     benchmark:

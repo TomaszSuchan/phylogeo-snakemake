@@ -128,8 +128,11 @@ rule stairwayplot2_plot_ne:
         pdf_xlinear_ylog="results/{project}/stairwayplot2/{grouping}/plots/{project}.{stratum}.stairwayplot2_ne_xlinear_ylog.pdf",
         rds_xlinear_ylog="results/{project}/stairwayplot2/{grouping}/plots/{project}.{stratum}.stairwayplot2_ne_xlinear_ylog.rds",
     params:
-        width=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get("width"), 20.32),
-        height=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get("height"), 12.7),
+        width=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "axis_text_size"),
     log:
         "logs/{project}/stairwayplot2_plot_ne.{grouping}.{stratum}.log"
     benchmark:
@@ -159,20 +162,11 @@ rule stairwayplot2_plot_ne_combined:
         rds_xlinear_ylog="results/{project}/stairwayplot2/{grouping}/plots/{project}.stairwayplot2_ne_combined_xlinear_ylog.rds",
     params:
         out_dir=lambda wildcards: f"results/{wildcards.project}/stairwayplot2/{wildcards.grouping}",
-        width=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get(
-                "combined_width",
-                config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get("width"),
-            ),
-            25.4,
-        ),
-        height=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get(
-                "combined_height",
-                config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get("height"),
-            ),
-            15.24,
-        ),
+        width=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "combined_width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "combined_height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "axis_text_size"),
         legend_title=lambda wildcards: wildcards.grouping,
         group_colors=lambda wildcards: _group_setting(
             "stairwayplot2",

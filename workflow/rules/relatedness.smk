@@ -82,9 +82,10 @@ rule plot_king_network:
         group_colors=lambda wildcards: _relatedness_plot_group_colors(
             wildcards.project, wildcards.color_by
         ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
+        plot_all=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "plot_all"),
+        width=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "dpi"),
         threshold_profile="king",
         weight_column="KINSHIP",
     conda:
@@ -111,9 +112,10 @@ rule plot_pcrelate_network:
         group_colors=lambda wildcards: _relatedness_plot_group_colors(
             wildcards.project, wildcards.color_by
         ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
+        plot_all=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "plot_all"),
+        width=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "dpi"),
         threshold_profile="king",
         weight_column="kin",
     conda:

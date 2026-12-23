@@ -99,20 +99,11 @@ rule currentne2_plot_ne_combined:
         rds="results/{project}/currentne2/{grouping}/plots/{project}.currentne2_ne_combined.rds",
     params:
         out_dir=lambda wildcards: f"results/{wildcards.project}/currentne2/{wildcards.grouping}",
-        width=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["currentne2"].get("plot", {}).get(
-                "combined_width",
-                config["projects"][wildcards.project]["parameters"]["currentne2"].get("plot", {}).get("width"),
-            ),
-            25.4,
-        ),
-        height=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["currentne2"].get("plot", {}).get(
-                "combined_height",
-                config["projects"][wildcards.project]["parameters"]["currentne2"].get("plot", {}).get("height"),
-            ),
-            15.24,
-        ),
+        width=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "combined_width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "combined_height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "axis_text_size"),
         legend_title=lambda wildcards: wildcards.grouping,
         group_colors=lambda wildcards: _group_setting(
             "gone2_currentne2_common",
@@ -126,7 +117,7 @@ rule currentne2_plot_ne_combined:
             wildcards.grouping,
             "sort_by",
         ),
-        y_log10=lambda wildcards: config["projects"][wildcards.project]["parameters"]["currentne2"].get("plot", {}).get("y_log10", True),
+        y_log10=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "y_log10"),
     log:
         "logs/{project}/currentne2_plot_ne_combined.{grouping}.log"
     benchmark:

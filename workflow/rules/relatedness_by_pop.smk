@@ -318,15 +318,9 @@ def _relatedness_network_plot_params(wildcards):
         "group_colors": _relatedness_plot_group_colors(
             wildcards.project, wildcards.color_by
         ),
-        "plot_all": config["projects"][wildcards.project]["parameters"]
-        .get("relatedness_plot", {})
-        .get("plot_all", False),
-        "width": _project_param_inches(
-            wildcards.project, ("relatedness_plot", "width"), 30.48
-        ),
-        "height": _project_param_inches(
-            wildcards.project, ("relatedness_plot", "height"), 25.4
-        ),
+        "plot_all": _plot_param(wildcards.project, "relatedness.plot", "plot_all"),
+        "width": _plot_param(wildcards.project, "relatedness.plot", "width"),
+        "height": _plot_param(wildcards.project, "relatedness.plot", "height"),
         **base,
     }
 

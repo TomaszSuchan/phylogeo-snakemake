@@ -51,8 +51,8 @@ rule dapc_analysis:
         n_pca = lambda wildcards: _dapc_params(wildcards).get("n_pca", "retained"),
         n_da = lambda wildcards: _dapc_params(wildcards).get("n_da", "all"),
         criterion = lambda wildcards: _dapc_params(wildcards).get("criterion", "diffNgroup"),
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("dapc", "scatter_width"), 20.32),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("dapc", "scatter_height"), 15.24),
+        width = lambda wildcards: _plot_param(wildcards.project, "dapc.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "dapc.plot", "height"),
     conda:
         "../envs/adegenet.yaml"
     threads: lambda wildcards: _dapc_res(wildcards, "threads")
@@ -113,9 +113,9 @@ rule dapc_bic_plot_from_log:
     log:
         "logs/{project}/dapc_bic_plot_from_log.log"
     params:
-        width = lambda wildcards: _choose_k_plot_param(wildcards, "width", 25.4),
-        height = lambda wildcards: _choose_k_plot_param(wildcards, "height", 12.7),
-        dpi = lambda wildcards: _choose_k_plot_param(wildcards, "dpi", 300)
+        width = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "dpi")
     script:
         "../scripts/plot_dapc_bic_from_log.R"
 

@@ -77,7 +77,8 @@ p <- p +
     x = "Generations ago",
     y = expression(N[e])
   ) +
-  theme_bw(base_size = 11)
+  theme_bw() +
+  axis_size_theme()
 
 p_log <- p + scale_y_log10() + scale_x_log10()
 p_linear <- p

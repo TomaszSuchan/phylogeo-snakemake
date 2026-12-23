@@ -138,17 +138,28 @@ parameters: &global_params
   # ADMIXTURE, tess3r, conStruct, and DAPC where applicable):
   k_values: [1, 2, 3]
 
+  ## Plot settings
+  # plot_defaults applies to every figure. To change one analysis, set the same key in its
+  # own plot: block, e.g. pixy.plot.width. Figure types shared by several analyses have a
+  # block of their own: choose_k_plot, qc_histogram, map_facet_plot, barplot_facet_plot,
+  # map_background, pca_plot. Widths and heights are in cm everywhere. Tree figures and
+  # the aligned STRUCTURE runs are sized from the number of samples.
+  plot_defaults:
+    width: 20.32
+    height: 15.24
+    dpi: 300
+    axis_title_size: 10
+    axis_text_size: 8
+
   ## Shared choose-K plot parameters (Evanno-style model-comparison figures)
   # Used by STRUCTURE Evanno, ADMIXTURE CV, tess3r CV, conStruct choose-K, and DAPC BIC plots.
   choose_k_plot:
-    width: 25.4                       # plot width in cm
-    height: 12.7                      # plot height in cm
-    dpi: 300                        # dots per inch (resolution)
+    width: 25.4
+    height: 12.7
 
   ## Missingness and depth histograms
   qc_histogram:
-    width: 25.4                     # plot width in cm (10 in)
-    height: 15.24                   # plot height in cm (6 in)
+    width: 25.4
 
   ## Multi-K ancestry map facet panels (structure, admixture, DAPC, etc.)
   # Tile per-K map panels (K >= 2); ncol only — page size follows map_background.
@@ -182,11 +193,10 @@ parameters: &global_params
     scalebar_size: 1                # size of scale bar
     scalebar_position: "tl"         # position of scale bar (tl/tr/bl/br)
     plot_title: ""                  # title for the plot
-    axis_title_size: 10             # font size for axis titles
-    axis_text_size: 8               # font size for axis text
     basemap_border: true            # show border around basemap (true/false)
     basemap_border_col: "black"     # color of basemap border
     basemap_border_lwd: 0.1         # line width of basemap border
+    elevation_style: "grey"         # "grey" or "hypso" (coloured by altitude), for basemap "elevation"
     elevatr_z: null                 # optional elevation zoom level (null = auto)
 
 
@@ -300,8 +310,9 @@ parameters: &global_params
     crossentropy: false       # plot.tess3 crossentropy: use cross-entropy instead of RMSE in choose-K plot
     map_method: "map.max"     # plot.tess3Q method: "map.max" (union of component surfaces) or "map.all" (all components)
     interpolation_knots: 10   # FieldsKrigModel() knots for tess3r interpolated maps (plot.tess3Q default)
-    ggmap_point_size: 0.8     # sample-point size on ggtess3Q + mapmixture basemap maps (workflow default; not a tess3r package argument)
-    ggmap_tile_alpha: 1.0     # ancestry-surface tile opacity on ggtess3Q ggplot maps (1 = opaque)
+    plot:
+      point_size: 0.8         # sample points on the ggtess3Q basemap maps
+      tile_alpha: 1.0         # opacity of the interpolated ancestry surface
   
   ## sNMF parameters (LEA package; Frichot et al. 2014)
   # Fast non-spatial ancestry estimation by sparse non-negative matrix factorisation.
@@ -354,13 +365,12 @@ parameters: &global_params
     n_pca: 50            # number of PCA axes to retain (can be informed by PCAone outputs)
     n_da: 10             # number of discriminant axes to retain
     criterion: "diffNgroup"  # criterion for cluster selection: "diffNgroup", "min", "goesup", "smoothNgoesup", or "goodfit"
-    scatter_width: 20.32     # DAPC scatter page width in cm (8 in); the map uses map_background
-    scatter_height: 15.24    # DAPC scatter page height in cm (6 in)
 
   ## evalAdmix residual-correlation plots
   evaladmix:
-    width: 25.4              # plot width in cm (10 in)
-    height: 22.86            # plot height in cm (9 in)
+    plot:
+      width: 25.4
+      height: 22.86
 
   ## sPCA parameters
   # Spatial PCA (sPCA; adegenet 2.1.x, Jombart et al. 2008). Requires analyses.spca: true and
@@ -412,26 +422,35 @@ parameters: &global_params
     nperm: 999
     # How many highest MEM R^2 values are summed to form each test statistic (usually 1).
     rtest_k: 1
-  spca_plot:
-    # indpopdata column used to colour ggplot scatter plots of global/local scores; "none" = grey points.
-    color_by: "Region"
-    # Highest axis index used when drawing ggplot scatters (PC1 vs PC2 only; does not add more PDFs).
-    pc_max: 4
-    # Squared-loading cutoff for loadingplot allele labels; null = adegenet default (e.g. label top contributors).
-    # Numeric example: 0.95 labels alleles above the 95th percentile of squared loadings on that axis.
-    loading_threshold: null
-    # Non-map sPCA figures, in cm. Geographic plots (plot.spca, colorplot, per-axis maps)
-    # use map_background. The eigenvalue barplot keeps its fixed size.
-    scree_width: 25.4            # 10 in
-    scree_height: 17.78          # 7 in
-    composite_width: 30.48       # 12 in
-    composite_height: 25.4       # 10 in
-    rtest_width: 17.78           # 7 in
-    rtest_height: 12.7           # 5 in
-    scatter_width: 20.32         # 8 in
-    scatter_height: 15.24        # 6 in
-    loading_width: 30.48         # 12 in
-    loading_height: 15.24        # 6 in
+    plot:
+      # indpopdata column used to colour ggplot scatter plots of global/local scores; "none" = grey points.
+      color_by: "Region"
+      # Highest axis index used when drawing ggplot scatters (PC1 vs PC2 only; does not add more PDFs).
+      pc_max: 4
+      # Squared-loading cutoff for loadingplot allele labels; null = adegenet default (e.g. label top contributors).
+      # Numeric example: 0.95 labels alleles above the 95th percentile of squared loadings on that axis.
+      loading_threshold: null
+      # Non-map sPCA figures, in cm. Geographic plots (plot.spca, colorplot, per-axis maps)
+      # use map_background. The eigenvalue barplot keeps its fixed size.
+      scree_width: 25.4            # 10 in
+      scree_height: 17.78          # 7 in
+      composite_width: 30.48       # 12 in
+      composite_height: 25.4       # 10 in
+      rtest_width: 17.78           # 7 in
+      rtest_height: 12.7           # 5 in
+      scatter_width: 20.32         # 8 in
+      scatter_height: 15.24        # 6 in
+      loading_width: 30.48         # 12 in
+      loading_height: 15.24        # 6 in
+    map:
+      # Repo-style maps of retained sPCA scores on the same basemap used by STRUCTURE/ADMIXTURE maps.
+      # Each retained global/local axis gets a separate map; points are individual samples colored by score.
+      point_size: 2.5
+      point_alpha: 0.9
+      # Diverging palette for negative/zero/positive scores.
+      low_colour: "#2166AC"
+      mid_colour: "white"
+      high_colour: "#B2182B"
 
   ## WinPCA parameters
   # Windowed PCA along chromosomes (WinPCA 1.3). Requires a reference-mapped assembly
@@ -450,15 +469,6 @@ parameters: &global_params
     # Empty → use parameters.group_colors for color_by; or set an explicit map here.
     colors: {}
 
-  spca_map:
-    # Repo-style maps of retained sPCA scores on the same basemap used by STRUCTURE/ADMIXTURE maps.
-    # Each retained global/local axis gets a separate map; points are individual samples colored by score.
-    point_size: 2.5
-    point_alpha: 0.9
-    # Diverging palette for negative/zero/positive scores.
-    low_colour: "#2166AC"
-    mid_colour: "white"
-    high_colour: "#B2182B"
   
   ## PCAone parameters
   # Fast PCA from the final PLINK SNP dataset.
@@ -486,21 +496,22 @@ parameters: &global_params
     height: 12.7             # single-plot height in cm (~5 in); facet panels use this per panel
     manhattan_width: 30.48   # loadings manhattan width in cm (~12 in)
     manhattan_height: 14.0   # loadings manhattan height in cm (~5.5 in)
-    axis_title_size: 10
-    axis_text_size: 8
     point_size: 3
+    manhattan_pcs: 2         # number of PCs drawn in the loadings manhattan plot
+    manhattan_point_size: 0.6
     pc_max: 4  # maximum PC axis number - will generate all combinations up to this value
                # e.g., pc_max=4 generates: 1/2, 2/3, 3/4, 1/3, 2/4, 1/4
     color_by: ["Region"]  # columns in indpopdata to color points by (must match your column names!)
     # Numeric columns (e.g. Lon, Lat) use a continuous viridis fill scale automatically.
     # Categorical colours: parameters.group_colors (or pca_plot.{col}.colors override).
   # Pairwise kinship/IBD network plot settings for the relatedness analysis.
-  relatedness_plot:
-    color_by: ["none"]          # columns in indpopdata used to color network nodes; "none" disables node coloring
-    plot_all: false             # when true, include unrelated individuals as isolated nodes in network plots
-    width: 30.48                # network plot width in cm (12 in)
-    height: 25.4                # network plot height in cm (10 in)
-    # Node colours: parameters.group_colors (or relatedness_plot.{col}.colors override).
+  relatedness:
+    plot:
+      color_by: ["none"]          # columns in indpopdata used to color network nodes; "none" disables node coloring
+      plot_all: false             # when true, include unrelated individuals as isolated nodes in network plots
+      width: 30.48
+      height: 25.4
+      # Node colours: parameters.group_colors (or relatedness.plot.{col}.colors override).
 
   # Shared population stratification for vcftools, PLINK --genome, and R related.
   # Not used by KING or PC-Relate (full-sample estimators).
@@ -538,10 +549,6 @@ parameters: &global_params
   ## Pixy parameters
   # Nucleotide diversity, FST, and dXY from variant and invariant sites.
   pixy:
-    width: 20.32             # barplot/heatmap width in cm (~8 in); barplots may widen with #pops
-    height: 15.24            # barplot/heatmap height in cm (~6 in)
-    axis_title_size: 10
-    axis_text_size: 8
     stats: ["pi"] # statistics to compute, options: pi, fst, dxy, watterson_theta, tajima_d
     # FST estimators when stats includes fst. Pixy 2.1: wc (Weir-Cockerham, default), hudson.
     # List one or both, e.g. ["wc", "hudson"]. Nei is not implemented in pixy.
@@ -551,9 +558,9 @@ parameters: &global_params
     group_by: ["Site"]    # columns in indpopdata defining the populations pixy compares
                           # One full set of pixy results per column, e.g. ["Site", "Region"].
                           # The geographic π map needs "Site" in this list.
-    # Map-specific parameters for pixy PI maps
-    point_size: 3        # size of points on genetic diversity maps
-    map_outline: true    # add point outlines (true/false, default: true)
+    plot:
+      point_size: 3      # points on genetic diversity maps
+      map_outline: true  # outline these points
     # One block per group_by column. Omit a column for grey bars and alphabetical order.
     # sort_order / sort_by: order levels; colours come from parameters.group_colors
     # (or pixy.{col}.colors override).
@@ -562,10 +569,6 @@ parameters: &global_params
     #   sort_by: ["Site"]
 
   popgenstats:
-    width: 20.32              # plot width in cm
-    height: 15.24             # plot height in cm
-    axis_title_size: 10
-    axis_text_size: 8
     group_by: ["Site"]
     min_individuals: 2
     # Bootstrap replicates for pairwise WC Fst confidence intervals (boot.ppfst)
@@ -604,8 +607,9 @@ parameters: &global_params
   amova:
     strata: ["Region", "Site"]           # e.g. ["Region", "Site"]
     nperm: 999           # number of permutations
-    width: 12.7          # variance-component plot width in cm (5 in)
-    height: 7.62         # variance-component plot height in cm (3 in)
+    plot:
+      width: 12.7
+      height: 7.62
 
   ## ROH parameters
   # Runs of homozygosity calls and group summaries.
@@ -613,14 +617,10 @@ parameters: &global_params
   # G = 100/(2 × cM), assuming 1 cM/Mb: >5 Mb (<10 gen), 1-5 Mb (10-50 gen),
   # <1 Mb (>50 gen).
   roh:
-    width: 20.32             # summary/group plot width in cm (~8 in)
-    height: 15.24            # summary/group plot height in cm (~6 in)
-    axis_title_size: 10
-    axis_text_size: 8
     group_by: ["Site"]   # columns in indpopdata to summarize/compare ROH
-    # Map-specific parameters for mean F_ROH per Site maps (when popdata coordinates exist)
-    point_size: 1        # size of points on F_ROH maps and ROH scatter/jitter points
-    map_outline: true    # add point outlines (true/false, default: true)
+    plot:
+      point_size: 1      # points on F_ROH maps and ROH scatter/jitter plots
+      map_outline: true  # outline points on F_ROH maps
     # Optional sort_by / sort_order per group_by column; colours from parameters.group_colors
     # (or roh.{col}.colors override).
     # Site:
@@ -629,11 +629,10 @@ parameters: &global_params
   ## Genome scan parameters
   # Sliding-window FST, pi, and dXY between two metadata groups.
   genome_scan:
-    width: 30.48             # combined FST/π/dXY plot width in cm (~12 in)
-    height: 25.4             # combined plot height in cm (~10 in)
-    axis_title_size: 10
-    axis_text_size: 8
-    point_size: 0.5          # FST genome-scan point size
+    plot:
+      width: 30.48
+      height: 25.4
+      point_size: 0.5
     population_column: "Region"   # indpopdata column used to define comparison groups
     pop1: ""                     # first population value from population_column
     pop2: ""                     # second population value from population_column
@@ -648,12 +647,12 @@ parameters: &global_params
     color_by: ["Region"]   # columns in indpopdata used to color tips
     ordering_method: "closest-pair"  # multiway | closest-pair (SplitsTree6-style: multiway)
     inference_method: "active-set"     # active-set | cg (SplitsTree4-style: cg)
-    width: 30.48            # plot width in cm
-    height: 30.48           # plot height in cm
-    dpi: 300             # plot dpi
-    linewidth: 0.5       # split-network edge width (ggplot units; phangorn scaled to match)
-    tip_label_size: 2.2  # tip label font size (ggplot geom_text mm; phangorn cex = size/3.5)
-    legend_size: 10      # legend title size in pt (legend text is 0.9× this)
+    plot:
+      width: 30.48
+      height: 30.48
+      linewidth: 0.5       # split-network edge width (ggplot units; phangorn scaled to match)
+      tip_label_size: 2.2  # tip label font size (ggplot geom_text mm; phangorn cex = size/3.5)
+      legend_size: 10      # legend title size in pt (legend text is 0.9× this)
     # Tip colours: parameters.group_colors (or neighbornet.{col}.colors override).
 
   ## fineRADstructure parameters
@@ -707,7 +706,6 @@ parameters: &global_params
       height: 17.78                   # graph/residual plot height in cm
       likelihood_width: 17.78         # likelihood plot width in cm
       likelihood_height: 12.7         # likelihood plot height in cm
-      dpi: 300                      # plot resolution
       migration_arrow_length: 0.15  # arrow head size for migration edges (TreeMix default 0.05)
 
   ## Shared LD-Ne prep (GONE2 + currentNe2)
@@ -746,6 +744,13 @@ parameters: &global_params
     plot:
       width: 20.32                    # plot width in cm
       height: 12.7                     # plot height in cm
+      y_log10: true                   # logarithmic Ne axis
+
+  ## GONE2 and Stairway Plot 2 in one figure (made when both analyses are enabled)
+  ne_comparison:
+    plot:
+      width: 45.72
+      height: 22.86
 
   ## Trimal parameters for alignment trimming before phylogenetic inference
   # trimAl removes gappy alignment sites before optional IQ-TREE inference.

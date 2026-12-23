@@ -185,12 +185,13 @@ rule plot_pca_loadings_manhattan:
         pdf = "results/{project}/pcaone/plots/{project}.PCA-loadings-manhattan.pdf",
         rds = "results/{project}/pcaone/plots/{project}.PCA-loadings-manhattan.rds"
     params:
-        n_pc = lambda wildcards: _pca_plot_setting(wildcards.project, "manhattan_pcs", 2),
-        axis_title_size = lambda wildcards: _pca_plot_setting(wildcards.project, "axis_title_size", 10),
-        axis_text_size = lambda wildcards: _pca_plot_setting(wildcards.project, "axis_text_size", 8),
-        point_size = lambda wildcards: _pca_plot_setting(wildcards.project, "manhattan_point_size", 0.6),
-        width = lambda wildcards: _fig_cm_to_in(_pca_plot_setting(wildcards.project, "manhattan_width"), 30.48),
-        height = lambda wildcards: _fig_cm_to_in(_pca_plot_setting(wildcards.project, "manhattan_height"), 14.0),
+        n_pc = lambda wildcards: _plot_param(wildcards.project, "pca_plot", "manhattan_pcs"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "pca_plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "pca_plot", "axis_text_size"),
+        point_size = lambda wildcards: _plot_param(wildcards.project, "pca_plot", "manhattan_point_size"),
+        width = lambda wildcards: _plot_param(wildcards.project, "pca_plot", "manhattan_width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "pca_plot", "manhattan_height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "pca_plot", "dpi"),
     log:
         "logs/{project}/plot_pca_loadings_manhattan.log"
     threads: 1

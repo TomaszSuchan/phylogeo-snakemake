@@ -118,9 +118,12 @@ rule gone2_plot_ne:
         pdf_xlinear_ylog="results/{project}/gone2/{grouping}/plots/{project}.{stratum}.gone2_ne_xlinear_ylog.pdf",
         rds_xlinear_ylog="results/{project}/gone2/{grouping}/plots/{project}.{stratum}.gone2_ne_xlinear_ylog.rds",
     params:
-        width=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("width"), 20.32),
-        height=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("height"), 12.7),
-        show_seed_trajectories=lambda wildcards: config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("show_seed_trajectories", True),
+        width=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "axis_text_size"),
+        show_seed_trajectories=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "show_seed_trajectories"),
     log:
         "logs/{project}/gone2_plot_ne.{grouping}.{stratum}.log"
     benchmark:
@@ -150,20 +153,11 @@ rule gone2_plot_ne_combined:
         rds_xlinear_ylog="results/{project}/gone2/{grouping}/plots/{project}.gone2_ne_combined_xlinear_ylog.rds",
     params:
         out_dir=lambda wildcards: f"results/{wildcards.project}/gone2/{wildcards.grouping}",
-        width=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get(
-                "combined_width",
-                config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("width"),
-            ),
-            25.4,
-        ),
-        height=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get(
-                "combined_height",
-                config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("height"),
-            ),
-            15.24,
-        ),
+        width=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "combined_width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "combined_height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "axis_text_size"),
         legend_title=lambda wildcards: wildcards.grouping,
         group_colors=lambda wildcards: _group_setting(
             "gone2_currentne2_common",
@@ -177,10 +171,7 @@ rule gone2_plot_ne_combined:
             wildcards.grouping,
             "sort_by",
         ),
-        show_seed_trajectories=lambda wildcards: config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get(
-            "combined_show_seed_trajectories",
-            config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("show_seed_trajectories", True),
-        ),
+        show_seed_trajectories=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "combined_show_seed_trajectories"),
     log:
         "logs/{project}/gone2_plot_ne_combined.{grouping}.log"
     benchmark:

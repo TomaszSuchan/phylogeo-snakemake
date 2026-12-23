@@ -59,9 +59,9 @@ rule cache_map_elevation:
     params:
         boundary=lambda w: config["projects"][w.project]["parameters"].get("map_boundary", "NULL"),
         crs=lambda w: config["projects"][w.project]["parameters"].get("map_background", {}).get("crs", 4326),
-        width=lambda w: _fig_cm_to_in(config["projects"][w.project]["parameters"].get("map_background", {}).get("width"), 25.4),
-        height=lambda w: _fig_cm_to_in(config["projects"][w.project]["parameters"].get("map_background", {}).get("height"), 20.32),
-        dpi=lambda w: config["projects"][w.project]["parameters"].get("map_background", {}).get("dpi", 300),
+        width=lambda w: _plot_param(w.project, "map_background", "width"),
+        height=lambda w: _plot_param(w.project, "map_background", "height"),
+        dpi=lambda w: _plot_param(w.project, "map_background", "dpi"),
         elevatr_z=lambda w: config["projects"][w.project]["parameters"].get("map_background", {}).get("elevatr_z"),
     log:
         "logs/{project}/cache_map_elevation.log",

@@ -559,7 +559,10 @@ rule plot_removed_individuals_barplot:
         group_by="(?!sorted-)(?!grouped-).*"  # Exclude values starting with "sorted-" or "grouped-"
     params:
         enabled=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_filtering", {}).get("enabled", False),
-        group_by=lambda wildcards: wildcards.group_by if wildcards.group_by != "none" else None
+        group_by=lambda wildcards: wildcards.group_by if wildcards.group_by != "none" else None,
+        width=lambda wildcards: _plot_param(wildcards.project, "relatedness_filtering.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "relatedness_filtering.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "relatedness_filtering.plot", "dpi"),
     conda:
         "../envs/r-plot.yaml"
     threads: 1

@@ -89,10 +89,11 @@ rule plot_popgenstats_barplot:
             "popgenstats",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
-        width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _popgenstats_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "dpi"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_text_size"),
     wildcard_constraints:
         stat="Ho|Hs|Fis|Fst"
     log:
@@ -130,10 +131,11 @@ rule plot_popgenstats_wc_barplot:
             "popgenstats",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
-        width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _popgenstats_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "dpi"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_text_size"),
     wildcard_constraints:
         stat="Ar|private_alleles"
     log:
@@ -170,10 +172,11 @@ rule plot_popgenstats_stats:
             "popgenstats",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
-        width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _popgenstats_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "dpi"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_text_size"),
     log:
         "logs/{project}/plot_popgenstats_stats.{grouping}.log"
     benchmark:
@@ -198,10 +201,10 @@ rule plot_popgenstats_pairwise_fst_heatmap:
         pdf = "results/{project}/popgenstats/plots/{project}.{grouping}.popgenstats_wc_pairwise_fst_heatmap.pdf",
         rds = "results/{project}/popgenstats/plots/{project}.{grouping}.popgenstats_wc_pairwise_fst_heatmap.rds"
     params:
-        width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _popgenstats_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "height"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_text_size"),
     log:
         "logs/{project}/plot_popgenstats_pairwise_fst_heatmap.{grouping}.log"
     benchmark:

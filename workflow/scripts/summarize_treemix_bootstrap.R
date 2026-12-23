@@ -218,7 +218,8 @@ plot_obj <- ggplot2::ggplot(
     x = "Requested migration edges (m)",
     y = "Final log likelihood"
   ) +
-  ggplot2::theme_minimal(base_size = 11)
+  ggplot2::theme_minimal() +
+  axis_size_theme()
 
 ggsave_pdf(
   snakemake@output[["pdf"]],

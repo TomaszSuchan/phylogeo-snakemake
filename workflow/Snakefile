@@ -81,15 +81,6 @@ def _spca_nfnega_from_params(params):
 _CM_PER_INCH = 2.54
 
 
-def _fig_cm_to_in(value_cm, default_cm=None):
-    """Convert a config figure size (cm) to inches for plotting scripts."""
-    if value_cm is None:
-        if default_cm is None:
-            raise ValueError("figure size (cm) is missing and no default was provided")
-        value_cm = default_cm
-    return float(value_cm) / _CM_PER_INCH
-
-
 def _res(wildcards, cls, key):
     """Per-project resource entry (threads, mem_mb, runtime)."""
     return config["projects"][wildcards.project]["parameters"]["resources"][cls][key]
@@ -116,29 +107,28 @@ def _as_columns(value):
     return []
 
 
-def _project_param_inches(project, path, default_cm):
-    """Walk parameters along `path` and convert a centimetre figure size to inches."""
+def _config_block(project, path):
+    """Dict at a dotted path under the project's parameters, e.g. "relatedness.plot"."""
     node = config["projects"][project]["parameters"]
-    for key in path:
-        if not isinstance(node, dict):
-            node = None
-            break
-        node = node.get(key)
-    return _fig_cm_to_in(node, default_cm)
+    for part in path.split("."):
+        node = node.get(part) or {}
+    return node
 
 
-def _map_bg_inches(project, key, default_cm):
-    """map_background width/height in inches. All geographic maps use this."""
-    bg = config["projects"][project]["parameters"].get("map_background", {})
-    return _fig_cm_to_in(bg.get(key) if isinstance(bg, dict) else None, default_cm)
+def _plot_param(project, block, key):
+    """One plot setting: parameters.<block>.<key>, else parameters.plot_defaults.
 
-
-def _choose_k_plot_param(wildcards, key, default):
-    """Width/height (cm in config → inches) or dpi for choose-K score plots."""
-    raw = config["projects"][wildcards.project]["parameters"].get("choose_k_plot", {}).get(key, default)
-    if key in ("width", "height"):
-        return float(raw) / _CM_PER_INCH
-    return raw
+    A prefixed size such as combined_width falls back to width. Widths and heights are
+    centimetres in the config and inches here, as R expects.
+    """
+    plot = _config_block(project, block)
+    size = key.rsplit("_", 1)[-1] if key.endswith(("_width", "_height")) else key
+    defaults = _config_block(project, "plot_defaults")
+    for source, name in ((plot, key), (plot, size), (defaults, size)):
+        if source.get(name) is not None:
+            value = source[name]
+            return float(value) / _CM_PER_INCH if size in ("width", "height") else value
+    raise ValueError(f"Project '{project}': parameters.{block}.{key} is not set")
 
 
 def get_pca_combinations(pc_max):
@@ -342,7 +332,7 @@ def _pixy_groupings_with_min_populations(project, params, min_pops=2):
 
 def _relatedness_color_by_columns(project_params):
     """Columns used as relatedness plot `{color_by}` wildcards."""
-    relatedness_cfg = project_params.get("relatedness_plot", {})
+    relatedness_cfg = project_params["relatedness"]["plot"]
     cb = relatedness_cfg.get("color_by")
     if isinstance(cb, list) and cb:
         return [str(x) for x in cb if x and str(x).strip().lower() != "none"] or ["none"]
@@ -372,17 +362,10 @@ def _metadata_group_colors(project, group_col, default=None):
 
 
 def _relatedness_plot_group_colors(project, color_by):
-    """Named node colors for a relatedness network `{color_by}` column.
-
-    Prefers relatedness_plot.{color_by}.colors, then parameters.group_colors.
-    """
-    if not color_by or str(color_by).strip().lower() == "none":
+    """Named node colors for a relatedness network `{color_by}` column."""
+    if str(color_by).strip().lower() == "none":
         return None
-    params = config["projects"][project]["parameters"]
-    group_cfg = params.get("relatedness_plot", {}).get(color_by)
-    if isinstance(group_cfg, dict) and group_cfg.get("colors"):
-        return group_cfg["colors"]
-    return _metadata_group_colors(project, color_by)
+    return _group_setting("relatedness.plot", project, color_by, "colors")
 
 
 def _neighbornet_color_by_columns(project_params):
@@ -425,9 +408,9 @@ def _map_bg_params(wildcards):
     bg = config["projects"][wildcards.project]["parameters"].get("map_background", {})
     params = config["projects"][wildcards.project]["parameters"]
     return {
-        "width": _fig_cm_to_in(bg.get("width"), 25.4),
-        "height": _fig_cm_to_in(bg.get("height"), 20.32),
-        "dpi": bg.get("dpi", 300),
+        "width": _plot_param(wildcards.project, "map_background", "width"),
+        "height": _plot_param(wildcards.project, "map_background", "height"),
+        "dpi": _plot_param(wildcards.project, "map_background", "dpi"),
         "boundary": params.get("map_boundary", "NULL"),
         "crs": bg.get("crs", 4326),
         "basemap": bg.get("basemap", "NULL"),
@@ -441,8 +424,8 @@ def _map_bg_params(wildcards):
         "scalebar_size": bg.get("scalebar_size", 1),
         "scalebar_position": bg.get("scalebar_position", "tl"),
         "plot_title": bg.get("plot_title", ""),
-        "axis_title_size": bg.get("axis_title_size", 10),
-        "axis_text_size": bg.get("axis_text_size", 8),
+        "axis_title_size": _plot_param(wildcards.project, "map_background", "axis_title_size"),
+        "axis_text_size": _plot_param(wildcards.project, "map_background", "axis_text_size"),
         "basemap_border": bg.get("basemap_border", True),
         "basemap_border_col": bg.get("basemap_border_col", "black"),
         "basemap_border_lwd": bg.get("basemap_border_lwd", 0.1),
@@ -497,9 +480,9 @@ def _barplot_params(wildcards):
     mm = config["projects"][wildcards.project]["parameters"].get("mapmixture", {})
     label_columns = _metadata_columns(mm.get("group_by"), default=["Site"])
     return {
-        "width": _fig_cm_to_in(bg.get("width"), 25.4),
-        "height": _fig_cm_to_in(bg.get("height"), 15.24),
-        "dpi": bg.get("dpi", 300),
+        "width": _plot_param(wildcards.project, "map_background", "width"),
+        "height": _plot_param(wildcards.project, "map_background", "height"),
+        "dpi": _plot_param(wildcards.project, "map_background", "dpi"),
         "site_dividers": mm.get("site_dividers", True),
         "divider_width": mm.get("divider_width", 0.4),
         "site_order": mm.get("site_order", "NULL"),
@@ -690,12 +673,11 @@ def _barplot_facet_targets(project, method):
 
 def _pixy_pi_map_params(wildcards):
     """Params for plot_pixy_pi_map (map_background + pixy map knobs)."""
-    pixy = config["projects"][wildcards.project]["parameters"].get("pixy", {})
     return {
         **_map_bg_params(wildcards),
         "stat_type": "pi",
-        "point_size": pixy.get("point_size", 3),
-        "map_outline": pixy.get("map_outline", True),
+        "point_size": _plot_param(wildcards.project, "pixy.plot", "point_size"),
+        "map_outline": _plot_param(wildcards.project, "pixy.plot", "map_outline"),
     }
 
 
@@ -720,57 +702,6 @@ def _roh_grouping_columns(params):
     ]
 
 
-def _roh_setting(project, key, default=None):
-    """Read top-level ROH plot settings from parameters.roh.{key}."""
-    return config["projects"][project]["parameters"].get("roh", {}).get(key, default)
-
-
-def _roh_plot_style_params(wildcards):
-    """Shared width/height (cm→in) and font/point sizes for ROH summary/group plots."""
-    project = wildcards.project
-    return {
-        "width": _fig_cm_to_in(_roh_setting(project, "width"), 20.32),
-        "height": _fig_cm_to_in(_roh_setting(project, "height"), 15.24),
-        "axis_title_size": _roh_setting(project, "axis_title_size", 10),
-        "axis_text_size": _roh_setting(project, "axis_text_size", 8),
-        "point_size": _roh_setting(project, "point_size", 3),
-    }
-
-
-def _pixy_setting(project, key, default=None):
-    """Read top-level pixy plot settings from parameters.pixy.{key}."""
-    return config["projects"][project]["parameters"].get("pixy", {}).get(key, default)
-
-
-def _pixy_plot_style_params(wildcards):
-    """Shared width/height (cm→in) and font/point sizes for pixy barplots/heatmaps."""
-    project = wildcards.project
-    return {
-        "width": _fig_cm_to_in(_pixy_setting(project, "width"), 20.32),
-        "height": _fig_cm_to_in(_pixy_setting(project, "height"), 15.24),
-        "axis_title_size": _pixy_setting(project, "axis_title_size", 10),
-        "axis_text_size": _pixy_setting(project, "axis_text_size", 8),
-        "point_size": _pixy_setting(project, "point_size", 3),
-    }
-
-
-def _genome_scan_setting(project, key, default=None):
-    """Read top-level genome_scan plot settings from parameters.genome_scan.{key}."""
-    return config["projects"][project]["parameters"].get("genome_scan", {}).get(key, default)
-
-
-def _genome_scan_plot_style_params(wildcards):
-    """Shared width/height (cm→in) and font/point sizes for genome-scan plots."""
-    project = wildcards.project
-    return {
-        "width": _fig_cm_to_in(_genome_scan_setting(project, "width"), 30.48),
-        "height": _fig_cm_to_in(_genome_scan_setting(project, "height"), 25.4),
-        "axis_title_size": _genome_scan_setting(project, "axis_title_size", 10),
-        "axis_text_size": _genome_scan_setting(project, "axis_text_size", 8),
-        "point_size": _genome_scan_setting(project, "point_size", 0.5),
-    }
-
-
 def _popgenstats_grouping_columns(project_params):
     """Columns used as popgenstats `{grouping}` wildcards (and in result filenames)."""
     gb = project_params.get("popgenstats", {}).get("group_by")
@@ -783,55 +714,19 @@ def _popgenstats_setting(project, key, default=None):
     return config["projects"][project]["parameters"].get("popgenstats", {}).get(key, default)
 
 
-def _popgenstats_plot_style_params(wildcards):
-    """Shared width/height (cm→in) and font sizes for popgenstats barplots."""
-    project = wildcards.project
-    return {
-        "width": _fig_cm_to_in(_popgenstats_setting(project, "width"), 20.32),
-        "height": _fig_cm_to_in(_popgenstats_setting(project, "height"), 15.24),
-        "axis_title_size": _popgenstats_setting(project, "axis_title_size", 10),
-        "axis_text_size": _popgenstats_setting(project, "axis_text_size", 8),
-    }
-
-
 def _group_setting(section, project, column, key, default=None):
     """Read per-group settings from parameters.{section}.{column}.{key}.
 
     For key \"colors\", falls back to parameters.group_colors when the section
     block omits colours.
     """
-    group_cfg = config["projects"][project]["parameters"].get(section, {}).get(column)
+    group_cfg = _config_block(project, section).get(column)
     if isinstance(group_cfg, dict) and key in group_cfg and group_cfg.get(key) is not None:
         return group_cfg.get(key)
     if key == "colors":
         return _metadata_group_colors(project, column, default)
     if isinstance(group_cfg, dict):
         return group_cfg.get(key, default)
-    return default
-
-
-def _pca_plot_setting(project, key, default=None):
-    """Read top-level PCA/PCoA plot settings from parameters.pca_plot.{key}."""
-    return config["projects"][project]["parameters"].get("pca_plot", {}).get(key, default)
-
-
-def _fineradstructure_plot_setting(project, col, key, default=None):
-    """Read per-column fineRADstructure plot settings from fineradstructure.plot.{col}.{key}.
-
-    For colours, falls back to parameters.group_colors.
-    """
-    plot_cfg = (
-        config["projects"][project]["parameters"]
-        .get("fineradstructure", {})
-        .get("plot", {})
-    )
-    col_cfg = plot_cfg.get(col)
-    if isinstance(col_cfg, dict) and key in col_cfg and col_cfg.get(key) is not None:
-        return col_cfg.get(key)
-    if key == "colors":
-        return _metadata_group_colors(project, col, default)
-    if isinstance(col_cfg, dict):
-        return col_cfg.get(key, default)
     return default
 
 
@@ -876,11 +771,10 @@ def _roh_plot_paths(project, group_by_cols):
 
 def _froh_map_params(wildcards):
     """Params for plot_froh_map (map_background + roh map knobs)."""
-    roh = config["projects"][wildcards.project]["parameters"].get("roh", {})
     return {
         **_map_bg_params(wildcards),
-        "point_size": roh.get("point_size", 3),
-        "map_outline": roh.get("map_outline", True),
+        "point_size": _plot_param(wildcards.project, "roh.plot", "point_size"),
+        "map_outline": _plot_param(wildcards.project, "roh.plot", "map_outline"),
     }
 
 
@@ -950,7 +844,7 @@ def _population_map_group_params(wildcards):
 
 def _spca_map_rule_params(wildcards):
     """Params for spca_score_map (map_background + sPCA map knobs)."""
-    spca_map = config["projects"][wildcards.project]["parameters"].get("spca_map", {})
+    spca_map = config["projects"][wildcards.project]["parameters"]["spca"]["map"]
     return {
         **_map_bg_params(wildcards),
         "score_type": wildcards.score_type,
@@ -965,10 +859,9 @@ def _spca_map_rule_params(wildcards):
 
 def _tess3_map_resolution(wildcards):
     """plot.tess3Q/ggtess3Q interpolation grid c(rx, ry) from map_background size."""
-    bg = config["projects"][wildcards.project]["parameters"].get("map_background", {})
-    width = _fig_cm_to_in(bg.get("width"), 25.4)
-    height = _fig_cm_to_in(bg.get("height"), 20.32)
-    dpi = float(bg.get("dpi", 300))
+    width = _plot_param(wildcards.project, "map_background", "width")
+    height = _plot_param(wildcards.project, "map_background", "height")
+    dpi = float(_plot_param(wildcards.project, "map_background", "dpi"))
     # 30 cells per inch of plot extent (dpi/10); matches legacy [300, 300] at 10×10 in, 300 dpi
     scale = dpi / 10.0
     return [
@@ -985,8 +878,8 @@ def _tess3_ggmap_params(wildcards):
         "k": int(wildcards.k),
         "map_resolution": _tess3_map_resolution(wildcards),
         "interpolation_knots": _tess3_params(wildcards).get("interpolation_knots", 10),
-        "point_size": _tess3_params(wildcards).get("ggmap_point_size", 0.8),
-        "tile_alpha": _tess3_params(wildcards).get("ggmap_tile_alpha", 1.0),
+        "point_size": _plot_param(wildcards.project, "tess3.plot", "point_size"),
+        "tile_alpha": _plot_param(wildcards.project, "tess3.plot", "tile_alpha"),
         "structure_colors": mm.get("structure_colors", _DEFAULT_STRUCTURE_COLORS),
     }
 
@@ -1391,6 +1284,45 @@ _MOVED_KEYS = {
     "neighbornet.neigbournet_colors": "group_colors",
     "mapmixture.population_labels": "mapmixture.group_by",
     "mapmixture.population_sort_by": "mapmixture.<column>.sort_by",
+    "pixy.width": "pixy.plot.width",
+    "pixy.height": "pixy.plot.height",
+    "pixy.axis_title_size": "pixy.plot.axis_title_size",
+    "pixy.axis_text_size": "pixy.plot.axis_text_size",
+    "pixy.point_size": "pixy.plot.point_size",
+    "pixy.map_outline": "pixy.plot.map_outline",
+    "popgenstats.width": "popgenstats.plot.width",
+    "popgenstats.height": "popgenstats.plot.height",
+    "popgenstats.axis_title_size": "popgenstats.plot.axis_title_size",
+    "popgenstats.axis_text_size": "popgenstats.plot.axis_text_size",
+    "roh.width": "roh.plot.width",
+    "roh.height": "roh.plot.height",
+    "roh.axis_title_size": "roh.plot.axis_title_size",
+    "roh.axis_text_size": "roh.plot.axis_text_size",
+    "roh.point_size": "roh.plot.point_size",
+    "roh.map_outline": "roh.plot.map_outline",
+    "roh.dpi": "roh.plot.dpi",
+    "genome_scan.width": "genome_scan.plot.width",
+    "genome_scan.height": "genome_scan.plot.height",
+    "genome_scan.axis_title_size": "genome_scan.plot.axis_title_size",
+    "genome_scan.axis_text_size": "genome_scan.plot.axis_text_size",
+    "genome_scan.point_size": "genome_scan.plot.point_size",
+    "neighbornet.width": "neighbornet.plot.width",
+    "neighbornet.height": "neighbornet.plot.height",
+    "neighbornet.dpi": "neighbornet.plot.dpi",
+    "neighbornet.linewidth": "neighbornet.plot.linewidth",
+    "neighbornet.tip_label_size": "neighbornet.plot.tip_label_size",
+    "neighbornet.legend_size": "neighbornet.plot.legend_size",
+    "amova.width": "amova.plot.width",
+    "amova.height": "amova.plot.height",
+    "evaladmix.width": "evaladmix.plot.width",
+    "evaladmix.height": "evaladmix.plot.height",
+    "dapc.scatter_width": "dapc.plot.width",
+    "dapc.scatter_height": "dapc.plot.height",
+    "tess3.ggmap_point_size": "tess3.plot.point_size",
+    "tess3.ggmap_tile_alpha": "tess3.plot.tile_alpha",
+    "spca_plot": "spca.plot",
+    "spca_map": "spca.map",
+    "relatedness_plot": "relatedness.plot",
 }
 
 

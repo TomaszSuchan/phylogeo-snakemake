@@ -58,9 +58,8 @@ if (nrow(removed_df) == 0 || (nrow(removed_df) == 1 && removed_df$individual[1] 
   ggsave_pdf(
     filename = output_pdf,
     plot = p,
-    width = 8,
-    height = 6,
-    dpi = 300,
+    width = as.numeric(snakemake@params[["width"]]),
+    height = as.numeric(snakemake@params[["height"]]),
     limitsize = FALSE
   )
   
@@ -240,9 +239,8 @@ dir.create(dirname(output_pdf), recursive = TRUE, showWarnings = FALSE)
 ggsave_pdf(
   filename = output_pdf,
   plot = p,
-  width = max(12, length(unique(count_df$Site)) * 0.4),
-  height = 6,
-  dpi = 300,
+  width = max(as.numeric(snakemake@params[["width"]]), length(unique(count_df$Site)) * 0.4),
+  height = as.numeric(snakemake@params[["height"]]),
   limitsize = FALSE
 )
 

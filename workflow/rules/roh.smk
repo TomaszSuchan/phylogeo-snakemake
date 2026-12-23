@@ -232,11 +232,12 @@ rule roh_plots:
         froh_vs_nroh_rds="results/{project}/roh/plots/{project}.froh_vs_nroh.rds"
     params:
         group_col=None,
-        width=lambda wildcards: _roh_plot_style_params(wildcards)["width"],
-        height=lambda wildcards: _roh_plot_style_params(wildcards)["height"],
-        axis_title_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_text_size"],
-        point_size=lambda wildcards: _roh_plot_style_params(wildcards)["point_size"],
+        width=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_text_size"),
+        point_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "point_size"),
     log:
         "logs/{project}/{project}.roh_plots.log"
     benchmark:
@@ -273,11 +274,12 @@ rule roh_group_plots:
             "roh",
             wildcards.project, wildcards.group_col, "sort_by"
         ),
-        width=lambda wildcards: _roh_plot_style_params(wildcards)["width"],
-        height=lambda wildcards: _roh_plot_style_params(wildcards)["height"],
-        axis_title_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_text_size"],
-        point_size=lambda wildcards: _roh_plot_style_params(wildcards)["point_size"],
+        width=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_text_size"),
+        point_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "point_size"),
     log:
         "logs/{project}/roh_group_plots.{group_col}.log"
     benchmark:
@@ -303,11 +305,11 @@ rule roh_comparison_plots:
         rds="results/{project}/roh/plots/{project}.roh_comparisons_by_{group_col}.rds"
     params:
         group_col=lambda wildcards: wildcards.group_col,
-        width=lambda wildcards: _roh_plot_style_params(wildcards)["width"],
-        height=lambda wildcards: _roh_plot_style_params(wildcards)["height"],
-        axis_title_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_text_size"],
-        dpi=lambda wildcards: _roh_setting(wildcards.project, "dpi", 300)
+        width=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "height"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_text_size"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "dpi")
     log:
         "logs/{project}/roh_comparison_plots.{group_col}.log"
     benchmark:

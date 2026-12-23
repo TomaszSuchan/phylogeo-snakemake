@@ -104,9 +104,9 @@ rule plot_tess3_cv:
     params:
         crossvalid = lambda wildcards: _tess3_params(wildcards).get("crossvalid", False),
         crossentropy = lambda wildcards: _tess3_params(wildcards).get("crossentropy", False),
-        width = lambda wildcards: _choose_k_plot_param(wildcards, "width", 25.4),
-        height = lambda wildcards: _choose_k_plot_param(wildcards, "height", 12.7),
-        dpi = lambda wildcards: _choose_k_plot_param(wildcards, "dpi", 300)
+        width = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "dpi")
     conda:
         "../envs/tess3.yaml"
     threads: 1
@@ -144,9 +144,9 @@ rule tess3_analysis:
         map_method = lambda wildcards: _tess3_params(wildcards).get("map_method", "map.max"),
         map_resolution = lambda wildcards: _tess3_map_resolution(wildcards),
         interpolation_knots = lambda wildcards: _tess3_params(wildcards).get("interpolation_knots", 10),
-        width = lambda wildcards: _map_bg_inches(wildcards.project, "width", 25.4),
-        height = lambda wildcards: _map_bg_inches(wildcards.project, "height", 20.32),
-        dpi = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("dpi", 300),
+        width = lambda wildcards: _plot_param(wildcards.project, "map_background", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "map_background", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "map_background", "dpi"),
     conda:
         "../envs/tess3.yaml"
     threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["threads"]
@@ -199,9 +199,8 @@ rule plot_tess3_interpolation:
         map_method = lambda wildcards: _tess3_params(wildcards).get("map_method", "map.max"),
         map_resolution = lambda wildcards: _tess3_map_resolution(wildcards),
         interpolation_knots = lambda wildcards: _tess3_params(wildcards).get("interpolation_knots", 10),
-        width = lambda wildcards: _map_bg_inches(wildcards.project, "width", 25.4),
-        height = lambda wildcards: _map_bg_inches(wildcards.project, "height", 20.32),
-        dpi = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("dpi", 300),
+        width = lambda wildcards: _plot_param(wildcards.project, "map_background", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "map_background", "height"),
         structure_colors = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("mapmixture", {}).get("structure_colors", _DEFAULT_STRUCTURE_COLORS)
     conda:
         "../envs/tess3.yaml"

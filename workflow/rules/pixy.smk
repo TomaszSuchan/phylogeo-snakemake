@@ -361,10 +361,10 @@ rule plot_pixy_fst_heatmap:
         pdf = "results/{project}/pixy/plots/{project}.{grouping}.pixy_{fst_type}_fst_heatmap.pdf",
         rds = "results/{project}/pixy/plots/{project}.{grouping}.pixy_{fst_type}_fst_heatmap.rds"
     params:
-        width = lambda wildcards: _pixy_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _pixy_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "height"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "axis_text_size"),
         fst_type = lambda wildcards: wildcards.fst_type,
     log:
         "logs/{project}/plot_pixy_fst_heatmap.{grouping}.{fst_type}.log"
@@ -389,10 +389,10 @@ rule plot_pixy_dxy_heatmap:
         pdf = "results/{project}/pixy/plots/{project}.{grouping}.pixy_dxy_heatmap.pdf",
         rds = "results/{project}/pixy/plots/{project}.{grouping}.pixy_dxy_heatmap.rds"
     params:
-        width = lambda wildcards: _pixy_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _pixy_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "height"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "axis_text_size"),
     log:
         "logs/{project}/plot_pixy_dxy_heatmap.{grouping}.log"
     benchmark:
@@ -433,10 +433,11 @@ rule plot_pixy_stat_barplot:
             "pixy",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
-        width = lambda wildcards: _pixy_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _pixy_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "dpi"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "axis_text_size"),
     conda:
         "../envs/r-plot.yaml"
     threads: 1
@@ -475,10 +476,11 @@ rule plot_pixy_diversity_combined:
             "pixy",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
-        width = lambda wildcards: _pixy_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _pixy_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _pixy_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "dpi"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "pixy.plot", "axis_text_size"),
     conda:
         "../envs/r-plot.yaml"
     threads: 1

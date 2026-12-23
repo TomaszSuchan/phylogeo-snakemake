@@ -37,7 +37,7 @@ width <- max(8, 1 + 0.01 * n_inds)  # at least 8 inches, but scaling with indivi
 
 # Cap height at 50 inches to avoid ggplot2 limit, adjust DPI to maintain resolution
 max_height <- 50
-dpi <- 300
+dpi <- plot_dpi()
 if (height > max_height) {
   # Increase DPI proportionally to maintain detail when we reduce height
   dpi <- dpi * (height / max_height)

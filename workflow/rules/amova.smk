@@ -20,8 +20,9 @@ rule amova:
     params:
         strata=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("amova", {}).get("strata", []),
         nperm=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("amova", {}).get("nperm", 999),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("amova", "width"), 12.7),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("amova", "height"), 7.62),
+        width=lambda wildcards: _plot_param(wildcards.project, "amova.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "amova.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "amova.plot", "dpi"),
     conda:
         "../envs/adegenet.yaml"
     log:

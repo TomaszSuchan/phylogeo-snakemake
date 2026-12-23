@@ -145,6 +145,6 @@ p <- p +
   )
 
 message(sprintf("Saving plot to %s ...", output_pdf))
-ggsave_pdf(output_pdf, p, width = plot_width, height = plot_height, dpi = 300)
+ggsave_pdf(output_pdf, p, width = plot_width, height = plot_height)
 saveRDS(p, output_rds)
 message("=== DONE ===")

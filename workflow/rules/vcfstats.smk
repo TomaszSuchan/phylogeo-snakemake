@@ -175,8 +175,9 @@ rule plot_idepth_histogram:
     log:
         "logs/{project}/plot_idepth_histogram_{stage}_{qc_tag}.log",
     params:
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
+        width = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "dpi"),
     conda:
         "../envs/r-plot.yaml"
     threads: 1
@@ -199,8 +200,9 @@ rule plot_ldepth_histogram:
     log:
         "logs/{project}/plot_ldepth_histogram_{stage}_{qc_tag}.log",
     params:
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
+        width = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "dpi"),
     conda:
         "../envs/r-plot.yaml"
     threads: 1

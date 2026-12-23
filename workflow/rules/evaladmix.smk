@@ -124,8 +124,8 @@ rule plot_evaladmix:
     params:
         method = lambda wildcards: _EVALADMIX_PLOT_LABELS[wildcards.method],
         k = lambda wildcards: wildcards.k,
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("evaladmix", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("evaladmix", "height"), 22.86),
+        width = lambda wildcards: _plot_param(wildcards.project, "evaladmix.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "evaladmix.plot", "height"),
     conda:
         "../envs/r-plot.yaml",
     threads: 1
