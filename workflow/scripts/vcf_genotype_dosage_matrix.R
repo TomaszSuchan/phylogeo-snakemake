@@ -51,6 +51,14 @@ if (!all(sample_names %in% indpopdata$Ind)) {
 }
 
 gt <- extract.gt(vcf, element = "GT", as.numeric = FALSE)
+copies <- nchar(gsub("[^/|]", "", gt)) + 1
+wrong <- !is.na(gt) & !grepl(".", gt, fixed = TRUE) & copies != ploidy
+if (ploidy > 1 && any(wrong)) {
+  stop(
+    "Genotype ", gt[wrong][1], " does not have ", ploidy, " allele copies. ",
+    "This analysis needs the same ploidy (parameters.ploidy) in all samples."
+  )
+}
 cat("Converting genotypes to alternate-allele dosages...\n")
 geno_dosage <- apply(gt, c(1, 2), function(x) {
   if (is.na(x) || x %in% c(".", "./.", ".|.")) {
@@ -68,15 +76,6 @@ storage.mode(geno) <- "double"
 if (ploidy == 1L) geno <- pmin(geno, 1)
 rownames(geno) <- sample_names
 colnames(geno) <- rownames(gt)
-
-if (any(geno > ploidy, na.rm = TRUE)) {
-  bad <- geno[geno > ploidy & !is.na(geno)]
-  stop(
-    "Genotype dosages exceed configured ploidy (", ploidy, "). ",
-    "Maximum observed dosage: ", max(bad), ". ",
-    "Set parameters.ploidy to the ploidy of the samples."
-  )
-}
 
 cat("Genotype matrix:", nrow(geno), "individuals x", ncol(geno), " loci\n")
 cat(

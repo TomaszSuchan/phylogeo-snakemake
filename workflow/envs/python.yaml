@@ -7,6 +7,5 @@ dependencies:
   - zstandard
   - numpy=2.3.3
   - scipy
-  - bed-reader
   - vcfpy=0.13.8
   - bcftools=1.22

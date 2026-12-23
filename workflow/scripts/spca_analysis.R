@@ -169,7 +169,8 @@ if (any(is.na(indpopdata$Lat) | is.na(indpopdata$Lon))) {
 
 cat("Loading VCF...\n")
 vcf <- read.vcfR(snakemake@input[["vcf"]], verbose = FALSE)
-gen <- vcfR2genind(vcf, sep = "/")
+source("workflow/scripts/vcf_to_genind.R")
+gen <- vcf_to_genind(vcf)
 cat("genind:", nInd(gen), "individuals,", nLoc(gen), "loci\n")
 
 common <- intersect(indNames(gen), indpopdata$Ind)

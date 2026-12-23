@@ -93,7 +93,8 @@ cat("Reading VCF file...\n")
 vcf <- read.vcfR(vcf_file)
 
 cat("Converting VCF to genind object...\n")
-genind_obj <- vcfR2genind(vcf)
+source("workflow/scripts/vcf_to_genind.R")
+genind_obj <- vcf_to_genind(vcf)
 
 # Get individual names from genind
 ind_names <- indNames(genind_obj)
@@ -130,30 +131,11 @@ cat("Coordinates matched with VCF individuals\n")
 
 cat("Calculating allele frequencies...\n")
 
-# Extract genotype matrix (allele counts: 0, 1, 2)
-gen_matrix <- tab(genind_obj, NA.method = "mean")
-# tab() has one column per allele; keep one per SNP
-gen_matrix <- gen_matrix[, !duplicated(as.character(locFac(genind_obj))), drop = FALSE]
-
-# Convert to allele frequency format for conStruct
-# conStruct expects allele frequencies (proportion of allele 1)
-# For each locus, we need the frequency of the alternate allele
-
-# Get number of loci and individuals
-n_loci <- ncol(gen_matrix)
-n_inds <- nrow(gen_matrix)
-
-cat("Number of loci:", n_loci, "\n")
-cat("Number of individuals:", n_inds, "\n")
-
-# Convert genotype matrix (0, 1, 2) to allele frequencies
-# Each value represents the count of alternate alleles (0=hom ref, 1=het, 2=hom alt)
-# Divide by 2 to get frequency of alternate allele
-allele_freqs <- gen_matrix / 2
-
-# Ensure values are between 0 and 1
-allele_freqs[allele_freqs < 0] <- 0
-allele_freqs[allele_freqs > 1] <- 1
+# Frequency of one allele per SNP within each individual (tab() has one column per allele)
+allele_freqs <- tab(genind_obj, freq = TRUE, NA.method = "mean")
+allele_freqs <- allele_freqs[, !duplicated(as.character(locFac(genind_obj))), drop = FALSE]
+n_loci <- ncol(allele_freqs)
+n_inds <- nrow(allele_freqs)
 
 cat("Allele frequency matrix prepared:", nrow(allele_freqs), "individuals x", ncol(allele_freqs), "loci\n")
 

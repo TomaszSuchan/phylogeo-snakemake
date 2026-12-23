@@ -11,7 +11,7 @@ pytest .test -v
 ```
 
 They run on GitHub after every push and take under a minute. They need snakemake, bcftools,
-vcftools, vcfpy, pandas, numpy and pytest, but no other software used by the analyses. They check that
+vcftools, vcfpy, pandas, numpy, scipy and pytest, but no other software used by the analyses. They check that
 
 - the workflow can be planned with every analysis on (`config_all.yaml`) and each thinning strategy,
 - it continues after the checkpoints, which a plain dry-run does not show,

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Simulate RAD data in ipyrad format for a full test run. Needs msprime and numpy.
 
-    python .test/simulate_rad.py OUTPUT_PREFIX [LOCI_PER_CHROMOSOME]
+    python .test/simulate_rad.py OUTPUT_PREFIX [LOCI_PER_CHROMOSOME] [PLOIDY]
 
-Writes PREFIX.vcf, .loci, .popmap.txt and .popdata.txt: 48 diploids from 6 sites in 2 regions,
+Writes PREFIX.vcf, .loci, .popmap.txt and .popdata.txt: 48 individuals from 6 sites in 2 regions,
 3 chromosomes of 40 Mb, missing data, sites with three alleles, one badly genotyped individual,
-one clone pair (12, 13) and one pair of full siblings (25, 27).
+one clone pair (12, 13) and, in diploids, one pair of full siblings (25, 27).
+PLOIDY is 2 (default), 4, or 2,4 for alternating diploids and tetraploids in every site.
 """
 import sys
 
@@ -14,6 +15,7 @@ import numpy as np
 
 prefix = sys.argv[1]
 n_loci = int(sys.argv[2]) if len(sys.argv) > 2 else 1800
+ploidies = [int(p) for p in sys.argv[3].split(",")] if len(sys.argv) > 3 else [2]
 SITES = [
     ("Dolina-A", "Západ (W)", 49.23, 19.98), ("Dolina-B", "Západ (W)", 49.20, 20.05),
     ("Dolina-C", "Západ (W)", 48.90, 19.40), ("Hora_D", "East", 48.95, 21.50),
@@ -35,6 +37,7 @@ names = [f"{site}-{i + 1:02d}" for site, *_ in SITES for i in range(PER_SITE)]
 n = len(names)
 missingness = rng.uniform(0.02, 0.12, n)
 missingness[5] = 0.6
+copies = [ploidies[i % len(ploidies)] for i in range(n)]
 
 demography = msprime.Demography()
 for population in ("A", "B", "C", "D", "E", "F", "West", "East", "Root"):
@@ -44,9 +47,17 @@ demography.add_population_split(time=600, derived=["D", "E", "F"], ancestral="Ea
 demography.add_population_split(time=2500, derived=["West", "East"], ancestral="Root")
 
 
+def consensus(alleles):
+    """IUPAC code as in the .loci file; N for more than two alleles, as in ipyrad."""
+    different = set(alleles)
+    return alleles[0] if len(different) == 1 else IUPAC.get(frozenset(different), "N")
+
+
 def add_relatives(genotype, position):
-    genotype = genotype.copy()
-    genotype[13] = genotype[12]
+    if copies[12] == copies[13]:
+        genotype[13] = genotype[12]
+    if ploidies != [2]:
+        return genotype
     phase = (position // 13_000_000) % 2
     genotype[25] = genotype[24][phase], genotype[26][1 - phase]
     genotype[27] = genotype[24][phase], genotype[26][phase]
@@ -60,7 +71,8 @@ with open(prefix + ".vcf", "w") as vcf, open(prefix + ".loci", "w") as loci:
         starts = np.sort(rng.choice(np.arange(10, LENGTH // 1000 - 10), n_loci, replace=False)) * 1000
         starts += rng.integers(0, 700, n_loci)
         trees = msprime.sim_ancestry(
-            dict.fromkeys("ABCDEF", PER_SITE), demography=demography, sequence_length=LENGTH,
+            [msprime.SampleSet(1, population="ABCDEF"[i // PER_SITE], ploidy=copies[i]) for i in range(n)],
+            demography=demography, sequence_length=LENGTH,
             recombination_rate=2.5e-8, random_seed=chrom,
         )
         # Mutations only inside the RAD loci
@@ -68,7 +80,7 @@ with open(prefix + ".vcf", "w") as vcf, open(prefix + ".loci", "w") as loci:
         rates = msprime.RateMap(position=breaks, rate=np.append(np.tile([0, 2.5e-7], n_loci), 0))
         variants = {}
         for v in msprime.sim_mutations(trees, rate=rates, random_seed=chrom, model=msprime.JC69()).variants():
-            variants[int(v.site.position)] = np.array(v.alleles)[v.genotypes].reshape(n, 2)
+            variants[int(v.site.position)] = np.split(np.array(v.alleles)[v.genotypes], np.cumsum(copies)[:-1])
         for start in starts:
             missing = rng.random(n) < missingness
             sequences = np.tile(rng.choice(list("ACGT"), WIDTH), (n, 1))
@@ -77,15 +89,15 @@ with open(prefix + ".vcf", "w") as vcf, open(prefix + ".loci", "w") as loci:
                 if start + column not in variants:
                     continue
                 genotype = add_relatives(variants[start + column], start)
-                sequences[:, column] = [a if a == b else IUPAC[frozenset((a, b))] for a, b in genotype]
-                alleles, counts = np.unique(genotype[~missing], return_counts=True)
+                sequences[:, column] = [consensus(alleles) for alleles in genotype]
+                alleles, counts = np.unique(np.concatenate([g for g, absent in zip(genotype, missing) if not absent]), return_counts=True)
                 if len(alleles) < 2:
                     continue
                 order = list(alleles[np.argsort(-counts)])
                 marks[column] = "*" if counts.min() > 1 else "-"
                 depth = rng.poisson(20, n) + 6
                 calls = [
-                    "./.:0:0,0,0,0" if absent
+                    "/".join("." * len(pair)) + ":0:0,0,0,0" if absent
                     else "/".join(map(str, sorted(order.index(a) for a in pair))) + f":{dp}:0,0,0,0"
                     for pair, absent, dp in zip(genotype, missing, depth)
                 ]

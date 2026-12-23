@@ -1,6 +1,6 @@
 """
 Rules for phylogenetic network inference and visualization using NeighborNet.
-NeighborNet is inferred from the p-distance genetic distance matrix via fastnntr.
+NeighborNet is inferred from the Kosman distance matrix via fastnntr.
 """
 
 rule install_fastnntr:
@@ -28,19 +28,19 @@ rule install_fastnntr:
         touch {output}
         """
 
-rule neighbornet_pdistance:
+rule neighbornet_kosman:
     """
-    Build a NeighborNet network from the p-distance genetic distance matrix.
+    Build a NeighborNet network from the Kosman distance matrix.
     """
     input:
-        dist=rules.p_distance.output.dist,
+        dist=rules.genetic_distances.output.kosman,
         install=rules.install_fastnntr.output
     output:
-        net="results/{project}/neighbornet/{project}.pdistance.neighbornet.rds"
+        net="results/{project}/neighbornet/{project}.kosman.neighbornet.rds"
     log:
-        "logs/{project}/neighbornet_pdistance.log"
+        "logs/{project}/neighbornet_kosman.log"
     benchmark:
-        "benchmarks/{project}/neighbornet_pdistance.txt"
+        "benchmarks/{project}/neighbornet_kosman.txt"
     params:
         ordering_method=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("neighbornet", {}).get("ordering_method", "closest-pair"),
         inference_method=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("neighbornet", {}).get("inference_method", "active-set"),
@@ -59,13 +59,13 @@ rule plot_neighbornet:
     Plot NeighborNet with tip colors from a configured indpopdata column.
     """
     input:
-        net=rules.neighbornet_pdistance.output.net,
+        net=rules.neighbornet_kosman.output.net,
         indpopdata=rules.generate_popdata.output.indpopdata
     output:
-        pdf_with_tip_labels="results/{project}/neighbornet/plots/{project}.pdistance.neighbornet-{color_by}.with_tip_labels.pdf",
-        pdf_no_tip_labels="results/{project}/neighbornet/plots/{project}.pdistance.neighbornet-{color_by}.no_tip_labels.pdf",
-        pdf_phangorn="results/{project}/neighbornet/plots/{project}.pdistance.neighbornet-{color_by}.phangorn.pdf",
-        rds="results/{project}/neighbornet/plots/{project}.pdistance.neighbornet-{color_by}.rds",
+        pdf_with_tip_labels="results/{project}/neighbornet/plots/{project}.kosman.neighbornet-{color_by}.with_tip_labels.pdf",
+        pdf_no_tip_labels="results/{project}/neighbornet/plots/{project}.kosman.neighbornet-{color_by}.no_tip_labels.pdf",
+        pdf_phangorn="results/{project}/neighbornet/plots/{project}.kosman.neighbornet-{color_by}.phangorn.pdf",
+        rds="results/{project}/neighbornet/plots/{project}.kosman.neighbornet-{color_by}.rds",
     log:
         "logs/{project}/plot_neighbornet_{color_by}.log"
     params:

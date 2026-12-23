@@ -33,7 +33,8 @@ cat("Reading VCF file...\n")
 vcf <- read.vcfR(vcf_file)
 
 cat("Converting VCF to genind object...\n")
-genind_obj <- vcfR2genind(vcf)
+source("workflow/scripts/vcf_to_genind.R")
+genind_obj <- vcf_to_genind(vcf)
 
 # Get individual names
 ind_names <- indNames(genind_obj)
@@ -121,8 +122,8 @@ cat("Hierarchical formula:", hier_formula_str, "\n")
 # Calculate genetic distance with mean imputation
 cat("Calculating genetic distance matrix (with mean imputation of missing data)...\n")
 
-# Extract genotype matrix with mean imputation
-gen_matrix <- tab(genind_obj, NA.method = "mean")
+# Allele frequencies within individuals, with mean imputation
+gen_matrix <- tab(genind_obj, freq = TRUE, NA.method = "mean")
 
 # Missing data before imputation. Loci can have different numbers of alleles.
 first_allele <- !duplicated(as.character(locFac(genind_obj)))

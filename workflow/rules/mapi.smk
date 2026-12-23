@@ -5,7 +5,7 @@ rule mapi_analysis:
     permutation tests to generate spatial grid results and significance tails.
     """
     input:
-        euclidean_dist=rules.euclidean_distance.output.dist,
+        euclidean_dist=rules.genetic_distances.output.euclidean,
         indpopdata=rules.generate_popdata.output.indpopdata,
     output:
         mapi_gpkg="results/{project}/mapi/{project}.mapi_results.gpkg",

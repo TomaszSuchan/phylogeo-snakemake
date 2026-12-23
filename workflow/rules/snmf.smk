@@ -83,8 +83,8 @@ rule snmf_genotypes:
                     d = (dosage > 0) ? 1 : 0
                 }} else {{
                     d = dosage
-                    if (d > ploidy) {{
-                        printf("Genotype dosages exceed configured ploidy (%d). GT=%s dosage=%d\n", ploidy, gt, d) > "/dev/stderr"
+                    if (nalleles != ploidy) {{
+                        printf("Genotype %s does not have %d allele copies. This analysis needs the same ploidy (parameters.ploidy) in all samples.\n", gt, ploidy) > "/dev/stderr"
                         exit 1
                     }}
                 }}

@@ -131,7 +131,7 @@ def test_polyploids_stop_diploid_analyses(tmp_path, workdir):
     changes = {"ploidy": 4, "relatedness_filtering": {"enabled": False}}
     bad = sh(f"snakemake -n -q --configfile {config_file(tmp_path, changes, ['admixture', 'snmf'])}", workdir)
     assert bad.returncode != 0 and "analyses.admixture" in bad.stdout + bad.stderr
-    good = sh(f"snakemake -n -q --configfile {config_file(tmp_path, changes, ['snmf', 'treemix'])}", workdir)
+    good = sh(f"snakemake -n -q --configfile {config_file(tmp_path, changes, ['snmf', 'treemix', 'structure', 'pcoa', 'amova'])}", workdir)
     assert good.returncode == 0, good.stdout + good.stderr
 
 
@@ -232,3 +232,48 @@ def test_snp_alignment(tmp_path, workdir):
     samples = sh(f"bcftools query -l {vcf}", workdir).stdout.split()
     expected = {n: "".join("N" if "." in g else g[0] for g in col) for n, col in zip(samples, zip(*rows))}
     assert sequences == expected
+
+
+# --- Polyploids ------------------------------------------------------------------------------------
+
+
+def small_vcf(path, *rows):
+    """VCF with the samples a (4x), b (4x) and c (2x)."""
+    header = '##fileformat=VCFv4.2\n##contig=<ID=1>\n##FORMAT=<ID=GT,Number=1,Type=String,Description="GT">\n'
+    columns = "#CHROM POS ID REF ALT QUAL FILTER INFO FORMAT a b c".replace(" ", "\t")
+    lines = ["\t".join(["1", str(i + 1), ".", "A", "C", ".", ".", ".", "GT", *row.split()]) for i, row in enumerate(rows)]
+    path.write_text(header + "\n".join([columns, *lines]) + "\n")
+    return path
+
+
+MIXED_PLOIDY = ("0/0/0/1 0/0/1/1 0/1", "1/1/1/1 ./././. 0/0")
+
+
+def test_structure_file_has_one_row_per_allele_copy(tmp_path):
+    vcf, out = small_vcf(tmp_path / "in.vcf", *MIXED_PLOIDY), tmp_path / "out.str"
+    run = sh(f"python workflow/scripts/vcf_to_structure.py --vcf {vcf} --out {out} --ploidy 4")
+    assert run.returncode == 0, run.stderr
+    rows = [line.split() for line in out.read_text().splitlines()]
+    assert [row[0] for row in rows] == list("aaaabbbbcccc")
+    assert [row[2] for row in rows] == "1 1 1 2 1 1 2 2 1 2 -9 -9".split()
+    assert [row[3] for row in rows] == "2 2 2 2 -9 -9 -9 -9 1 1 -9 -9".split()
+    assert sh(f"python workflow/scripts/vcf_to_structure.py --vcf {vcf} --out {out} --ploidy 2").returncode != 0
+
+
+def test_distances_use_the_ploidy_of_each_genotype(tmp_path):
+    vcf = small_vcf(tmp_path / "in.vcf", *MIXED_PLOIDY)
+    out = {name: str(tmp_path / name) for name in ("kosman", "euclidean", "avgsquared")}
+    code = f"""
+import runpy, builtins
+from types import SimpleNamespace as N
+builtins.snakemake = N(input=N(vcf={str(vcf)!r}), output=N(**{out!r}), log=[{str(tmp_path / "log")!r}])
+runpy.run_path("workflow/scripts/calculate_genetic_distances.py")
+"""
+    run = subprocess.run(["python", "-c", code], cwd=REPO, capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+    k = [line.split("\t")[1:] for line in Path(out["kosman"]).read_text().splitlines()[1:]]
+    # a = 0.25 and 1, b = 0.5 and missing, c = 0.5 and 0
+    assert [float(k[i][j]) for i, j in ((0, 1), (0, 2), (1, 2))] == pytest.approx([0.25, 0.625, 0])
+    e = [line.split("\t")[1:] for line in Path(out["euclidean"]).read_text().splitlines()[1:]]
+    assert float(e[0][2]) == pytest.approx((0.5**2 + 2**2) ** 0.5)
+    assert float(e[0][1]) == pytest.approx((0.5**2 + 1**2) ** 0.5)

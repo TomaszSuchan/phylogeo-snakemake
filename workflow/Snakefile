@@ -1268,9 +1268,10 @@ def _validate_moved_keys():
 _validate_moved_keys()
 
 # Analyses that accept genotypes of any ploidy. All others assume diploids; some of
-# them (PLINK, the STRUCTURE export) would silently turn polyploid genotypes into missing data.
+# them (PLINK) would silently turn polyploid genotypes into missing data.
 _ANY_PLOIDY = {
-    "tess3", "snmf", "alstructure", "dapc", "treemix",
+    "structure", "tess3", "snmf", "alstructure", "construct", "dapc", "spca", "treemix",
+    "gen_dist", "pcoa", "neighbornet", "mapi", "amova",
     "iqtree", "iqtree_trimal", "iqtree_robust", "njtree",
 }
 
@@ -1473,7 +1474,8 @@ def _project_targets(project):
         )
         add("structure/~.structure.K{k}.Qmatrix.txt", k=k_values)
         add("structure/~.K_aligned.pdf")
-        add("structure/plots/~.evanno_plot.{ext}", ext=_PDF_RDS)
+        if len(k_values) >= 3 and params["structure"]["replicates"] >= 2:  # needed for delta K
+            add("structure/plots/~.evanno_plot.{ext}", ext=_PDF_RDS)
         add_ancestry("structure", plot_k)
     if on("faststructure"):
         add("faststructure/~.faststructure.{k}.{x}", k=k_values, x=("meanQ", "meanP"))
@@ -1577,15 +1579,15 @@ def _project_targets(project):
         else:
             add("winpca/~.winpca_plots.done")
     if on("gen_dist"):
-        add("gen_dist/~.{x}_distance.tsv", x=("kosman", "euclidean", "p", "avgsquared"))
+        add("gen_dist/~.{x}_distance.tsv", x=("euclidean", "kosman", "avgsquared"))
     if on("pcoa"):
         for distance in ("euclidean", "kosman", "avgsquared"):
             add(f"PCoA/~.PCoA_{distance}.{{x}}", x=("eigvecs", "eigvals"))
             add_pca("PCoA", f"PCoA_{distance}")
     if on("neighbornet"):
-        add("neighbornet/~.pdistance.neighbornet.rds")
+        add("neighbornet/~.kosman.neighbornet.rds")
         add(
-            "neighbornet/plots/~.pdistance.neighbornet-{color_by}.{x}",
+            "neighbornet/plots/~.kosman.neighbornet-{color_by}.{x}",
             color_by=_neighbornet_color_by_columns(params),
             x=("with_tip_labels.pdf", "no_tip_labels.pdf", "phangorn.pdf", "rds"),
         )

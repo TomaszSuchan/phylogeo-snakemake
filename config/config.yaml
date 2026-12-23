@@ -11,8 +11,12 @@ parameters: &global_params
   
   ## Ploidy of the samples: 2 for diploids, 4 for tetraploids, and so on.
   # 1 for haploids, including haploids or inbred lines written as 0/0 and 1/1.
-  # Above 2, only these analyses can be used: tess3, snmf, alstructure, dapc, treemix,
-  # iqtree, iqtree_trimal, iqtree_robust, njtree. The workflow stops if others are enabled.
+  # Above 2, only these analyses can be used; the workflow stops if others are enabled:
+  # - samples may differ in ploidy (set the highest one): structure, construct, spca, treemix,
+  #   gen_dist, pcoa, neighbornet, mapi, amova, iqtree, iqtree_trimal, iqtree_robust, njtree
+  # - all samples must have this ploidy: snmf, tess3, alstructure, dapc
+  # The VCF must contain polyploid genotypes such as 0/0/0/1. ipyrad writes diploid genotypes
+  # for all samples, so keep 2 for its output.
   ploidy: 2
 
   ## Population data file
@@ -116,9 +120,9 @@ parameters: &global_params
   # emupca: Standalone EMU PCA for low-coverage or uncertain genotypes.
   # pcaone_emu: PCAone EMU mode for PCA with missing genotype modelling.
   # pcaone_miss: PCAone sensitivity runs across missing-data thresholds.
-  # gen_dist: Pairwise Euclidean, Kosman, average-squared, and p-distance matrices.
-  # pcoa: Principal coordinates analysis from the Euclidean distance matrix.
-  # neighbornet: Split network from p-distance genetic distances.
+  # gen_dist: Pairwise Kosman, Euclidean and average-squared distance matrices.
+  # pcoa: Principal coordinates analysis from the three distance matrices.
+  # neighbornet: Split network from Kosman distances.
   # pixy: Nucleotide diversity, FST, and dXY from variant/invariant sites.
   # relatedness: Whole-sample (KING, PC-Relate) and within-population relatedness (+ network plots).
   # roh: Runs of homozygosity calls and group summaries.
@@ -639,7 +643,7 @@ parameters: &global_params
     window_size_dxy: 1000000     # window size for dxy
 
   ## NeighborNet parameters
-  # Split network from p-distance genetic distances (fastnntr).
+  # Split network from Kosman distances (fastnntr).
   neighbornet:
     color_by: ["Site"]   # columns in indpopdata used to color tips
     ordering_method: "closest-pair"  # multiway | closest-pair (SplitsTree6-style: multiway)
@@ -965,9 +969,9 @@ projects:
       tess3: false            # Spatially regularized ancestry estimation with tess3r.
       snmf: false             # Fast IBD-robust ancestry estimation with sNMF (LEA), cross-entropy K selection.
       alstructure: false     # Likelihood-free ancestry estimation (ALStructure) with native K estimation (estimate_d).
-      gen_dist: false         # Pairwise Euclidean and p-distance matrices from SNP genotypes.
+      gen_dist: false         # Pairwise Kosman, Euclidean and average-squared distance matrices.
       pcoa: false             # Principal coordinates analysis from the Euclidean distance matrix.
-      neighbornet: false      # Split network from p-distance genetic distances.
+      neighbornet: false      # Split network from Kosman distances.
       mapi: false             # Spatial MAPI maps of unusually high/low genetic distances.
       pcaone: false           # Fast PCA from the final PLINK SNP dataset.
       emupca: false           # Standalone EMU PCA for low-coverage or uncertain genotypes.
@@ -1033,9 +1037,9 @@ projects:
   #     emupca: false           # Standalone EMU PCA for low-coverage or uncertain genotypes.
   #     pcaone_emu: false       # PCAone EMU mode for PCA with missing genotype modelling.
   #     pcaone_miss: false      # PCAone sensitivity runs across missing-data thresholds.
-  #     gen_dist: true          # Pairwise Euclidean and p-distance matrices from SNP genotypes.
+  #     gen_dist: true          # Pairwise Kosman, Euclidean and average-squared distance matrices.
   #     pcoa: true              # Principal coordinates analysis from the Euclidean distance matrix.
-  #     neighbornet: true       # Split network from p-distance genetic distances.
+  #     neighbornet: true       # Split network from Kosman distances.
   #
   #     # Diversity, relatedness, spatial, and phylogenetic analyses.
   #     pixy: true              # Nucleotide diversity, FST, and dXY from variant/invariant sites.

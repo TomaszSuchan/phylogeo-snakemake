@@ -377,6 +377,7 @@ n_snps_biallelic = vcf_stats_biallelic.get("variants", "[N_SNPS]")
 
 # ── dataset label from thinning strategy ─────────────────────────────────────
 
+ploidy = int(_req_path(p, "ploidy", project=project))
 thinning_strat = _req_path(p, "thinning_strategy", project=project)
 DATASET = {
     "thinning":   "unlinked biallelic SNP dataset",
@@ -671,7 +672,7 @@ if analyses.get("structure", False):
         f"each individual to derive ancestry from more than one cluster "
         f"(NOADMIX = 0), with correlated allele frequencies among clusters "
         f"(FREQSCORR = 1) and the admixture parameter alpha inferred from the data "
-        f"(INFERALPHA = 1). For each value of K = {k_tested}, "
+        f"(INFERALPHA = 1){'' if ploidy == 2 else f' and PLOIDY = {ploidy}'}. For each value of K = {k_tested}, "
         f"{reps} independent replicate runs were performed, each comprising a "
         f"burn-in of {int(burnin):,} Markov chain Monte Carlo (MCMC) iterations "
         f"discarded to allow convergence, followed by {int(numreps):,} iterations "
@@ -721,7 +722,6 @@ if analyses.get("tess3", False):
     reps = _req(tp, "replicates", project=project, prefix=("tess3",))
     max_iter = _req(tp, "max_iteration", project=project, prefix=("tess3",))
     tol = _req(tp, "tolerance", project=project, prefix=("tess3",))
-    ploidy = _req(p, "ploidy", project=project)
     method = _req(tp, "method", project=project, prefix=("tess3",))
     mask = _req(tp, "mask", project=project, prefix=("tess3",))
     crossvalid = bool(_req(tp, "crossvalid", project=project, prefix=("tess3",)))
@@ -760,7 +760,6 @@ if analyses.get("snmf", False):
     sp = _req_path(p, "snmf", project=project)
     reps      = _req(sp, "repetitions", project=project, prefix=("snmf",))
     alpha     = _req(sp, "alpha", project=project, prefix=("snmf",))
-    ploidy    = _req(p, "ploidy", project=project)
     tol       = _req(sp, "tolerance", project=project, prefix=("snmf",))
     iters     = _req(sp, "iterations", project=project, prefix=("snmf",))
     pct       = _req(sp, "percentage", project=project, prefix=("snmf",))
@@ -789,7 +788,6 @@ if analyses.get("snmf", False):
 
 if analyses.get("alstructure", False):
     ap = _req_path(p, "alstructure", project=project)
-    a_ploidy = _req(p, "ploidy", project=project)
     a_svd    = _req(ap, "svd_method", project=project, prefix=("alstructure",))
     a_order  = _req(ap, "order_method", project=project, prefix=("alstructure",))
     struct_parts.append(
@@ -797,7 +795,7 @@ if analyses.get("alstructure", False):
         f"{vn(versions,'alstructure')} (Cabreros & Storey 2019), a likelihood-free estimator of the same PSD "
         f"admixture model, on the {dataset_label} ({n_snps} SNPs, {n_samples} "
         f"individuals). Genotypes were converted from VCF GT fields to "
-        f"alternate-allele dosages (0–{a_ploidy}); missing genotypes were "
+        f"alternate-allele dosages (0–{ploidy}); missing genotypes were "
         f"imputed by per-locus means within ALStructure (the package default, "
         f"required for the spectral estimation algorithm). ALStructure estimates "
         f"the latent admixture subspace "
@@ -1293,46 +1291,22 @@ if div_parts:
 
 dist_parts = []
 
-# Dosage distances (Kosman, Euclidean, average squared) are targets of gen_dist
-# and are also built whenever PCoA is enabled, even if gen_dist itself is off.
-# The p-distance is a gen_dist (and NeighborNet) target only.
-_dosage_clause = (
-    f"Because distance-based methods do not assume that markers are unlinked, "
-    f"three dosage-based distances were calculated from the biallelic SNP dataset "
-    f"({n_snps_biallelic} SNPs, {n_samples} individuals), read from PLINK binary "
-    f"files via the bed-reader library: "
-    f"(i) the Kosman-Leonard distance (Kosman & Leonard 2005), a distance "
-    f"designed for diploid codominant markers that scores heterozygotes as "
-    f"intermediate between the two homozygotes and averages per-locus "
-    f"dissimilarities over loci scored in both individuals; "
-    f"(ii) the Euclidean distance between per-SNP allele-dosage vectors "
-    f"(coded 0, 1, 2 for the number of copies of the alternate allele), with "
-    f"missing genotypes replaced by the per-SNP mean; and "
-    f"(iii) the average squared genotype difference (the bed2diffs formulation "
-    f"of EEMS; Petkova et al. 2016), in which similarity is the genotype Gram "
-    f"matrix divided by the number of sites and the pairwise difference is "
-    f"s_ii + s_jj - 2 s_ij."
-)
-_pdist_clause = (
-    f"In addition, a pairwise p-distance was computed from the "
-    f"all-SNP dataset ({_fmt_int(vcf_stats_filtered.get('variants', '[NA]'))} "
-    f"variant sites, {n_samples} individuals), which was not thinned, "
-    f"as the pairwise mean of |g_i - g_j| / 2 over biallelic variant "
-    f"sites scored in both individuals (multiallelic sites excluded)."
-)
-if analyses.get("gen_dist", False):
+if any(analyses.get(a, False) for a in ("gen_dist", "pcoa", "neighbornet", "mapi")):
+    dosage = "0, 1, 2" if ploidy == 2 else "twice the frequency of the alternate allele within the individual"
     dist_parts.append(
         f"To summarise overall genetic similarity among individuals independently "
-        f"of any population model, four complementary pairwise genetic distance "
-        f"matrices were computed with custom Python scripts. {_dosage_clause} "
-        f"{_pdist_clause}"
-    )
-elif analyses.get("pcoa", False):
-    dist_parts.append(
-        f"To summarise overall genetic similarity among individuals independently "
-        f"of any population model, and as input to the principal coordinates "
-        f"analysis above, pairwise genetic distance matrices were computed with "
-        f"custom Python scripts. {_dosage_clause}"
+        f"of any population model, pairwise genetic distances were computed with a "
+        f"custom Python script. Because distance-based methods do not assume that "
+        f"markers are unlinked, all biallelic SNPs were used without thinning "
+        f"({n_snps_biallelic} SNPs, {n_samples} individuals). With the genotypes g coded as "
+        f"{dosage}, three distances were calculated: "
+        f"(i) the Kosman-Leonard distance (Kosman & Leonard 2005), the share of allele "
+        f"copies that differ between two individuals, |g_i - g_j| / 2, averaged over the "
+        f"SNPs genotyped in both (for biallelic SNPs this is identical to the p-distance "
+        f"between genotypes); (ii) the Euclidean distance, with missing genotypes replaced "
+        f"by the mean of the SNP; and (iii) the average squared difference (the "
+        f"bed2diffs formulation of EEMS; Petkova et al. 2016), which is the squared "
+        f"Euclidean distance divided by the number of SNPs."
     )
 
 if analyses.get("neighbornet", False):
@@ -1341,20 +1315,6 @@ if analyses.get("neighbornet", False):
     nn_order  = _req(nn, "ordering_method", project=project, prefix=("neighbornet",))
     nn_infer  = _req(nn, "inference_method", project=project, prefix=("neighbornet",))
     color_str = ", ".join(nn_color) if isinstance(nn_color, list) else nn_color
-    # If the genetic-distance section above already defined the p-distance, refer
-    # back to it; otherwise describe its computation here so this paragraph is
-    # self-contained.
-    if analyses.get("gen_dist", False):
-        pdist_clause = "the p-distance matrix described above"
-    else:
-        pdist_clause = (
-            f"a pairwise p-distance matrix, computed with a custom Python script "
-            f"from the all-SNP dataset "
-            f"({_fmt_int(vcf_stats_filtered.get('variants', '[NA]'))} variant sites, "
-            f"{n_samples} individuals), which was not thinned, as the pairwise mean of "
-            f"|g_i - g_j| / 2 over biallelic variant sites scored in both individuals "
-            f"(multiallelic sites excluded)"
-        )
     dist_parts.append(
         f"To visualise relationships among individuals while allowing for "
         f"conflicting or reticulate signal (which a strictly bifurcating tree "
@@ -1362,7 +1322,7 @@ if analyses.get("neighbornet", False):
         f"was constructed with the fastnntr R package (Newell & McMaster 2025; "
         f"Fast-NNT v0.2.5), using {nn_order} ordering and {nn_infer} split-weight "
         f"inference, with tips coloured by {color_str}. The network was built from "
-        f"{pdist_clause}, and drawn from phangorn's planar split-graph coordinates "
+        f"the Kosman-Leonard distance matrix, and drawn from phangorn's planar split-graph coordinates "
         f"(tanggle::ggsplitnet), alongside phangorn's reference plot.networx rendering."
     )
 
@@ -2016,7 +1976,7 @@ if analyses.get("amova", False):
         "https://doi.org/10.7717/peerj.281"
     )
 
-if analyses.get("gen_dist", False) or analyses.get("pcoa", False):
+if any(analyses.get(a, False) for a in ("gen_dist", "pcoa", "neighbornet", "mapi")):
     refs["kosman"] = (
         "Kosman, E. & Leonard, K.J. (2005). Similarity coefficients for molecular "
         "markers in studies of genetic relationships between individuals. "

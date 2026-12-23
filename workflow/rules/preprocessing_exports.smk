@@ -58,45 +58,14 @@ rule vcf_to_plink:
               --double-id &> {log}
         """
 
-# Rule to convert the un-thinned biallelic SNP VCF to PLINK format.
-# Used by the genetic-distance analyses (Euclidean/Kosman/avg-squared), which
-# do not assume unlinked markers and benefit from the full biallelic SNP set
-# rather than the one-SNP-per-locus thinned set. Filtering is whatever
-# vcf_filtering applied.
-rule vcf_to_plink_biallelic:
-    input:
-        vcf = rules.select_biallelic.output.biallelic_vcf
-    output:
-        bed = "results/{project}/filtered_data/{project}.biallelic.bed",
-        bim = "results/{project}/filtered_data/{project}.biallelic.bim",
-        fam = "results/{project}/filtered_data/{project}.biallelic.fam"
-    log:
-        "logs/{project}/vcf_to_plink_biallelic.log"
-    benchmark:
-        "benchmarks/{project}/vcf_to_plink_biallelic.txt"
-    params:
-        output_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic"
-    conda:
-        "../envs/plink.yaml"
-    threads: lambda wildcards: _res(wildcards, "default", "threads")
-    resources:
-        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
-        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
-    shell:
-        """
-        plink --vcf {input.vcf} \
-              --make-bed \
-              --out {params.output_prefix} \
-              --allow-extra-chr 0 \
-              --double-id &> {log}
-        """
-
 # Rule to convert filtered VCF to STRUCTURE format
 rule vcf_to_structure:
     input:
         vcf = rules.analysis_snps.output.vcf
     output:
         str = "results/{project}/filtered_data/{project}.analysis_snps.str"
+    params:
+        ploidy = lambda wildcards: _ploidy(wildcards.project)
     log:
         "logs/{project}/vcf_to_structure.log"
     benchmark:
@@ -111,6 +80,7 @@ rule vcf_to_structure:
         """
         python workflow/scripts/vcf_to_structure.py \
             --vcf {input.vcf} \
+            --ploidy {params.ploidy} \
             --out {output.str} &> {log}
         """
 

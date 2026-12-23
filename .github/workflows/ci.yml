@@ -16,7 +16,7 @@ jobs:
           micromamba-version: "2.3.3-0"
           environment-name: ci
           create-args: >-
-            -c conda-forge -c bioconda snakemake>=8 bcftools=1.22 vcftools vcfpy pandas numpy pytest
+            -c conda-forge -c bioconda snakemake>=8 bcftools=1.22 vcftools vcfpy pandas numpy scipy pytest
           init-shell: bash
           cache-environment: true
 

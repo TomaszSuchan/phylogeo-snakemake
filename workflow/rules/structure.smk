@@ -1,23 +1,12 @@
 import hashlib
 
-# Function to parse .ustr file and get NIND and NLOCI
-def get_ustr_info(ustr_file):
-    """Parse .ustr file to get number of individuals and loci"""
-    with open(ustr_file, 'r') as f:
-        lines = f.readlines()
+def _structure_size(wildcards, input):
+    """Numbers of individuals and loci in the STRUCTURE file."""
+    with open(input.ustr) as rows:
+        n_loci = len(next(rows).split("\t")) - 2  # without the name and the extra column
+        n_rows = 1 + sum(1 for _ in rows)
+    return n_rows // _ploidy(wildcards.project), n_loci
 
-    nind = 0
-    nloci = 0
-    for i, line in enumerate(lines):
-        if line.strip():  # skip empty lines
-            if nloci == 0:  # first data line
-                # Count loci from first line (excluding individual name and pop info)
-                parts = line.strip().split('\t')
-                nloci = len(parts) - 2  # subtract individual name and extra column
-            nind += 1
-
-    nind = nind // 2  # each individual has 2 lines in STRUCTURE format
-    return nind, nloci
 
 def generate_unique_seed(wildcards):
     """Generate a deterministic but unique seed based on wildcards"""
@@ -39,9 +28,10 @@ rule structure:
         "benchmarks/{project}/structure.K{k}.R{r}.txt"
     params:
         mainparams = "data/mainparams",
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         extraparams = "data/extraparams",
-        nind = lambda wildcards, input: get_ustr_info(input.ustr)[0],
-        nloci = lambda wildcards, input: get_ustr_info(input.ustr)[1],
+        nind = lambda wildcards, input: _structure_size(wildcards, input)[0],
+        nloci = lambda wildcards, input: _structure_size(wildcards, input)[1],
         basename = lambda wildcards: f"results/{wildcards.project}/structure/{wildcards.project}.structure.K{wildcards.k}.R{wildcards.r}",
         seed = lambda wildcards: generate_unique_seed(wildcards)
     conda:
@@ -52,15 +42,18 @@ rule structure:
         runtime = lambda wildcards: _res(wildcards, "structure", "runtime")
     shell:
         """
+        # PLOIDY has no command-line option
+        sed 's/^#define PLOIDY .*/#define PLOIDY {params.ploidy}/' {params.mainparams} > {params.basename}.mainparams
         structure \
             -K {wildcards.k} \
             -L {params.nloci} \
             -N {params.nind} \
-            -m {params.mainparams} \
+            -m {params.basename}.mainparams \
             -e {params.extraparams} \
             -i {input.ustr} \
             -o {params.basename} \
             -D {params.seed}
+        rm {params.basename}.mainparams
         """
 
 # Summarize STRUCTURE runs with pophelper and output Q matrix for mapmixture
