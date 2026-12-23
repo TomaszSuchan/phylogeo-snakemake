@@ -1,7 +1,7 @@
 # OrientAGraph historical population graph inference
 # _treemix_migration_edges_from_params, _treemix_bootstrap_config_from_params, and
 # _treemix_bootstrap_enabled_from_params are defined in the Snakefile so that
-# get_all_targets() can call them without a forward dependency on this include.
+# _project_targets() can call them without a forward dependency on this include.
 
 
 def _treemix_params(wildcards):

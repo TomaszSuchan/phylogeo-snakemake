@@ -58,14 +58,6 @@ rule iqtree_robust:
 _IQTREE_PLOT_TAGS_STANDARD = ("iqtree", "iqtree_trimal")
 _IQTREE_PLOT_TAGS_ROBUST = ("iqtree_robust", "iqtree_trimal_robust")
 
-_IQTREE_PLOT_BENCHMARK = {
-    "iqtree": "plot_tree.txt",
-    "iqtree_robust": "plot_tree_robust.txt",
-    "iqtree_trimal": "iqtree_trimal_plot.txt",
-    "iqtree_trimal_robust": "iqtree_trimal_robust_plot.txt",
-}
-
-
 def _iqtree_plot_treefile_standard(wildcards):
     project = wildcards.project
     tag = wildcards.iqtree_plot_tag

@@ -12,7 +12,7 @@ rule stairwayplot2_install:
     output:
         stairbuilder=".snakemake/stairwayplot2/stairway_plot_es/Stairbuilder.class",
     params:
-        url="https://github.com/xiaoming-liu/stairway-plot-v2/raw/master/stairway_plot_v2.2.zip",
+        url="https://raw.githubusercontent.com/xiaoming-liu/stairway-plot-v2/master/stairway_plot_v2.2.zip",
     log:
         "logs/stairwayplot2_install.log"
     conda:

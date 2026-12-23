@@ -259,7 +259,7 @@ rule winpca_chromplot:
 rule winpca_genomeplot:
     """
     Genome-wide HTML plots combining windowed PC scores across selected chromosomes.
-    Requires at least two chromosomes (see get_all_targets / aggregate rule).
+    Requires at least two chromosomes (see _project_targets / aggregate rule).
     """
     input:
         pca_tables = _winpca_genomeplot_inputs,

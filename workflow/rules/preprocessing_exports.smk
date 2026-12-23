@@ -152,7 +152,6 @@ rule missing_vcf_to_plink:
     benchmark:
         "benchmarks/{project}/missing_vcf_to_plink_{miss}.txt"
     params:
-        miss = lambda wildcards: wildcards.miss,
         output_prefix = "results/{project}/filtered_data/{project}.analysis_snps_miss{miss}"
     conda:
         "../envs/plink.yaml"

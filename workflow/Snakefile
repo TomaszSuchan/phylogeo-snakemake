@@ -823,7 +823,7 @@ def _tess3_ggmap_params(wildcards):
     }
 
 
-# OrientAGraph/TreeMix helper functions — defined here so get_all_targets() can
+# OrientAGraph/TreeMix helper functions — defined here so _project_targets() can
 # call them without a forward dependency on the orientagraph.smk include.
 
 def _treemix_migration_edges_from_params(params):
