@@ -240,27 +240,8 @@ def _spca_map_inputs(wildcards):
 
 
 def _pixy_grouping_columns(project_params):
-    """
-    Columns used as pixy `{grouping}` wildcards (and in result filenames).
-
-    Reads, in order: `pixy.group_by` (list or string), then legacy `groupings`
-    / `grouping`. Defaults to Site when nothing is set.
-    """
-    pixy_cfg = project_params.get("pixy", {})
-    gb = pixy_cfg.get("group_by")
-    if isinstance(gb, list) and gb:
-        return [str(x) for x in gb if x and str(x) != "none"]
-    if isinstance(gb, str) and gb and gb != "none":
-        return [gb]
-    groupings = pixy_cfg.get("groupings")
-    if isinstance(groupings, list) and groupings:
-        return [str(g) for g in groupings]
-    if isinstance(groupings, str) and groupings:
-        return [groupings]
-    grouping = pixy_cfg.get("grouping")
-    if grouping:
-        return [str(grouping)]
-    return ["Site"]
+    """Columns used as pixy `{grouping}` wildcards (and in result filenames)."""
+    return _metadata_columns(project_params["pixy"].get("group_by"), default=["Site"])
 
 
 def _pixy_enabled_stats(project_params):
@@ -498,14 +479,6 @@ def _metadata_columns(value, default=None):
     return cols or list(default or [])
 
 
-def _mapmixture_label_columns(mm):
-    """Barplot grouping columns. `group_by` matches pixy; `population_labels` is the legacy name."""
-    cols = _metadata_columns(mm.get("group_by"))
-    if cols:
-        return cols
-    return _metadata_columns(mm.get("population_labels"), default=["Site"])
-
-
 def _mapmixture_group_block(project, group_col):
     """Per-column mapmixture order settings. Ancestry colours stay in structure_colors."""
     mm = config["projects"][project]["parameters"].get("mapmixture", {})
@@ -522,7 +495,7 @@ def _barplot_params(wildcards):
     """Shared params for all ancestry barplot rules (map_background size + mapmixture barplot keys)."""
     bg = config["projects"][wildcards.project]["parameters"].get("map_background", {})
     mm = config["projects"][wildcards.project]["parameters"].get("mapmixture", {})
-    label_columns = _mapmixture_label_columns(mm)
+    label_columns = _metadata_columns(mm.get("group_by"), default=["Site"])
     return {
         "width": _fig_cm_to_in(bg.get("width"), 25.4),
         "height": _fig_cm_to_in(bg.get("height"), 15.24),
@@ -530,7 +503,6 @@ def _barplot_params(wildcards):
         "site_dividers": mm.get("site_dividers", True),
         "divider_width": mm.get("divider_width", 0.4),
         "site_order": mm.get("site_order", "NULL"),
-        "population_sort_by": mm.get("population_sort_by", "NULL"),
         "flip_axis": mm.get("flip_axis", False),
         "site_labels_angle": mm.get("site_labels_angle", 90),
         "population_labels": label_columns,
@@ -738,7 +710,7 @@ def _froh_map_inputs(wildcards):
     return inputs
 
 
-def _roh_group_by_columns_from_params(params):
+def _roh_grouping_columns(params):
     """Metadata columns configured for ROH group summaries and plots."""
     roh = params.get("roh", {})
     return [
@@ -746,26 +718,6 @@ def _roh_group_by_columns_from_params(params):
         for col in _as_columns(roh.get("group_by", ["Site"]))
         if col.lower() != "none"
     ]
-
-
-def _roh_group_setting(project, group_col, key, default=None):
-    """Read per-group ROH settings from roh.{group_col}.{key}.
-
-    Colour lookup order: roh.{group_col}.colors → roh.colors.{group_col} →
-    parameters.group_colors.
-    """
-    roh = config["projects"][project]["parameters"].get("roh", {})
-    group_cfg = roh.get(group_col)
-    if isinstance(group_cfg, dict) and key in group_cfg and group_cfg.get(key) is not None:
-        return group_cfg.get(key)
-    if key == "colors":
-        legacy = roh.get("colors", {}).get(group_col)
-        if legacy:
-            return legacy
-        return _metadata_group_colors(project, group_col, default)
-    if isinstance(group_cfg, dict):
-        return group_cfg.get(key, default)
-    return default
 
 
 def _roh_setting(project, key, default=None):
@@ -819,49 +771,6 @@ def _genome_scan_plot_style_params(wildcards):
     }
 
 
-def _neighbornet_group_setting(project, group_col, key, default=None):
-    """Read per-group NeighborNet settings from neighbornet.{group_col}.{key}.
-
-    Colour lookup order: neighbornet.{group_col}.colors → legacy neighbornet
-    colour maps → parameters.group_colors.
-    """
-    nn = config["projects"][project]["parameters"].get("neighbornet", {})
-    group_cfg = nn.get(group_col)
-    if isinstance(group_cfg, dict) and key in group_cfg and group_cfg.get(key) is not None:
-        return group_cfg.get(key)
-    if key == "colors":
-        legacy = nn.get("neigbournet_colors") or nn.get("neighbornet_colors")
-        if legacy:
-            return legacy
-        legacy_nested = nn.get("colors", {}).get(group_col)
-        if legacy_nested:
-            return legacy_nested
-        return _metadata_group_colors(project, group_col, default)
-    if isinstance(group_cfg, dict):
-        return group_cfg.get(key, default)
-    return default
-
-
-def _pixy_group_setting(project, group_col, key, default=None):
-    """Read per-group pixy settings from pixy.{group_col}.{key}.
-
-    Colour lookup order: pixy.{group_col}.colors → pixy.colors.{group_col} →
-    parameters.group_colors.
-    """
-    pixy = config["projects"][project]["parameters"].get("pixy", {})
-    group_cfg = pixy.get(group_col)
-    if isinstance(group_cfg, dict) and key in group_cfg and group_cfg.get(key) is not None:
-        return group_cfg.get(key)
-    if key == "colors":
-        legacy = pixy.get("colors", {}).get(group_col)
-        if legacy:
-            return legacy
-        return _metadata_group_colors(project, group_col, default)
-    if isinstance(group_cfg, dict):
-        return group_cfg.get(key, default)
-    return default
-
-
 def _popgenstats_grouping_columns(project_params):
     """Columns used as popgenstats `{grouping}` wildcards (and in result filenames)."""
     gb = project_params.get("popgenstats", {}).get("group_by")
@@ -901,16 +810,6 @@ def _group_setting(section, project, column, key, default=None):
     return default
 
 
-def _popgenstats_group_setting(project, group_col, key, default=None):
-    """Read per-group popgenstats settings from popgenstats.{group_col}.{key}."""
-    return _group_setting("popgenstats", project, group_col, key, default)
-
-
-def _pca_plot_group_setting(project, group_col, key, default=None):
-    """Read per-group PCA plot settings from pca_plot.{group_col}.{key}."""
-    return _group_setting("pca_plot", project, group_col, key, default)
-
-
 def _pca_plot_setting(project, key, default=None):
     """Read top-level PCA/PCoA plot settings from parameters.pca_plot.{key}."""
     return config["projects"][project]["parameters"].get("pca_plot", {}).get(key, default)
@@ -934,11 +833,6 @@ def _fineradstructure_plot_setting(project, col, key, default=None):
     if isinstance(col_cfg, dict):
         return col_cfg.get(key, default)
     return default
-
-
-def _roh_group_by_columns(wildcards):
-    params = config["projects"][wildcards.project]["parameters"]
-    return _roh_group_by_columns_from_params(params)
 
 
 def _roh_plot_artifacts(plot_dir, project, stem):
@@ -1011,26 +905,6 @@ def _population_map_color_by_columns_from_params(params):
     ]
 
 
-def _population_map_group_setting(project, group_col, key, default=None):
-    """Read per-group population_map settings from population_map.{group_col}.{key}.
-
-    Colour lookup order: population_map.{group_col}.colors →
-    population_map.colors.{group_col} → parameters.group_colors.
-    """
-    pm = config["projects"][project]["parameters"].get("population_map", {})
-    group_cfg = pm.get(group_col)
-    if isinstance(group_cfg, dict) and key in group_cfg and group_cfg.get(key) is not None:
-        return group_cfg.get(key)
-    if key == "colors":
-        legacy = pm.get("colors", {}).get(group_col)
-        if legacy:
-            return legacy
-        return _metadata_group_colors(project, group_col, default)
-    if isinstance(group_cfg, dict):
-        return group_cfg.get(key, default)
-    return default
-
-
 def _population_map_params(wildcards):
     """Params for plot_population_map (map_background + label/ggrepel knobs)."""
     pm = config["projects"][wildcards.project]["parameters"].get("population_map", {})
@@ -1060,10 +934,12 @@ def _population_map_group_params(wildcards):
     return {
         **_map_bg_params(wildcards),
         "group_col": group_col,
-        "group_colors": _population_map_group_setting(
+        "group_colors": _group_setting(
+            "population_map",
             wildcards.project, group_col, "colors"
         ),
-        "group_sort_by": _population_map_group_setting(
+        "group_sort_by": _group_setting(
+            "population_map",
             wildcards.project, group_col, "sort_by"
         ),
         "point_shape": pm.get("point_shape", 19),
@@ -1138,12 +1014,6 @@ def _treemix_bootstrap_enabled_from_params(params):
     return bool(_treemix_bootstrap_config_from_params(params).get("enabled", False))
 
 
-def _pop_safe(label):
-    import re
-    s = re.sub(r"[^\w.\-]+", "_", str(label).strip())
-    return (s[:120] or "group")
-
-
 def _normalize_grouping_columns(value, default="Site"):
     """Normalize group_by config to a list of column names."""
     cols = [
@@ -1209,16 +1079,6 @@ def _relatedness_stratum_pops(wildcards):
     )
 
 
-def _gone2_currentne2_common_group_setting(project, group_col, key, default=None):
-    """Read per-group settings from gone2_currentne2_common.{group_col}.{key}."""
-    if not isinstance(group_col, str):
-        raise ValueError(
-            "gone2_currentne2_common grouping column must be a string, "
-            f"got {group_col!r}"
-        )
-    return _group_setting("gone2_currentne2_common", project, group_col, key, default)
-
-
 def _gone2_n_seeds(project):
     """Number of independent GONE2 stochastic seeds (-S)."""
     return int(
@@ -1233,16 +1093,6 @@ def _stairwayplot2_easysfs_cfg(project):
         .get("stairwayplot2", {})
         .get("easysfs", {})
     )
-
-
-def _stairwayplot2_group_setting(project, group_col, key, default=None):
-    """Read per-group settings from stairwayplot2.{group_col}.{key} (plot styling)."""
-    if not isinstance(group_col, str):
-        raise ValueError(
-            "stairwayplot2 grouping column must be a string, "
-            f"got {group_col!r}"
-        )
-    return _group_setting("stairwayplot2", project, group_col, key, default)
 
 
 def _stairwayplot2_ne_files(wildcards):
@@ -1532,6 +1382,15 @@ _MOVED_KEYS = {
     "snmf.ploidy": "ploidy",
     "alstructure.ploidy": "ploidy",
     "dapc.ploidy": "ploidy",
+    "pixy.groupings": "pixy.group_by",
+    "pixy.grouping": "pixy.group_by",
+    "pixy.colors": "group_colors",
+    "roh.colors": "group_colors",
+    "population_map.colors": "group_colors",
+    "neighbornet.colors": "group_colors",
+    "neighbornet.neigbournet_colors": "group_colors",
+    "mapmixture.population_labels": "mapmixture.group_by",
+    "mapmixture.population_sort_by": "mapmixture.<column>.sort_by",
 }
 
 
@@ -2456,7 +2315,7 @@ def get_all_targets():
 
         # ROH targets
         if analyses.get("roh", False):
-            roh_groupings = _roh_group_by_columns_from_params(params)
+            roh_groupings = _roh_grouping_columns(params)
             targets.extend([
                 f"results/{project}/roh/{project}.bcftools_roh.txt",
                 f"results/{project}/roh/{project}.snp_density_windows.txt",

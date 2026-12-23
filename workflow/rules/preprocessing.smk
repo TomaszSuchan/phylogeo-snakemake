@@ -25,13 +25,6 @@ def biallelic_snp_include_expr(wildcards):
     return " && ".join(parts)
 
 
-def samples_after_ind_missing_path(wildcards):
-    return (
-        f"results/{wildcards.project}/filtered_data/"
-        f"{wildcards.project}.samples_after_ind_missing.txt"
-    )
-
-
 # Helper function to get thinning strategy for a project
 def get_thinning_strategy(wildcards):
     """Get thinning strategy for a project, default to 'thinning'."""
@@ -55,23 +48,6 @@ def get_filtered_vcf_output(wildcards):
     """Get the filtered VCF output file based on thinning strategy."""
     suffix = get_thinning_output_suffix(wildcards)
     return f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps_{suffix}.vcf.gz"
-
-# Helper function to get PLINK bfile prefix based on thinning strategy
-def get_plink_bfile_prefix(wildcards):
-    """Get the PLINK bfile prefix based on thinning strategy."""
-    suffix = get_thinning_output_suffix(wildcards)
-    return f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps_{suffix}"
-
-# Helper function to get conda environment based on thinning strategy
-def get_thinning_conda_env(wildcards):
-    """Get conda environment based on thinning strategy."""
-    strategy = get_thinning_strategy(wildcards)
-    if strategy == "thinning":
-        return "../envs/python.yaml"
-    elif strategy == "ld_pruning":
-        return "../envs/plink.yaml"
-    else:  # none
-        return "../envs/bcftools.yaml"  # for copying/compressing VCF
 
 # Helper function to get samples list for a project
 def get_samples(wildcards):

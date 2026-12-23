@@ -207,7 +207,7 @@ parameters: &global_params
     flip_axis: false                # flip barplot axis
     site_labels_angle: 90           # rotation angle for site labels in barplots
     # indpopdata columns that group barplot individuals. Several columns are joined
-    # into one label ("Region | Site"). population_labels is the legacy name for this list.
+    # into one label ("Region | Site").
     group_by: ["Site"]
     # Order for each group_by column. sort_order is a list of that column's values.
     # sort_by is a second option: another indpopdata column, used only when sort_order is empty.
@@ -216,7 +216,6 @@ parameters: &global_params
     # Site:
     #   sort_order: ["SiteB", "SiteA"]
     #   sort_by: ["Region"]
-    # population_sort_by: null      # legacy column sort if no column block sets sort_order or sort_by
     structure_colors:
       - "#E41A1C"  # red
       - "#377EB8"  # blue
@@ -354,7 +353,6 @@ parameters: &global_params
   dapc:
     n_pca: 50            # number of PCA axes to retain (can be informed by PCAone outputs)
     n_da: 10             # number of discriminant axes to retain
-    n_rep: 30            # number of cross-validation replicates (reserved for future use)
     criterion: "diffNgroup"  # criterion for cluster selection: "diffNgroup", "min", "goesup", "smoothNgoesup", or "goodfit"
     scatter_width: 20.32     # DAPC scatter page width in cm (8 in); the map uses map_background
     scatter_height: 15.24    # DAPC scatter page height in cm (6 in)

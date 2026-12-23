@@ -265,10 +265,12 @@ rule roh_group_plots:
         nroh_classes_rds="results/{project}/roh/plots/{project}.nroh_by_{group_col}_classes.rds"
     params:
         group_col=lambda wildcards: wildcards.group_col,
-        group_colors=lambda wildcards: _roh_group_setting(
+        group_colors=lambda wildcards: _group_setting(
+            "roh",
             wildcards.project, wildcards.group_col, "colors"
         ),
-        group_sort_by=lambda wildcards: _roh_group_setting(
+        group_sort_by=lambda wildcards: _group_setting(
+            "roh",
             wildcards.project, wildcards.group_col, "sort_by"
         ),
         width=lambda wildcards: _roh_plot_style_params(wildcards)["width"],

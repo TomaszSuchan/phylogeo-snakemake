@@ -70,7 +70,8 @@ rule plot_neighbornet:
         "logs/{project}/plot_neighbornet_{color_by}.log"
     params:
         color_by=lambda wildcards: wildcards.color_by,
-        group_colors=lambda wildcards: _neighbornet_group_setting(
+        group_colors=lambda wildcards: _group_setting(
+            "neighbornet",
             wildcards.project, wildcards.color_by, "colors"
         ),
         width=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"].get("neighbornet", {}).get("width"), 30.48),

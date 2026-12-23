@@ -114,12 +114,14 @@ rule currentne2_plot_ne_combined:
             15.24,
         ),
         legend_title=lambda wildcards: wildcards.grouping,
-        group_colors=lambda wildcards: _gone2_currentne2_common_group_setting(
+        group_colors=lambda wildcards: _group_setting(
+            "gone2_currentne2_common",
             wildcards.project,
             wildcards.grouping,
             "colors",
         ),
-        group_sort_by=lambda wildcards: _gone2_currentne2_common_group_setting(
+        group_sort_by=lambda wildcards: _group_setting(
+            "gone2_currentne2_common",
             wildcards.project,
             wildcards.grouping,
             "sort_by",

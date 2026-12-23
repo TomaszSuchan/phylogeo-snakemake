@@ -421,13 +421,16 @@ rule plot_pixy_stat_barplot:
     params:
         stat = lambda wildcards: wildcards.stat,
         grouping = lambda wildcards: wildcards.grouping,
-        group_colors = lambda wildcards: _pixy_group_setting(
+        group_colors = lambda wildcards: _group_setting(
+            "pixy",
             wildcards.project, wildcards.grouping, "colors"
         ),
-        sort_order = lambda wildcards: _pixy_group_setting(
+        sort_order = lambda wildcards: _group_setting(
+            "pixy",
             wildcards.project, wildcards.grouping, "sort_order"
         ),
-        population_sort_by = lambda wildcards: _pixy_group_setting(
+        population_sort_by = lambda wildcards: _group_setting(
+            "pixy",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
         width = lambda wildcards: _pixy_plot_style_params(wildcards)["width"],
@@ -460,13 +463,16 @@ rule plot_pixy_diversity_combined:
         "logs/{project}/plot_pixy_diversity_combined_{grouping}.log"
     params:
         grouping = lambda wildcards: wildcards.grouping,
-        group_colors = lambda wildcards: _pixy_group_setting(
+        group_colors = lambda wildcards: _group_setting(
+            "pixy",
             wildcards.project, wildcards.grouping, "colors"
         ),
-        sort_order = lambda wildcards: _pixy_group_setting(
+        sort_order = lambda wildcards: _group_setting(
+            "pixy",
             wildcards.project, wildcards.grouping, "sort_order"
         ),
-        population_sort_by = lambda wildcards: _pixy_group_setting(
+        population_sort_by = lambda wildcards: _group_setting(
+            "pixy",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
         width = lambda wildcards: _pixy_plot_style_params(wildcards)["width"],

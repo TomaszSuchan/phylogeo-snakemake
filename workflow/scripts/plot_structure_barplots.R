@@ -59,7 +59,6 @@ dpi <- as.numeric(params[["dpi"]])
 site_dividers <- as.logical(params[["site_dividers"]])
 divider_width <- as.numeric(params[["divider_width"]])
 site_order <- params[["site_order"]]
-population_sort_by <- params[["population_sort_by"]]
 group_settings <- params[["group_settings"]]
 flip_axis <- as.logical(params[["flip_axis"]])
 site_labels_angle <- as.numeric(params[["site_labels_angle"]])
@@ -100,34 +99,8 @@ if (nrow(qmatrix) != nrow(indpopdata)) {
                nrow(qmatrix), nrow(indpopdata)))
 }
 
-# Parse population_labels:
-# - NULL => hide labels
-# - character vector/list => columns from indpopdata used to build labels/grouping
-if (is.null(population_labels)) {
-  display_population_labels <- FALSE
-  population_label_columns_val <- "Site"
-} else if (length(population_labels) == 1 &&
-           (is.na(population_labels) || population_labels == "NULL" || population_labels == "")) {
-  display_population_labels <- FALSE
-  population_label_columns_val <- "Site"
-} else if (is.logical(population_labels) && length(population_labels) == 1) {
-  # Backward compatibility: TRUE => Site labels, FALSE => no labels.
-  display_population_labels <- isTRUE(population_labels)
-  population_label_columns_val <- "Site"
-} else if (is.vector(population_labels) || is.list(population_labels)) {
-  display_population_labels <- TRUE
-  population_label_columns_val <- unlist(population_labels)
-} else {
-  display_population_labels <- TRUE
-  population_label_columns_val <- tryCatch(
-    eval(parse(text = population_labels)),
-    error = function(e) "Site"
-  )
-}
-population_label_columns_val <- unique(as.character(population_label_columns_val))
-if (length(population_label_columns_val) == 0) {
-  population_label_columns_val <- "Site"
-}
+# indpopdata columns used to group and label individuals (mapmixture.group_by)
+population_label_columns_val <- unique(as.character(unlist(population_labels)))
 
 missing_label_columns <- setdiff(population_label_columns_val, colnames(indpopdata))
 if (length(missing_label_columns) > 0) {
@@ -138,9 +111,8 @@ if (length(missing_label_columns) > 0) {
 }
 
 cat(sprintf(
-  "Using population label columns: %s (display labels: %s)\n",
-  paste(population_label_columns_val, collapse = ", "),
-  ifelse(display_population_labels, "TRUE", "FALSE")
+  "Using population label columns: %s\n",
+  paste(population_label_columns_val, collapse = ", ")
 ))
 
 population_label_df <- indpopdata[, population_label_columns_val, drop = FALSE] %>%
@@ -192,18 +164,12 @@ label_meta <- label_meta %>%
   distinct(barplot_label, .keep_all = TRUE)
 
 # Order: explicit site_order, then per-column sort_order, then per-column
-# sort_by, then top-level population_sort_by, then alphabetical.
+# sort_by, then alphabetical.
 if (is.null(site_order_val)) {
-  fallback_sort_by <- population_sort_by
-  if (length(fallback_sort_by) == 1 &&
-      (is.na(fallback_sort_by) || fallback_sort_by == "NULL" || fallback_sort_by == "")) {
-    fallback_sort_by <- NULL
-  }
   site_order_val <- order_group_labels(
     label_meta,
     population_label_columns_val,
     group_settings,
-    fallback_sort_by = fallback_sort_by,
     label_col = "barplot_label"
   )
   cat(sprintf(
@@ -221,7 +187,7 @@ structure_barplot <- structure_plot(
   divider_width = divider_width,
   site_order = site_order_val,
   labels = "site",
-  display_site_labels = display_population_labels,
+  display_site_labels = TRUE,
   flip_axis = flip_axis,
   site_ticks_size = site_ticks_size,
   site_labels_y = site_labels_y,

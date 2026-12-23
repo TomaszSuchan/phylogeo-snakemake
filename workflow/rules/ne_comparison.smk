@@ -27,7 +27,8 @@ rule ne_comparison_plot:
             config["projects"][wildcards.project]["parameters"].get("ne_comparison", {}).get("plot", {}).get("height"),
             22.86,
         ),
-        group_sort_by=lambda wildcards: _stairwayplot2_group_setting(
+        group_sort_by=lambda wildcards: _group_setting(
+            "stairwayplot2",
             wildcards.project,
             wildcards.grouping,
             "sort_by",

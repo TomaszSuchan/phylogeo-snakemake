@@ -174,12 +174,14 @@ rule stairwayplot2_plot_ne_combined:
             15.24,
         ),
         legend_title=lambda wildcards: wildcards.grouping,
-        group_colors=lambda wildcards: _stairwayplot2_group_setting(
+        group_colors=lambda wildcards: _group_setting(
+            "stairwayplot2",
             wildcards.project,
             wildcards.grouping,
             "colors",
         ),
-        group_sort_by=lambda wildcards: _stairwayplot2_group_setting(
+        group_sort_by=lambda wildcards: _group_setting(
+            "stairwayplot2",
             wildcards.project,
             wildcards.grouping,
             "sort_by",

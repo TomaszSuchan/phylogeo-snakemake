@@ -73,7 +73,8 @@ def _plot_pca_style_color_by(wildcards):
 def _plot_pca_style_group_colors(wildcards):
     if wildcards.pca_style in ("labeled", "missing"):
         return None
-    return _pca_plot_group_setting(
+    return _group_setting(
+        "pca_plot",
         wildcards.project, wildcards.pca_style, "colors"
     )
 

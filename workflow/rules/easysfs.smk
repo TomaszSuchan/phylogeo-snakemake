@@ -43,7 +43,6 @@ checkpoint easysfs_prepare_samples:
         samples_dir=directory("results/{project}/stairwayplot2/easysfs/{grouping}/samples"),
         populations="results/{project}/stairwayplot2/easysfs/{grouping}/{project}.easysfs_populations.tsv",
     params:
-        mode="column",
         population_column=lambda wildcards: wildcards.grouping,
         min_individuals=lambda wildcards: _stairwayplot2_easysfs_cfg(wildcards.project).get("min_individuals", 10),
         project_to_n_diploids=lambda wildcards: _stairwayplot2_easysfs_cfg(wildcards.project).get("project_to_n_diploids", None),

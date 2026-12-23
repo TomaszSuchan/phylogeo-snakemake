@@ -81,10 +81,12 @@ rule plot_popgenstats_barplot:
     params:
         stat = lambda wildcards: wildcards.stat,
         grouping = lambda wildcards: wildcards.grouping,
-        group_colors = lambda wildcards: _popgenstats_group_setting(
+        group_colors = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "colors"
         ),
-        population_sort_by = lambda wildcards: _popgenstats_group_setting(
+        population_sort_by = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
         width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],
@@ -120,10 +122,12 @@ rule plot_popgenstats_wc_barplot:
     params:
         stat = lambda wildcards: wildcards.stat,
         grouping = lambda wildcards: wildcards.grouping,
-        group_colors = lambda wildcards: _popgenstats_group_setting(
+        group_colors = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "colors"
         ),
-        population_sort_by = lambda wildcards: _popgenstats_group_setting(
+        population_sort_by = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
         width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],
@@ -158,10 +162,12 @@ rule plot_popgenstats_stats:
         rds = "results/{project}/popgenstats/plots/{project}.{grouping}.popgenstats_stats.rds"
     params:
         grouping = lambda wildcards: wildcards.grouping,
-        group_colors = lambda wildcards: _popgenstats_group_setting(
+        group_colors = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "colors"
         ),
-        population_sort_by = lambda wildcards: _popgenstats_group_setting(
+        population_sort_by = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
         width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],

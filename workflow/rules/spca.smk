@@ -5,13 +5,6 @@ def _spca_params(wildcards):
     return config["projects"][wildcards.project]["parameters"].get("spca", {})
 
 
-def _spca_n_axes(wildcards):
-    sp = _spca_params(wildcards)
-    nfposi = int(sp.get("nfposi", 2))
-    nfnega = int(sp.get("nfnega", 2))
-    return nfposi + nfnega
-
-
 rule spca_analysis:
     """
     Run Spatial PCA on the final analysis VCF and sample coordinates from indpopdata.
