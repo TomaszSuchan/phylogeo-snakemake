@@ -204,9 +204,8 @@ rule winpca_pca:
         r"""
         exec &> {log}
         region=$(awk -v c="{wildcards.chrom}" '$1 == c {{ print $1 ":" $3 "-" $4; exit }}' {input.contig_snps})
-        winpca pca {params.prefix} {input.vcf} "$region" -t {threads} \
-            -w {params.window_size} -i {params.increment} -m {params.min_maf} -p {params.polarize} \
-            {params.snp_windows}
+        winpca pca {params.prefix} {input.vcf} "$region" -t {threads} {params.snp_windows} \
+            -w {params.window_size} -i {params.increment} -m {params.min_maf} -p {params.polarize}
         """
 
 
@@ -248,12 +247,12 @@ rule winpca_chromplot:
         region=$(awk -v c="{wildcards.chrom}" '$1 == c {{ print $1 ":" $3 "-" $4; exit }}' {input.contig_snps})
         outdir=$(dirname {params.prefix})
         mkdir -p "$outdir"
-        winpca chromplot {params.prefix} "$region" -p 1 -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
-        winpca chromplot {params.prefix} "$region" -p 2 -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
-        winpca chromplot {params.prefix} "$region" -p het -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
+        winpca chromplot {params.prefix} "$region" -p 1 {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
+        winpca chromplot {params.prefix} "$region" -p 2 {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
+        winpca chromplot {params.prefix} "$region" -p het {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
         """
 
 
@@ -290,12 +289,12 @@ rule winpca_genomeplot:
         r"""
         exec &> {log}
         mkdir -p {params.run_prefix}
-        winpca genomeplot {params.run_prefix} {params.run_ids} -p 1 -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
-        winpca genomeplot {params.run_prefix} {params.run_ids} -p 2 -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
-        winpca genomeplot {params.run_prefix} {params.run_ids} -p het -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
+        winpca genomeplot {params.run_prefix} {params.run_ids} -p 1 {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
+        winpca genomeplot {params.run_prefix} {params.run_ids} -p 2 {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
+        winpca genomeplot {params.run_prefix} {params.run_ids} -p het {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
         """
 
 
