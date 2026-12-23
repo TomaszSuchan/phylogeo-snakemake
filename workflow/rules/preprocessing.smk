@@ -46,7 +46,7 @@ def get_thinning_output_suffix(wildcards):
     elif strategy == "ld_pruning":
         return "ld_pruned"
     elif strategy == "none":
-        return "all_snps"
+        return "all"
     else:
         raise ValueError(f"Unknown thinning strategy: {strategy}")
 
@@ -188,8 +188,9 @@ rule create_samples_file:
         bcftools query -l {input.vcf} > {output.samples_file}.all 2> {log}
         if [ "{params.has_samples}" = "1" ]; then
             python -c "samples = {params.samples_repr}; [print(s) for s in samples]" > {output.samples_file}.tmp
-            grep -F -f {output.samples_file}.tmp {output.samples_file}.all > {output.samples_file} \
-                || (rm -f {output.samples_file}.tmp {output.samples_file}.all && exit 1)
+            missing="$(grep -Fxv -f {output.samples_file}.all {output.samples_file}.tmp || true)"
+            if [ -n "$missing" ]; then echo "samples not in VCF: $missing" | tee -a {log} >&2; exit 1; fi
+            grep -Fx -f {output.samples_file}.tmp {output.samples_file}.all > {output.samples_file}
             rm -f {output.samples_file}.tmp {output.samples_file}.all
         else
             mv {output.samples_file}.all {output.samples_file}
