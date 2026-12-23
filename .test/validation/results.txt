@@ -137,6 +137,12 @@ king_tetraploid_ipyrad
   filters                     removed as relatives: 46 of 48; all removed: 46 individuals
 king_mixed_ipyrad
   filters                     removed as relatives: 23 of 48; all removed: 23 individuals
+clones_diploid
+  filters                     removed as relatives: 1 of 48; all removed: Dolina-B-06
+clones_mixed_ipyrad
+  filters                     removed as relatives: 0 of 48; all removed: nobody
+clones_tetraploid_ipyrad
+  filters                     removed as relatives: 1 of 48; all removed: Dolina-B-06
 
 === check_neighbornet.R
 diploid: split between the regions has rank 1 of 99 (weight 0.0436); splits of sites found: 6/6 (0.0061, 0.0047, 0.0047, 0.0038, 0.0043, 0.0049); strongest other split: 0.0041 (Hora_F-02, Hora_F-08)
