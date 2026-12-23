@@ -183,7 +183,7 @@ rule filter_allsites_frequency:
     shell:
         """
         bcftools +fill-tags {input.vcf} -Ou -- -t NS,AC,AN,AF 2>> {log} | \
-        bcftools view -i 'INFO/INVARIANT=1 || ({params.expr})' \
+        bcftools view -i 'INFO/INVARIANT=1 || MAC==0 || ({params.expr})' \
             -Oz -o {output.vcf} - >> {log} 2>&1
         """
 
