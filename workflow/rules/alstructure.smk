@@ -40,7 +40,7 @@ rule alstructure_genotypes:
     Convert the analysis VCF to an ALStructure-compatible genotype dosage matrix.
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf = rules.analysis_snps.output.vcf,
         indpopdata = rules.generate_popdata.output.indpopdata
     output:
         geno_rds = "results/{project}/filtered_data/{project}.alstructure.genotypes.rds"

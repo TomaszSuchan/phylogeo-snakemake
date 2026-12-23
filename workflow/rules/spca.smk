@@ -11,7 +11,7 @@ rule spca_analysis:
     Follows adegenet tutorial-spca.pdf (spca, global/local tests, summary).
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf = rules.analysis_snps.output.vcf,
         indpopdata = rules.generate_popdata.output.indpopdata
     output:
         results_rds = "results/{project}/spca/{project}.spca.results.rds",

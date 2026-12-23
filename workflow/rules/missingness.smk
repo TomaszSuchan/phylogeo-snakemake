@@ -3,9 +3,9 @@ Rules for calculating and plotting missingness statistics (individual and locus 
 Missingness is calculated for:
 1. Original VCF (after user sample subset, before relatedness filtering) - {project}.subset.imiss/lmiss
 2. Filtered VCF (before thinning) - {project}.filtered.imiss/lmiss
-3. Thinned VCF (after thinning) - {project}.biallelic_snps_thinned.imiss/lmiss
+3. Analysis SNPs (after thinning_strategy) - {project}.analysis_snps.imiss/lmiss
 
-Plots: Histograms for imiss and lmiss (original, filtered and thinned datasets).
+Plots: Histograms for imiss and lmiss (original, filtered and analysis datasets).
 
 Also calculates VCF statistics: chromosomes, RAD fragments, and variants.
 """

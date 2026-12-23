@@ -81,7 +81,7 @@ rule treemix_prepare_input:
     Population groups are taken from a configured indpopdata column.
     """
     input:
-        vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf=rules.analysis_snps.output.vcf,
         indpopdata=rules.generate_popdata.output.indpopdata
     output:
         frq="results/{project}/treemix/{project}.treemix.frq.gz",

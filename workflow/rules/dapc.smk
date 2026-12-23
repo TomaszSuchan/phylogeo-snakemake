@@ -14,7 +14,7 @@ rule dapc_genotypes:
     Stream the analysis VCF to a shared adegenet genlight RDS (avoids per-K vcfR loads).
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards)
+        vcf = rules.analysis_snps.output.vcf
     output:
         genlight_rds = "results/{project}/dapc/{project}.dapc.genlight.rds"
     params:

@@ -32,7 +32,7 @@ rule tess3_genotypes:
     Convert the analysis VCF to a tess3r-compatible genotype dosage matrix.
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf = rules.analysis_snps.output.vcf,
         indpopdata = rules.generate_popdata.output.indpopdata,
         install = rules.install_tess3.output
     output:

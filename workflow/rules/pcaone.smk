@@ -83,7 +83,7 @@ rule pcaone:
 rule pcaone_loadings_table:
     input:
         loadings = rules.pcaone.output.pcaone_loadings,
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards)
+        vcf = rules.analysis_snps.output.vcf
     output:
         table = "results/{project}/pcaone/{project}.PCA.loadings.tsv"
     params:
@@ -222,7 +222,7 @@ rule pcaone_miss:
         SVD_method = lambda wildcards: config["projects"][wildcards.project]["parameters"]["PCAone"].get("SVD_method", 3),
         PCnum = lambda wildcards: config["projects"][wildcards.project]["parameters"]["PCAone"].get("PCnum", 10),
         output_prefix = lambda wildcards: f"results/{wildcards.project}/pcaone_miss{wildcards.miss}/{wildcards.project}.PCA_miss{wildcards.miss}",
-        bfile_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps_thinned_miss{wildcards.miss}"
+        bfile_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.analysis_snps_miss{wildcards.miss}"
     conda:
         "../envs/pcaone.yaml"
     threads: lambda wildcards: _res(wildcards, "pcaone", "threads")

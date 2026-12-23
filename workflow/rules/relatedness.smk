@@ -14,7 +14,7 @@ rule relatedness_king:
     benchmark:
         "benchmarks/{project}/relatedness_king.txt"
     params:
-        bfile_prefix="results/{project}/filtered_data/{project}.biallelic_snps_thinned",
+        bfile_prefix="results/{project}/filtered_data/{project}.analysis_snps",
         output_prefix="results/{project}/relatedness/{project}",
     conda:
         "../envs/plink.yaml"
@@ -44,7 +44,7 @@ rule relatedness_king:
 # PC-Relate (GENESIS): PC-AiR + PC-Relate on the full sample; ancestry PCs adjust for structure.
 rule pcrelate_analysis:
     input:
-        vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf=rules.analysis_snps.output.vcf,
     output:
         kinship="results/{project}/relatedness/{project}.pcrelate_kinship.tsv",
     params:

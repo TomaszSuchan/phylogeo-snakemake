@@ -129,7 +129,7 @@ rule ld_prune_compress:
     input:
         vcf = rules.ld_prune_convert_to_vcf.output.vcf
     output:
-        vcf = "results/{project}/filtered_data/{project}.biallelic_snps_ld_pruned.vcf.gz"
+        vcf = temporary("results/{project}/filtered_data/{project}.biallelic_snps_ld_pruned.vcf.gz")
     log:
         "logs/{project}/ld_prune_compress.log"
     benchmark:

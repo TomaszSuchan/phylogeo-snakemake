@@ -5,15 +5,15 @@ rule admixture:
         bim = rules.vcf_to_plink.output.bim,
         fam = rules.vcf_to_plink.output.fam
     output:
-        Q = "results/{project}/admixture/{project}.biallelic_snps_thinned.{k}.Q",
-        P = "results/{project}/admixture/{project}.biallelic_snps_thinned.{k}.P"
+        Q = "results/{project}/admixture/{project}.analysis_snps.{k}.Q",
+        P = "results/{project}/admixture/{project}.analysis_snps.{k}.P"
     log:
         "logs/{project}/admixture.{k}.log"
     benchmark:
         "benchmarks/{project}/admixture.K{k}.txt"
     params:
         output_dir = "results/{project}/admixture/",
-        prefix = lambda wildcards: f"{wildcards.project}.biallelic_snps_thinned"
+        prefix = lambda wildcards: f"{wildcards.project}.analysis_snps"
     conda:
         "../envs/admixture.yaml"
     threads: lambda wildcards: _res(wildcards, "admixture", "threads")

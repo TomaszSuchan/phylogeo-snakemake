@@ -19,7 +19,7 @@ def _rapidnj_snp_params(wildcards):
 rule vcf_to_snp_alignment:
     """Encode biallelic SNP genotypes from the analysis VCF as FASTA/PHYLIP."""
     input:
-        vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf=rules.analysis_snps.output.vcf,
     output:
         fasta="results/{project}/rapidnj-snp/{project}.snp.fasta",
         phy="results/{project}/rapidnj-snp/{project}.snp.phy",

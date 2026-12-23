@@ -379,16 +379,16 @@ n_snps_biallelic = vcf_stats_biallelic.get("variants", "[N_SNPS]")
 
 thinning_strat = _req_path(p, "thinning_strategy", project=project)
 DATASET = {
-    "thinning":   ("unlinked biallelic SNP dataset",       "biallelic_snps_thinned.vcf.gz"),
-    "ld_pruning": ("LD-pruned biallelic SNP dataset",      "biallelic_snps_ld_pruned.vcf.gz"),
-    "none":       ("all-biallelic SNP dataset",            "biallelic_snps_all.vcf.gz"),
+    "thinning":   "unlinked biallelic SNP dataset",
+    "ld_pruning": "LD-pruned biallelic SNP dataset",
+    "none":       "all-biallelic SNP dataset",
 }
 if thinning_strat not in DATASET:
     raise ValueError(
         f"Invalid thinning_strategy {thinning_strat!r} for project {project!r}; "
         f"expected one of {sorted(DATASET)}"
     )
-dataset_label, dataset_file = DATASET[thinning_strat]
+dataset_label = DATASET[thinning_strat]
 
 # ── section builders ─────────────────────────────────────────────────────────
 

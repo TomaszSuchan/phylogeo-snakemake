@@ -28,8 +28,8 @@ def _methods_inputs(wildcards):
         "imiss_filter_report": f"{base}/stats_samples/{proj}.imiss_filter_report.tsv",
         "filter_ledger": f"{base}/stats_vcf/{proj}.filter_ledger.tsv",
         # Analysis (unlinked biallelic / thinned) dataset
-        "vcf_stats": f"{base}/stats_vcf/thinned/{proj}.biallelic_snps.vcf_stats.txt",
-        "imiss_thinned": f"{base}/stats_vcf/thinned/{proj}.biallelic_snps.imiss",
+        "vcf_stats": f"{base}/stats_vcf/analysis/{proj}.analysis_snps.vcf_stats.txt",
+        "imiss_thinned": f"{base}/stats_vcf/analysis/{proj}.analysis_snps.imiss",
         # All-SNP (filtered) dataset
         "vcf_stats_filtered": f"{base}/stats_vcf/filtered/{proj}.filtered.vcf_stats.txt",
         "imiss_filtered": f"{base}/stats_vcf/filtered/{proj}.filtered.imiss",

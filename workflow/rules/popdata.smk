@@ -66,14 +66,14 @@ rule calculate_missing_indv_miss:
     input:
         vcf = rules.filter_missing_vcf.output.vcf
     output:
-        imiss = "results/{project}/stats_vcf/thinned/{project}.biallelic_snps_thinned_miss{miss}.imiss",
-        lmiss = temporary("results/{project}/stats_vcf/thinned/{project}.biallelic_snps_thinned_miss{miss}.lmiss"),
-        individual_depth = temporary("results/{project}/stats_vcf/thinned/{project}.biallelic_snps_thinned_miss{miss}.idepth"),
-        site_depth = temporary("results/{project}/stats_vcf/thinned/{project}.biallelic_snps_thinned_miss{miss}.ldepth.mean")
+        imiss = "results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{miss}.imiss",
+        lmiss = temporary("results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{miss}.lmiss"),
+        individual_depth = temporary("results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{miss}.idepth"),
+        site_depth = temporary("results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{miss}.ldepth.mean")
     log:
         "logs/{project}/calculate_missing_indv_miss_{miss}.log"
     params:
-        out_prefix = "results/{project}/stats_vcf/thinned/{project}.biallelic_snps_thinned_miss{miss}"
+        out_prefix = "results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{miss}"
     conda:
         "../envs/bcftools.yaml"
     threads: 1

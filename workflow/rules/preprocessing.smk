@@ -25,30 +25,6 @@ def biallelic_snp_include_expr(wildcards):
     return " && ".join(parts)
 
 
-# Helper function to get thinning strategy for a project
-def get_thinning_strategy(wildcards):
-    """Get thinning strategy for a project, default to 'thinning'."""
-    return config["projects"][wildcards.project]["parameters"].get("thinning_strategy", "thinning")
-
-# Helper function to get output filename suffix based on thinning strategy
-def get_thinning_output_suffix(wildcards):
-    """Get output filename suffix based on thinning strategy."""
-    strategy = get_thinning_strategy(wildcards)
-    if strategy == "thinning":
-        return "thinned"
-    elif strategy == "ld_pruning":
-        return "ld_pruned"
-    elif strategy == "none":
-        return "all"
-    else:
-        raise ValueError(f"Unknown thinning strategy: {strategy}")
-
-# Helper function to get the filtered VCF output file based on thinning strategy
-def get_filtered_vcf_output(wildcards):
-    """Get the filtered VCF output file based on thinning strategy."""
-    suffix = get_thinning_output_suffix(wildcards)
-    return f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps_{suffix}.vcf.gz"
-
 # Helper function to get samples list for a project
 def get_samples(wildcards):
     """Get samples list for a project from comma-separated string, return empty list if not specified."""
@@ -656,7 +632,7 @@ rule thin_vcf:
     input:
         vcf = rules.select_biallelic_snps.output.biallelic_vcf
     output:
-        vcf = "results/{project}/filtered_data/{project}.biallelic_snps_thinned.vcf.gz"
+        vcf = temporary("results/{project}/filtered_data/{project}.biallelic_snps_thinned.vcf.gz")
     log:
         "logs/{project}/thin_vcf.log"
     benchmark:
@@ -685,29 +661,4 @@ rule thin_vcf:
             --ns-tag {params.ns_tag} \
             --id-pattern '{params.id_pattern}' \
             --seed {params.seed} &> {log}
-        """
-
-# LD pruning rules are now in preprocessing_ld_pruning.smk
-# The final output rule is ld_prune_compress (defined there)
-
-# Rule to pass through all SNPs without filtering (strategy: "none")
-rule pass_through_vcf:
-    input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf
-    output:
-        vcf = "results/{project}/filtered_data/{project}.biallelic_snps_all.vcf.gz"
-    log:
-        "logs/{project}/pass_through_vcf.log"
-    benchmark:
-        "benchmarks/{project}/pass_through_vcf.txt"
-    conda:
-        "../envs/bcftools.yaml"
-    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
-    resources:
-        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
-        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
-    shell:
-        """
-        # Just copy the biallelic VCF (it's already compressed)
-        cp {input.vcf} {output.vcf} || exit 1
         """

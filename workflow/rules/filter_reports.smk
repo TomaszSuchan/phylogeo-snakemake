@@ -9,7 +9,7 @@ rule write_filter_ledger:
         vcf_subset=rules.subset_vcf.output.vcf,
         vcf_filtered=rules.subset_vcf_after_relatedness.output.vcf,
         vcf_biallelic=rules.select_biallelic_snps.output.biallelic_vcf,
-        vcf_analysis=lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf_analysis=rules.analysis_snps.output.vcf,
     output:
         ledger="results/{project}/stats_vcf/{project}.filter_ledger.tsv",
     log:
@@ -20,7 +20,7 @@ rule write_filter_ledger:
         f_missing=lambda wildcards: _vcf_filtering(wildcards).get("f_missing", 1.0),
         mac=lambda wildcards: _vcf_filtering(wildcards).get("mac", 1),
         maf=lambda wildcards: _vcf_filtering(wildcards).get("maf", 0.0),
-        thinning_strategy=get_thinning_strategy,
+        thinning_strategy=lambda wildcards: config["projects"][wildcards.project]["parameters"]["thinning_strategy"],
         biallelic_expr=biallelic_snp_include_expr,
     conda:
         "../envs/python.yaml"

@@ -538,7 +538,7 @@ ANCESTRY_METHODS = [
 _ANCESTRY_RAW_Q = {
     "structure": "results/{project}/structure/{project}.structure.K{k}.Qmatrix.txt",
     "faststructure": "results/{project}/faststructure/{project}.faststructure.{k}.meanQ",
-    "admixture": "results/{project}/admixture/{project}.biallelic_snps_thinned.{k}.Q",
+    "admixture": "results/{project}/admixture/{project}.analysis_snps.{k}.Q",
     "snmf": "results/{project}/snmf/{project}.snmf.K{k}.Qmatrix.txt",
     "tess3": "results/{project}/tess3/{project}.tess3.K{k}.Qmatrix.txt",
     "alstructure": "results/{project}/alstructure/{project}.alstructure.K{k}.Qmatrix.txt",
@@ -1539,7 +1539,7 @@ def _ancestry_k_barplot_map_targets(project, method, k_values, params):
 _VCF_QC_HIST_STAGES = (
     ("original", "subset"),
     ("filtered", "filtered"),
-    ("thinned", "biallelic_snps"),
+    ("analysis", "analysis_snps"),
 )
 _VCF_QC_HIST_SUFFIXES = (
     "imiss_histogram",
@@ -1584,7 +1584,7 @@ def get_all_targets():
             f"results/{project}/stats_samples/{project}.population_summary.txt",
             f"results/{project}/stats_vcf/original/{project}.subset.vcf_stats.txt",
             f"results/{project}/stats_vcf/filtered/{project}.filtered.vcf_stats.txt",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.vcf_stats.txt",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.vcf_stats.txt",
             f"results/{project}/stats_vcf/original/{project}.subset.idepth",
             f"results/{project}/stats_vcf/original/{project}.subset.ldepth.mean",
             f"results/{project}/stats_vcf/original/{project}.subset.depth_summary.txt",
@@ -1595,26 +1595,26 @@ def get_all_targets():
             f"results/{project}/stats_vcf/filtered/{project}.filtered.depth_summary.txt",
             f"results/{project}/stats_vcf/filtered/{project}.filtered.idepth_summary.txt",
             f"results/{project}/stats_vcf/filtered/{project}.filtered.ldepth_summary.txt",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.idepth",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.ldepth.mean",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.depth_summary.txt",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.idepth_summary.txt",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.ldepth_summary.txt",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.idepth",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.ldepth.mean",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.depth_summary.txt",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.idepth_summary.txt",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.ldepth_summary.txt",
             f"results/{project}/stats_vcf/original/{project}.subset.chromosome_stats.txt",
             f"results/{project}/stats_vcf/filtered/{project}.filtered.chromosome_stats.txt",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.chromosome_stats.txt",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.chromosome_stats.txt",
             f"results/{project}/stats_vcf/original/{project}.subset.imiss",
             f"results/{project}/stats_vcf/original/{project}.subset.lmiss",
             f"results/{project}/stats_vcf/filtered/{project}.filtered.imiss",
             f"results/{project}/stats_vcf/filtered/{project}.filtered.lmiss",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.imiss",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.lmiss",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.lmiss",
             f"results/{project}/stats_vcf/original/{project}.subset.imiss_summary.txt",
             f"results/{project}/stats_vcf/original/{project}.subset.lmiss_summary.txt",
             f"results/{project}/stats_vcf/filtered/{project}.filtered.imiss_summary.txt",
             f"results/{project}/stats_vcf/filtered/{project}.filtered.lmiss_summary.txt",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.imiss_summary.txt",
-            f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.lmiss_summary.txt",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss_summary.txt",
+            f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.lmiss_summary.txt",
         ])
         targets.extend(_vcf_qc_histogram_targets(project))
 
@@ -1671,9 +1671,9 @@ def get_all_targets():
         # ADMIXTURE targets
         if analyses.get("admixture", False):
             targets.extend([
-                expand(f"results/{project}/admixture/{project}.biallelic_snps_thinned.{{k}}.Q",
+                expand(f"results/{project}/admixture/{project}.analysis_snps.{{k}}.Q",
                        k=k_values),
-                expand(f"results/{project}/admixture/{project}.biallelic_snps_thinned.{{k}}.P",
+                expand(f"results/{project}/admixture/{project}.analysis_snps.{{k}}.P",
                        k=k_values),
                 f"results/{project}/admixture/{project}.admixture.chooseK_results.txt",
                 f"results/{project}/admixture/{project}.admixture.cv_summary.txt",
@@ -1793,7 +1793,7 @@ def get_all_targets():
                 )
             )
             # Always add missing data calculation target
-            targets.append(f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.imiss")
+            targets.append(f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss")
             targets.extend(
                 _pca_plot_targets(
                     project, "pcaone", "PCA", pca_combinations, PCA_groupings
@@ -1807,7 +1807,7 @@ def get_all_targets():
                 f"results/{project}/emupca/{project}.emupca.eigvals"
             ])
             # Always add missing data calculation target (used by EMU PCA plot rules)
-            targets.append(f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.imiss")
+            targets.append(f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss")
             targets.extend(
                 _pca_plot_targets(
                     project, "emupca", "emupca", pca_combinations, PCA_groupings
@@ -1821,7 +1821,7 @@ def get_all_targets():
                 f"results/{project}/pcaone_EMU/{project}.PCA_EMU.eigvals"
             ])
             # Always add missing data calculation target (reuses same .imiss as pcaone)
-            targets.append(f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.imiss")
+            targets.append(f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss")
             targets.extend(
                 _pca_plot_targets(
                     project, "pcaone_EMU", "PCA_EMU", pca_combinations, PCA_groupings
@@ -1839,7 +1839,7 @@ def get_all_targets():
             ])
             # Always add missing data calculation targets for each threshold
             targets.extend([
-                expand(f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps_thinned_miss{{miss}}.imiss",
+                expand(f"results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{{miss}}.imiss",
                        miss=miss_values)
             ])
             for miss in miss_values:
@@ -2308,7 +2308,7 @@ def get_all_targets():
         if analyses.get("pcoa", False):
             pcoa_distances = ["euclidean", "kosman", "avgsquared"]
             # Always add missing data calculation target (used by PCoA plot rules)
-            targets.append(f"results/{project}/stats_vcf/thinned/{project}.biallelic_snps.imiss")
+            targets.append(f"results/{project}/stats_vcf/analysis/{project}.analysis_snps.imiss")
             targets.extend(
                 expand(
                     f"results/{project}/PCoA/{project}.PCoA_{{distance}}.eigvecs",

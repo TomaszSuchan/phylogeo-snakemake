@@ -26,7 +26,7 @@ rule construct_analysis:
     for different K values (number of layers).
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf = rules.analysis_snps.output.vcf,
         indpopdata = rules.generate_popdata.output.indpopdata,
         install = rules.install_construct.output
     output:

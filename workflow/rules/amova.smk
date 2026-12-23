@@ -11,7 +11,7 @@ rule amova:
     Stratification levels are specified in config (e.g., ["Region", "Site"]).
     """
     input:
-        vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf=rules.analysis_snps.output.vcf,
         popdata=rules.generate_popdata.output.indpopdata
     output:
         amova="results/{project}/amova/{project}.amova_results.txt",

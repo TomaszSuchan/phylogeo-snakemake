@@ -44,7 +44,7 @@ checkpoint relatedness_prepare_samples:
 
 rule relatedness_subset_vcf:
     input:
-        vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf=rules.analysis_snps.output.vcf,
         samples=lambda wildcards: checkpoints.relatedness_prepare_samples.get(
             project=wildcards.project
         ).get().output.samples_dir,

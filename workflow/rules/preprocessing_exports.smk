@@ -1,19 +1,48 @@
+def _analysis_snps_source(wildcards):
+    """VCF made by the project's thinning_strategy."""
+    strategy = config["projects"][wildcards.project]["parameters"]["thinning_strategy"]
+    sources = {
+        "thinning": rules.thin_vcf.output.vcf,
+        "ld_pruning": rules.ld_prune_compress.output.vcf,
+        "none": rules.select_biallelic_snps.output.biallelic_vcf,
+    }
+    if strategy not in sources:
+        raise ValueError(f"thinning_strategy must be one of {list(sources)}, got {strategy!r}")
+    return sources[strategy]
+
+
+rule analysis_snps:
+    """The final SNP set. It has the same name whatever the thinning_strategy."""
+    input:
+        vcf = _analysis_snps_source
+    output:
+        vcf = "results/{project}/filtered_data/{project}.analysis_snps.vcf.gz"
+    log:
+        "logs/{project}/analysis_snps.log"
+    threads: 1
+    resources:
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
+    shell:
+        "cp {input.vcf} {output.vcf} 2> {log}"
+
+
 ## Rules for exporting data from VCF to other formats
 # Rule to convert filtered VCF to PLINK format
 # renames chromosomes to "0" for downstream compatibility with "--allow-extra-chr 0"
 rule vcf_to_plink:
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards)
+        vcf = rules.analysis_snps.output.vcf
     output:
-        bed = "results/{project}/filtered_data/{project}.biallelic_snps_thinned.bed",
-        bim = "results/{project}/filtered_data/{project}.biallelic_snps_thinned.bim",
-        fam = "results/{project}/filtered_data/{project}.biallelic_snps_thinned.fam"
+        bed = "results/{project}/filtered_data/{project}.analysis_snps.bed",
+        bim = "results/{project}/filtered_data/{project}.analysis_snps.bim",
+        fam = "results/{project}/filtered_data/{project}.analysis_snps.fam"
     log:
         "logs/{project}/vcf_to_plink.log"
     benchmark:
         "benchmarks/{project}/vcf_to_plink.txt"
     params:
-        output_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps_thinned"
+        output_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.analysis_snps"
     conda:
         "../envs/plink.yaml"
     threads: lambda wildcards: _res(wildcards, "default", "threads")
@@ -65,9 +94,9 @@ rule vcf_to_plink_biallelic:
 # Rule to convert filtered VCF to STRUCTURE format
 rule vcf_to_structure:
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards)
+        vcf = rules.analysis_snps.output.vcf
     output:
-        str = "results/{project}/filtered_data/{project}.biallelic_snps_thinned.str"
+        str = "results/{project}/filtered_data/{project}.analysis_snps.str"
     log:
         "logs/{project}/vcf_to_structure.log"
     benchmark:
@@ -89,9 +118,9 @@ rule vcf_to_structure:
 # Rule to filter VCF for missing data threshold
 rule filter_missing_vcf:
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards)
+        vcf = rules.analysis_snps.output.vcf
     output:
-        vcf = "results/{project}/filtered_data/{project}.biallelic_snps_thinned_miss{miss}.vcf.gz"
+        vcf = "results/{project}/filtered_data/{project}.analysis_snps_miss{miss}.vcf.gz"
     log:
         "logs/{project}/filter_missing_vcf_{miss}.log"
     benchmark:
@@ -115,16 +144,16 @@ rule missing_vcf_to_plink:
     input:
         vcf = rules.filter_missing_vcf.output.vcf
     output:
-        bed = "results/{project}/filtered_data/{project}.biallelic_snps_thinned_miss{miss}.bed",
-        bim = "results/{project}/filtered_data/{project}.biallelic_snps_thinned_miss{miss}.bim",
-        fam = "results/{project}/filtered_data/{project}.biallelic_snps_thinned_miss{miss}.fam"
+        bed = "results/{project}/filtered_data/{project}.analysis_snps_miss{miss}.bed",
+        bim = "results/{project}/filtered_data/{project}.analysis_snps_miss{miss}.bim",
+        fam = "results/{project}/filtered_data/{project}.analysis_snps_miss{miss}.fam"
     log:
         "logs/{project}/missing_vcf_to_plink_{miss}.log"
     benchmark:
         "benchmarks/{project}/missing_vcf_to_plink_{miss}.txt"
     params:
         miss = lambda wildcards: wildcards.miss,
-        output_prefix = "results/{project}/filtered_data/{project}.biallelic_snps_thinned_miss{miss}"
+        output_prefix = "results/{project}/filtered_data/{project}.analysis_snps_miss{miss}"
     conda:
         "../envs/plink.yaml"
     threads: lambda wildcards: _res(wildcards, "default", "threads")
