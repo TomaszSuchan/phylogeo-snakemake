@@ -1,3 +1,7 @@
+def _roh_min_length_mb(wildcards):
+    return config["projects"][wildcards.project]["parameters"]["roh"]["min_length_mb"]
+
+
 # Rule to index subset VCF
 rule bcftools_roh:
     input:
@@ -192,12 +196,16 @@ rule roh_snp_density:
 rule roh_summary:
     input:
         roh=rules.bcftools_roh.output.roh,
+        vcf=rules.subset_vcf_after_relatedness.output.vcf,
         indpopdata=rules.generate_popdata.output.indpopdata
     output:
         summary="results/{project}/roh/{project}.roh_summary.txt",
         per_ind="results/{project}/roh/{project}.roh_per_ind.txt",
-        stats="results/{project}/roh/{project}.roh_stats_comparisons.txt"
+        stats="results/{project}/roh/{project}.roh_stats_comparisons.txt",
+        segments="results/{project}/roh/{project}.roh_segments.txt"
     params:
+        min_length_mb = _roh_min_length_mb,
+        id_pattern = lambda wildcards: config["projects"][wildcards.project]["parameters"]["vcf_thinning"]["id_pattern"],
         group_by = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("roh", {}).get("group_by", ["Site"])
     log:
         "logs/{project}/{project}.roh_summary.log"
@@ -215,7 +223,7 @@ rule roh_summary:
 
 rule roh_plots:
     input:
-        roh=rules.bcftools_roh.output.roh,
+        segments=rules.roh_summary.output.segments,
         per_ind=rules.roh_summary.output.per_ind
     output:
         froh_histogram="results/{project}/roh/plots/{project}.froh_histogram.pdf",
@@ -238,6 +246,7 @@ rule roh_plots:
         froh_vs_nroh_rds="results/{project}/roh/plots/{project}.froh_vs_nroh.rds"
     params:
         group_col=None,
+        min_length_mb=_roh_min_length_mb,
         width=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "width"),
         height=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "height"),
         dpi=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "dpi"),
@@ -272,6 +281,7 @@ rule roh_group_plots:
         nroh_classes_rds="results/{project}/roh/plots/{project}.nroh_by_{group_col}_classes.rds"
     params:
         group_col=lambda wildcards: wildcards.group_col,
+        min_length_mb=_roh_min_length_mb,
         group_colors=lambda wildcards: _group_setting(
             "roh",
             wildcards.project, wildcards.group_col, "colors"

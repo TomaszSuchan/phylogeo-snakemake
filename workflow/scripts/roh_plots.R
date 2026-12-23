@@ -206,11 +206,8 @@ if (!plot_summary) {
   quit(save = "no", status = 0)
 }
 
-roh_file <- snakemake@input[["roh"]]
-roh_data <- fread(roh_file, skip = 4, header = FALSE)
-colnames(roh_data) <- c("Type", "Sample", "Chromosome", "Start", "End", "Length_bp", "N_markers", "Quality")
-roh_data <- roh_data[Type == "RG", ]
-roh_data$Length_Mb <- as.numeric(roh_data$Length_bp) / 1e6
+roh_data <- fread(snakemake@input[["segments"]], header = TRUE)
+roh_data <- roh_data[Used == TRUE]
 roh_data$ROH_class <- factor(assign_roh_class(roh_data$Length_Mb), levels = ROH_CLASS_LEVELS)
 
 dir.create(dirname(out_pdf("froh_histogram")), recursive = TRUE, showWarnings = FALSE)

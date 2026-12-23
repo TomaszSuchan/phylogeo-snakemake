@@ -1650,7 +1650,7 @@ def _project_targets(project):
             "roh/~.{x}.txt",
             x=(
                 "bcftools_roh", "snp_density_windows", "snp_density_summary",
-                "roh_summary", "roh_per_ind", "roh_stats_comparisons",
+                "roh_summary", "roh_per_ind", "roh_stats_comparisons", "roh_segments",
             ),
         )
         add("roh/plots/~.{x}.{ext}", x=_roh_plot_stems(_roh_grouping_columns(params)), ext=_PDF_RDS)

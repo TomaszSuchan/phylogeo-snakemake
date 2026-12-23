@@ -6,19 +6,26 @@
 
 ROH_RECOMBINATION_RATE_CM_PER_MB <- 1.0
 
-ROH_CLASS_LEVELS <- c(
-  "Short (<1 Mb; >50 gen)",
-  "Medium (1-5 Mb; 10-50 gen)",
-  "Long (>5 Mb; <10 gen)"
-)
+# Shorter runs are not used (parameters.roh.min_length_mb). In RAD data they arise by chance.
+ROH_MIN_LENGTH_MB <- as.numeric(snakemake@params[["min_length_mb"]])
+
+# Short < 1 Mb, medium 1-5 Mb, long > 5 Mb, without the part below the minimum length
+roh_class_lower <- pmax(c(0, 1, 5), ROH_MIN_LENGTH_MB)
+roh_class_upper <- c(1, 5, Inf)
+roh_generations <- function(mb) round(100 / (2 * mb * ROH_RECOMBINATION_RATE_CM_PER_MB))
+ROH_CLASS_LEVELS <- paste0(c("Short", "Medium", "Long"), " (", ifelse(
+  is.infinite(roh_class_upper),
+  paste0(">", roh_class_lower, " Mb; <", roh_generations(roh_class_lower), " gen"),
+  ifelse(
+    roh_class_lower == 0,
+    paste0("<", roh_class_upper, " Mb; >", roh_generations(roh_class_upper), " gen"),
+    paste0(roh_class_lower, "-", roh_class_upper, " Mb; ", roh_generations(roh_class_upper), "-", roh_generations(roh_class_lower), " gen")
+  )
+), ")")[roh_class_upper > ROH_MIN_LENGTH_MB]
+roh_class_lower <- roh_class_lower[roh_class_upper > ROH_MIN_LENGTH_MB]
 
 assign_roh_class <- function(length_mb) {
-  dplyr::case_when(
-    length_mb < 1 ~ ROH_CLASS_LEVELS[1],
-    length_mb >= 1 & length_mb < 5 ~ ROH_CLASS_LEVELS[2],
-    length_mb >= 5 ~ ROH_CLASS_LEVELS[3],
-    TRUE ~ NA_character_
-  )
+  ROH_CLASS_LEVELS[findInterval(length_mb, roh_class_lower)]
 }
 
 plot_group_utils <- tryCatch({

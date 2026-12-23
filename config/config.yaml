@@ -618,6 +618,11 @@ parameters: &global_params
   # G = 100/(2 × cM), assuming 1 cM/Mb: >5 Mb (<10 gen), 1-5 Mb (10-50 gen),
   # <1 Mb (>50 gen).
   roh:
+    # Only runs of at least this length are used in F_ROH, plots and tests; 0 = all runs.
+    # Shorter runs arise by chance between sparse RAD loci. A run should contain at least 50 loci:
+    # 2 Mb suits 25 or more loci per Mb, sparser data need longer runs. The summary table shows the
+    # median number of loci per run, and roh_segments.txt lists all runs.
+    min_length_mb: 2
     group_by: ["Site"]   # columns in indpopdata to summarize/compare ROH
     plot:
       point_size: 1      # points on F_ROH maps and ROH scatter/jitter plots

@@ -1509,6 +1509,16 @@ if analyses.get("roh", False):
     roh_cfg = _req_path(p, "roh", project=project)
     roh_group = _req(roh_cfg, "group_by", project=project, prefix=("roh",))
     group_str = " and ".join(roh_group) if isinstance(roh_group, list) else roh_group
+    roh_min = float(_req(roh_cfg, "min_length_mb", project=project, prefix=("roh",)))
+    roh_length = (
+        f"Only ROH of at least {roh_min:g} Mb were used, because shorter runs can arise by "
+        f"chance between sparse RAD loci." if roh_min > 0 else "ROH of all lengths were used."
+    )
+    roh_classes = [
+        f"{name} {'>' + format(max(low, roh_min), 'g') if high is None else format(max(low, roh_min), 'g') + '-' + str(high)} Mb"
+        for name, low, high in (("short", 0, 1), ("medium", 1, 5), ("long", 5, None))
+        if high is None or high > roh_min
+    ]
     rel_parts.append(
         f"Runs of homozygosity (ROH) - long stretches of consecutive homozygous "
         f"genotypes that arise when an individual inherits identical haplotypes "
@@ -1522,11 +1532,10 @@ if analyses.get("roh", False):
         f"of ROH were summarised per individual and compared across {group_str} "
         f"groups, and the proportion of the genome falling within ROH (F_ROH) was "
         f"used as a genomic estimate of the individual inbreeding coefficient. "
-        f"ROH segments were classified by physical length as long (>5 Mb), "
-        f"medium (1-5 Mb), or short (<1 Mb), corresponding approximately to "
-        f"<10, 10-50, and >50 generations since common ancestry under "
-        f"G = 100/(2 × cM) with cM estimated from megabases assuming a "
-        f"uniform recombination rate of 1 cM/Mb. "
+        f"{roh_length} "
+        f"ROH were classified by physical length ({', '.join(roh_classes)}). The time since "
+        f"common ancestry was approximated as G = 100/(2 × cM) generations, with cM "
+        f"estimated from megabases assuming a uniform recombination rate of 1 cM/Mb. "
         f"{snp_density_sentence(parse_snp_density(snakemake.input.snp_density))}"
     )
 

@@ -209,15 +209,17 @@ for (metric_name in names(metrics)) {
   stats_end <- if (length(next_heading)) next_heading[1] else length(block) + 1
   tukey_next <- next_heading[next_heading > tukey_at]
   tukey_end <- if (length(tukey_next)) tukey_next[1] else length(block) + 1
-  if (is.na(stats_at) || is.na(tukey_at)) {
+  if (is.na(stats_at)) {
     stop("Missing ", metric_name, " section for ", group_col)
   }
   summary_df <- parse_summary(section_lines(block, stats_at, stats_end))
-  tukey_df <- parse_tukey(section_lines(block, tukey_at, tukey_end), summary_df$group)
+  # There are no Tukey tests when every individual has the same value, for example no ROH
+  tukey_lines <- if (is.na(tukey_at)) character() else section_lines(block, tukey_at, tukey_end)
+  tukey_df <- parse_tukey(tukey_lines, summary_df$group)
   if (is.na(n_groups)) n_groups <- nrow(summary_df)
   cat(metric_name, "groups:", nrow(summary_df), "pairwise tests:", nrow(tukey_df), "\n")
   plots[[paste0(metric_name, "_mean")]] <- mean_plot(summary_df, spec$ylab)
-  plots[[paste0(metric_name, "_tukey")]] <- tukey_plot(summary_df, tukey_df)
+  if (nrow(tukey_df)) plots[[paste0(metric_name, "_tukey")]] <- tukey_plot(summary_df, tukey_df)
 }
 
 panel <- max(plot_width, plot_height, 0.32 * n_groups + 2)
