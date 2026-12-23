@@ -215,6 +215,12 @@ def test_workflow_continues_after_checkpoints(tmp_path, workdir):
     assert plan.returncode == 0, plan.stdout + plan.stderr
     for rule in ("winpca_pca", "gone2_run_seed", "easysfs_run", "relatedness_subset_vcf"):
         assert f"rule {rule}:" in plan.stdout + plan.stderr
+    # Relatedness within a population uses only SNPs that vary there
+    vcf = "results/test/relatedness_by_pop/vcf/test.Doc_BAR.vcf.gz"
+    run = sh(f"snakemake -c2 -q --notemp --configfile {cfg} --rerun-triggers mtime -- {vcf}", workdir)
+    assert run.returncode == 0, run.stdout + run.stderr
+    counts = sh(f"bcftools query -f '%AC %AN\\n' {vcf}", workdir).stdout.split("\n")[:-1]
+    assert counts and all(0 < int(row.split()[0]) < int(row.split()[1]) for row in counts)
 
 
 # --- Filters ------------------------------------------------------------------------------------

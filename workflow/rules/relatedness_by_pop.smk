@@ -69,7 +69,9 @@ rule relatedness_subset_vcf:
     shell:
         r"""
         set -euo pipefail
-        bcftools view -S {params.samples_file} -Oz -o {output.vcf} {input.vcf} &> {log}
+        # SNPs without variation in this population would raise PI_HAT of unrelated pairs to about 0.5
+        bcftools view -S {params.samples_file} -Ou {input.vcf} 2> {log} |
+            bcftools view -c 1:minor -Oz -o {output.vcf} - 2>> {log}
         bcftools index --csi {output.vcf} &>> {log}
         """
 
