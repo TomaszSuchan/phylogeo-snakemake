@@ -86,7 +86,7 @@ spread_duplicate_xy <- function(xy, radius, seed = NULL) {
       radius * cos(angles),
       radius * sin(angles)
     )
-    xy_out[idx, ] <- center + offsets
+    xy_out[idx, ] <- sweep(offsets, 2, center, "+")
     n_adjusted <- n_adjusted + length(idx)
   }
 
