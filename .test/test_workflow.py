@@ -1,0 +1,190 @@
+"""Tests that need only snakemake, bcftools, vcfpy, pandas and numpy. Run: pytest .test -q"""
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parent.parent
+RULES = [REPO / "workflow/Snakefile", *sorted((REPO / "workflow/rules").glob("*.smk"))]
+
+
+def sh(cmd, cwd=REPO):
+    return subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
+
+
+def config_file(tmp_path, changes=None, analyses=None, base="config_all.yaml"):
+    """Copy of a test config with changed parameters and analyses."""
+    cfg = yaml.safe_load((REPO / ".test" / base).read_text())
+    project = cfg["projects"]["test"]
+    if analyses is not None:
+        project["analyses"] = {a: True for a in analyses}
+    for key, value in (changes or {}).items():
+        project["parameters"][key] = value
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    return path
+
+
+@pytest.fixture
+def workdir(tmp_path):
+    """A copy of the workflow, so tests never write into the repository."""
+    for folder in ("workflow", "config", "data", ".test"):
+        shutil.copytree(REPO / folder, tmp_path / "run" / folder, ignore=shutil.ignore_patterns("__pycache__"))
+    return tmp_path / "run"
+
+
+# --- Code patterns that a dry-run cannot check -------------------------------------------------
+
+
+def rule_blocks():
+    for path in RULES:
+        for block in re.split(r"(?m)^(?=(?:rule|checkpoint) )", path.read_text()):
+            name = re.match(r"(?:rule|checkpoint) (\w+)", block)
+            if name:
+                yield f"{path.name}:{name[1]}", block
+
+
+def test_checkpoint_results_are_read_once():
+    """checkpoints.X.get() returns the job; a second .get() fails once the checkpoint has run."""
+    bad = [p.name for p in RULES if re.search(r"checkpoints\.\w+\.get\([^()]*\)\.get\(", p.read_text())]
+    assert not bad
+
+
+def test_raw_shell_commands_do_not_end_in_an_optional_argument():
+    """An empty last argument would leave a bare backslash, which is passed to the program."""
+    bad = []
+    for name, block in rule_blocks():
+        shell = re.search(r'shell:\s*r"""(.*?)"""', block, re.S)
+        lines = shell[1].rstrip().split("\n") if shell else []
+        if len(lines) > 1 and lines[-2].rstrip().endswith("\\"):
+            if re.fullmatch(r"\s*(\{params\.\w+\}\s*)+", lines[-1]):
+                bad.append(name)
+    assert not bad
+
+
+def test_awk_code_is_portable():
+    """asort() and friends exist only in GNU awk."""
+    text = "\n".join(p.read_text() for p in [*RULES, *(REPO / "workflow/scripts").glob("*.sh")])
+    code = re.sub(r"(?m)^\s*#.*", "", text)
+    assert not re.search(r"\b(asorti?|gensub|strftime|PROCINFO|BEGINFILE)\b", code)
+
+
+def test_scripts_and_environments_exist():
+    for name, block in rule_blocks():
+        for ref in re.findall(r'"\.\./((?:scripts|envs)/[\w./-]+)"', block):
+            assert (REPO / "workflow" / ref).exists(), f"{name}: {ref}"
+
+
+# --- Configuration -----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("strategy", ["thinning", "ld_pruning", "none"])
+def test_dry_run_with_all_analyses(tmp_path, workdir, strategy):
+    cfg = config_file(tmp_path, {"thinning_strategy": strategy})
+    run = sh(f"snakemake -n -q --configfile {cfg}", workdir)
+    assert run.returncode == 0, run.stdout + run.stderr
+
+
+def test_old_setting_names_stop_the_workflow(tmp_path, workdir):
+    cfg = config_file(tmp_path, {"relatedness_filtering": {"mac_threshold": 2}, "snmf": {"ploidy": 4}})
+    run = sh(f"snakemake -n -q --configfile {cfg}", workdir)
+    message = run.stdout + run.stderr
+    assert run.returncode != 0
+    assert "relatedness_filtering.mac_threshold -> relatedness_filtering.mac" in message
+    assert "snmf.ploidy -> ploidy" in message
+
+
+def test_polyploids_stop_diploid_analyses(tmp_path, workdir):
+    changes = {"ploidy": 4, "relatedness_filtering": {"enabled": False}}
+    bad = sh(f"snakemake -n -q --configfile {config_file(tmp_path, changes, ['admixture', 'snmf'])}", workdir)
+    assert bad.returncode != 0 and "analyses.admixture" in bad.stdout + bad.stderr
+    good = sh(f"snakemake -n -q --configfile {config_file(tmp_path, changes, ['snmf', 'treemix'])}", workdir)
+    assert good.returncode == 0, good.stdout + good.stderr
+
+
+# --- Checkpoints: run them, then plan the rest again ---------------------------------------------
+
+
+def test_workflow_continues_after_checkpoints(tmp_path, workdir):
+    changes = {
+        "winpca": {"min_snps": 1, "window_size": 10},
+        "gone2_currentne2_common": {"min_individuals": 2},
+        "stairwayplot2": {"easysfs": {"min_individuals": 2, "project_to_n_diploids": 1}},
+    }
+    analyses = ["winpca", "gone2", "currentne2", "stairwayplot2", "relatedness"]
+    cfg = config_file(tmp_path, changes, analyses)
+    made = " ".join(
+        f"results/test/{path}"
+        for path in (
+            "winpca/test.selected_contigs.txt",
+            "gone2_currentne2_common/Site/test.gone2_currentne2_common_populations.tsv",
+            "stairwayplot2/easysfs/Site/test.easysfs_populations.tsv",
+            "relatedness_by_pop/test.populations.tsv",
+        )
+    )
+    run = sh(f"snakemake -c2 -q --notemp --configfile {cfg} --rerun-triggers mtime -- {made}", workdir)
+    assert run.returncode == 0, run.stdout + run.stderr
+    plan = sh(f"snakemake -n --configfile {cfg} --rerun-triggers mtime", workdir)
+    assert plan.returncode == 0, plan.stdout + plan.stderr
+    for rule in ("winpca_pca", "gone2_run_seed", "easysfs_run", "relatedness_subset_vcf"):
+        assert f"rule {rule}:" in plan.stdout + plan.stderr
+
+
+# --- Filters ------------------------------------------------------------------------------------
+
+
+def variant_filter(**settings):
+    """bcftools expression that the workflow builds for these vcf_filtering settings."""
+    text = (REPO / "workflow/rules/preprocessing.smk").read_text()
+    code = text[text.index("def allele_count_expr") : text.index("# Helper function to get samples list")]
+    scope = {"_vcf_filtering": lambda wildcards: settings}
+    exec(code, scope)
+    return scope["variant_filter_expr"](None)
+
+
+GENOTYPES = {
+    "singleton": "0/0 0/1 0/0 0/0 0/0",
+    "two_copies": "0/0 0/1 0/1 0/0 0/0",
+    "reference_is_rare": "1/1 1/1 0/1 1/1 1/1",
+    "two_different_singletons": "0/0 0/1 0/2 0/0 0/0",
+    "reference_absent": "1/1 1/1 1/2 1/1 1/1",
+    "three_alleles": "0/0 1/1 2/2 1/2 0/1",
+    "tetraploid_one_copy": "0/0/0/0 0/0/0/1 0/0/0/0 0/0/0/0 ./././.",
+    "tetraploid_three_copies": "0/0/0/0 0/0/1/1 0/0/0/1 0/0/0/0 ./././.",
+    "mixed_ploidy_two_copies": "0/0 0/0/1/1 0/0 0/0/0/0 ./.",
+    "haploid_two_copies": "0 1 1 0 0",
+    "many_missing": "0/1 0/1 ./. ./. ./.",
+    "invariant": "0/0 0/0 0/0 0/0 0/0",
+}
+
+
+@pytest.mark.parametrize(
+    "mac, maf, f_missing", [(1, 0, 1), (0, 0, 1), (1, 0.2, 1), (2, 0, 1), (1, 0, 0.5), (0, 0.1, 0.1)]
+)
+def test_variant_filter_counts_alleles_at_any_ploidy(tmp_path, mac, maf, f_missing):
+    vcf = tmp_path / "in.vcf"
+    header = '##fileformat=VCFv4.2\n##contig=<ID=1>\n##FORMAT=<ID=GT,Number=1,Type=String,Description="GT">\n'
+    columns = "#CHROM POS ID REF ALT QUAL FILTER INFO FORMAT a b c d e".replace(" ", "\t")
+    rows, expected = [], set()
+    for pos, (name, genotypes) in enumerate(GENOTYPES.items(), 1):
+        calls = [g.split("/") for g in genotypes.split()]
+        alleles = [a for call in calls for a in call if a != "."]
+        minor = len(alleles) - max(alleles.count(a) for a in set(alleles))
+        missing = sum("." in call for call in calls) / len(calls)
+        if minor > mac and minor / len(alleles) >= maf and missing <= f_missing:
+            expected.add(name)
+        rows.append("\t".join(["1", str(pos), name, "A", "C,G" if "2" in alleles else "C", ".", ".", ".", "GT", *genotypes.split()]))
+    vcf.write_text(header + columns + "\n" + "\n".join(rows) + "\n")
+    (tmp_path / "samples").write_text("a\nb\nc\nd\ne\n")
+    expr = variant_filter(mac=mac, maf=maf, f_missing=f_missing)
+    run = sh(f"bcftools view -S {tmp_path}/samples -Ou {vcf} | bcftools view -i '{expr}' -Ou | bcftools query -f '%ID\\n'")
+    assert set(run.stdout.split()) == expected, run.stderr
+
+
+def test_filters_on_the_fixture(workdir):
+    run = sh("bash .test/check_filters.sh", workdir)
+    assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-3000:]

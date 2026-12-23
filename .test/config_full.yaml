@@ -1,0 +1,60 @@
+# Short real run of every analysis except IQ-TREE on simulated data; see README.md.
+projects:
+  sim:
+    ipyrad_prefix: ".test/full/sim"
+    analyses:
+      structure: true
+      faststructure: true
+      admixture: true
+      tess3: true
+      snmf: true
+      alstructure: true
+      gen_dist: true
+      pcoa: true
+      neighbornet: true
+      mapi: true
+      pcaone: true
+      emupca: true
+      pcaone_emu: true
+      pcaone_miss: true
+      pixy: true
+      popgenstats: true
+      relatedness: true
+      roh: true
+      amova: true
+      genome_scan: true
+      evaladmix: true
+      iqtree: false
+      iqtree_trimal: false
+      iqtree_robust: false
+      njtree: true
+      rapidnj_snp: true
+      fineradstructure: true
+      treemix: true
+      construct: true
+      dapc: true
+      spca: true
+      winpca: true
+      gone2: true
+      currentne2: true
+      stairwayplot2: true
+    parameters:
+      popmap: .test/full/sim.popmap.txt
+      popdata: .test/full/sim.popdata.txt
+      k_values: [1, 2, 3]
+      vcf_filtering: {max_ind_missing: 0.5}
+      genome_scan: {population_column: Site, pop1: Dolina-A, pop2: Hora_C}
+      pixy: {stats: [pi, fst, dxy, watterson_theta, tajima_d], window_size: 500000, group_by: [Site, Region]}
+      structure: {replicates: 2}
+      construct: {n_iterations: 200}
+      spca: {nperm: 99}
+      amova: {strata: [Region, Site], nperm: 99}
+      gone2: {n_seeds: 3}
+      mapi: {n_permutations: 50, grid_halfwidth: 20000}
+      popgenstats: {nboot: 50}
+      treemix: {migration_edges: [0, 1, 2], k: 100}
+      stairwayplot2: {ninput: 20, easysfs: {min_individuals: 5, project_to_n_diploids: 9}}
+      gone2_currentne2_common: {min_individuals: 5, min_snps: 500}
+      fineradstructure: {cluster: {mcmc_iterations: 10000, burnin: 10000, thinning: 100}}
+      winpca: {min_snps: 500, window_size: 2000000, increment: 1000000}
+      njtree: {bootstraps: 10}

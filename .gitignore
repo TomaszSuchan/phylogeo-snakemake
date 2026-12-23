@@ -23,3 +23,5 @@ config/
 !.test/
 !.test/**
 __pycache__/
+# Simulated data for the full test run
+.test/full/
