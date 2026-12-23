@@ -44,7 +44,6 @@ log_file <- snakemake@output[['log_file']]
 k <- as.integer(snakemake@params[['k']])
 n_chains <- as.integer(snakemake@params[['n_chains']])
 n_iterations <- as.integer(snakemake@params[['n_iterations']])
-save.files <- as.logical(snakemake@params[['save_files']])
 
 # Debug output
 cat("=== conStruct Analysis Script ===\n")
@@ -224,16 +223,16 @@ output_prefix <- file.path(output_dir, paste0(basename(tools::file_path_sans_ext
 
 # Run conStruct analysis
 # conStruct returns a list with results
-# Note: save.files is not a valid parameter for conStruct; allele frequencies
-# are always computed from the genotype data and provided directly below.
 construct_results <- conStruct::conStruct(
   spatial = TRUE,
   K = k,
   freqs = allele.frequencies,
   coords = coords_matrix,
   geoDist = geoDist,
+  n.chains = n_chains,
   n.iter = n_iterations,
-  prefix = output_prefix
+  prefix = output_prefix,
+  cores = min(n_chains, snakemake@threads)
 )
 
 cat("conStruct analysis complete\n")
@@ -260,6 +259,12 @@ if (length(chains) == 0) {
     paste(names(construct_results), collapse = ", ")
   )
 }
+
+# Put the chain with the highest posterior first; the plots and choose-K use the first chain.
+lpd <- vapply(chains, function(chain) as.numeric(construct_results[[chain]]$MAP$lpd), numeric(1))
+cat("Log posterior of the chains:", paste(chains, round(lpd, 1), collapse = ", "), "\n")
+chains <- chains[order(lpd, decreasing = TRUE)]
+construct_results <- construct_results[chains]
 
 layer_props <- construct_results[[chains[1]]]$MAP$admix.proportions
 if (is.null(layer_props) || (!is.matrix(layer_props) && !is.data.frame(layer_props))) {
@@ -314,7 +319,7 @@ data_block <- if (!is.na(data_block_file)) {
   cat("Loading saved data.block from:", data_block_file, "\n")
   load_construct_robj(data_block_file)
 } else {
-  cat("WARNING: data.block file not found; choose-K summaries may require re-running with save.files = TRUE\n")
+  cat("WARNING: data.block file not found\n")
   NULL
 }
 saveRDS(

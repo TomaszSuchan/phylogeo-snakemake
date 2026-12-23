@@ -8,9 +8,9 @@ dependencies:
   - r-geosphere
   - r-rstan
   - r-rstantools
-  - r-stanheaders
+  - r-stanheaders=2.32  # newer versions do not match rstan 2.32 and conStruct crashes
   - r-rcppparallel
-  - r-rcppeigen
+  - r-rcppeigen=0.3.4  # needed by StanHeaders 2.32
   - r-bh
   - r-gtools
   - r-foreach
