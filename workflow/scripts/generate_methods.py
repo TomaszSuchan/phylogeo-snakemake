@@ -1667,12 +1667,12 @@ if analyses.get("currentne2", False):
         f"yielding a contemporary Ne point estimate with confidence intervals "
         f"for each retained population."
     )
-    if bool(_req(c2, "metapopulation", project=project, prefix=("currentne2",))):
+    if c2.get("metapopulation"):
         c2_parts.append(
             "The metapopulation option (-x) was enabled to allow for two "
             "equal-sized subpopulations."
         )
-    c2_k = _req(c2, "k", project=project, prefix=("currentne2",))
+    c2_k = c2.get("k")
     if c2_k is not None:
         c2_parts.append(f"The full-sibling parameter was set to k={c2_k}.")
     sections.append(("Contemporary effective population size", " ".join(c2_parts)))

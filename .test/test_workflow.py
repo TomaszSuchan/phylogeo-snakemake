@@ -88,14 +88,18 @@ def test_unnamed_params_are_unwrapped():
 def test_methods_settings_are_in_the_shipped_config():
     code = (REPO / "workflow/scripts/generate_methods.py").read_text()
     shipped = yaml.safe_load((REPO / "config/config.yaml").read_text())["parameters"]
+    paths = [re.findall(r"\w+", keys) for keys in re.findall(r'_req_path\(p, ((?:"\w+", )+)', code)]
+    for key, prefix in re.findall(r'_req\(\s*\w+,\s*"([^"]+)",\s*project=project,\s*prefix=\(([^)]*)\)', code):
+        paths.append([*re.findall(r'"([^"]+)"', prefix), key])
     bad = []
-    for keys in re.findall(r'_req_path\(p, ((?:"\w+", )+)', code):
+    for path in paths:
         value = shipped
-        for key in re.findall(r"\w+", keys):
-            value = value.get(key) if isinstance(value, dict) else None
-        if value is None:
-            bad.append(keys)
-    assert not bad
+        for key in path:
+            if not isinstance(value, dict) or key not in value:
+                bad.append(".".join(path))
+                break
+            value = value[key]
+    assert len(paths) > 100 and not bad
 
 
 def test_scripts_and_environments_exist():
