@@ -1,6 +1,7 @@
 channels:
   - conda-forge
   - bioconda
+# methods_version: stairwayplot2=2.2
 dependencies:
   - openjdk >=17,<22
   - python >=3.10

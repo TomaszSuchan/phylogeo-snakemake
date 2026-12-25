@@ -349,7 +349,7 @@ plot_height <- nrows * panel_height
 
 # Save PDF
 dir.create(dirname(output_pdf), recursive = TRUE, showWarnings = FALSE)
-ggsave_pdf(output_pdf, plt_pca_facet, width = plot_width, height = plot_height, dpi = 300)
+ggsave_pdf(output_pdf, plt_pca_facet, width = plot_width, height = plot_height)
 message("PDF saved to ", output_pdf)
 
 # Save RDS (ggplot2 object)

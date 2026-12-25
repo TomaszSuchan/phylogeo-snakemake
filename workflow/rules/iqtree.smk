@@ -16,10 +16,10 @@ rule iqtree:
                                     else "")
     conda:
         "../envs/iqtree.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "iqtree", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "iqtree", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "iqtree", "runtime")
     shell:
         """
         iqtree -s {input.phy} -m {params.model} -B {params.bootstraps} \
@@ -45,10 +45,10 @@ rule iqtree_robust:
                                     else "")
     conda:
         "../envs/iqtree.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "iqtree", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["iqtree"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "iqtree", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "iqtree", "runtime")
     shell:
         """
         iqtree -s {input.phy} -m {params.model} -B {params.bootstraps} \
@@ -57,14 +57,6 @@ rule iqtree_robust:
 
 _IQTREE_PLOT_TAGS_STANDARD = ("iqtree", "iqtree_trimal")
 _IQTREE_PLOT_TAGS_ROBUST = ("iqtree_robust", "iqtree_trimal_robust")
-
-_IQTREE_PLOT_BENCHMARK = {
-    "iqtree": "plot_tree.txt",
-    "iqtree_robust": "plot_tree_robust.txt",
-    "iqtree_trimal": "iqtree_trimal_plot.txt",
-    "iqtree_trimal_robust": "iqtree_trimal_robust_plot.txt",
-}
-
 
 def _iqtree_plot_treefile_standard(wildcards):
     project = wildcards.project
@@ -109,8 +101,8 @@ rule plot_tree:
         "../envs/r-ggtree.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("mem_mb", 8000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("runtime", 10),
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_tree.R"
 
@@ -138,7 +130,7 @@ rule plot_tree_robust:
         "../envs/r-ggtree.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("mem_mb", 8000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("runtime", 10),
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_tree.R"

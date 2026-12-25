@@ -91,7 +91,7 @@ spca_eigenvalues <- function(spca_obj) {
 plot_type <- as.integer(snakemake@params[["type"]])
 color_by <- as.character(snakemake@params[["color_by"]])
 pc_max <- as.integer(snakemake@params[["pc_max"]])
-loading_threshold <- snakemake@params[["loading_threshold"]]
+loading_threshold <- as.numeric(snakemake@params[["loading_threshold"]])
 plot_axis <- as.integer(snakemake@params[["plot_axis"]])
 plot_loading <- as.integer(snakemake@params[["plot_loading"]])
 
@@ -102,7 +102,6 @@ cat("plot_axis:", plot_axis, " plot_loading:", plot_loading, "\n")
 
 res <- unwrap_results(snakemake@input[["results_rds"]])
 spca_obj <- res$spca
-genind_obj <- res$genind
 nfposi <- as.integer(res$nfposi)
 nfnega <- as.integer(res$nfnega)
 n_axes <- nfposi + nfnega
@@ -285,38 +284,18 @@ if (plot_loading > 0L) {
   if (axis > ncol(spca_obj$c1)) {
     stop("Requested loading axis ", axis, " exceeds ncol(c1) = ", ncol(spca_obj$c1))
   }
-  loc_fac <- if (!is.null(genind_obj)) genind_obj@loc.fac else NULL
-  thresh <- loading_threshold
-  if (is.null(thresh) || is.na(thresh) || as.character(thresh) %in% c("NULL", "null", "NA", "")) {
-    thresh <- NULL
-  } else {
-    thresh <- as.numeric(thresh)
-  }
   loadings <- spca_obj$c1[, axis, drop = TRUE]^2
   names(loadings) <- rownames(spca_obj$c1)
   cat("loadingplot axis", axis, "...\n")
   save_base_plot(
     snakemake@output[["loading_plot"]],
-    quote({
-      if (is.null(thresh)) {
-        loadingplot(
-          loadings,
-          xlab = "Alleles",
-          ylab = "Squared loading",
-          main = paste("Allele contributions — axis", axis),
-          fac = loc_fac
-        )
-      } else {
-        loadingplot(
-          loadings,
-          threshold = thresh,
-          xlab = "Alleles",
-          ylab = "Squared loading",
-          main = paste("Allele contributions — axis", axis),
-          fac = loc_fac
-        )
-      }
-    }),
+    quote(loadingplot(
+      loadings,
+      threshold = quantile(loadings, loading_threshold),
+      xlab = "Alleles",
+      ylab = "Squared loading",
+      main = paste("Allele contributions - axis", axis)
+    )),
     width = loading_width,
     height = loading_height
   )

@@ -6,7 +6,7 @@ This module breaks down the LD pruning process into separate steps for easier de
 # Step 1: Convert VCF to PLINK format
 rule ld_prune_convert_to_plink:
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf
+        vcf = rules.select_biallelic.output.biallelic_vcf
     output:
         bed = temporary("results/{project}/filtered_data/{project}.ld_prune_temp.bed"),
         bim = temporary("results/{project}/filtered_data/{project}.ld_prune_temp.bim"),
@@ -19,10 +19,10 @@ rule ld_prune_convert_to_plink:
         plink_prefix = "results/{project}/filtered_data/{project}.ld_prune_temp"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         plink2 --vcf {input.vcf} \
@@ -52,10 +52,10 @@ rule ld_prune_calculate:
         window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("ld_pruning", {}).get("window_size", 50),
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         plink2 --bfile {params.plink_prefix} \
@@ -84,10 +84,10 @@ rule ld_prune_extract:
         pruned_prefix = "results/{project}/filtered_data/{project}.ld_prune_temp.pruned"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         plink2 --bfile {params.plink_prefix} \
@@ -103,20 +103,20 @@ rule ld_prune_convert_to_vcf:
         bim = rules.ld_prune_extract.output.bim,
         fam = rules.ld_prune_extract.output.fam
     output:
-        vcf = temporary("results/{project}/filtered_data/{project}.biallelic_snps_ld_pruned.vcf")
+        vcf = temporary("results/{project}/filtered_data/{project}.biallelic_ld_pruned.vcf")
     log:
         "logs/{project}/ld_prune_convert_to_vcf.log"
     benchmark:
         "benchmarks/{project}/ld_prune_convert_to_vcf.txt"
     params:
         pruned_prefix = "results/{project}/filtered_data/{project}.ld_prune_temp.pruned",
-        output_prefix = "results/{project}/filtered_data/{project}.biallelic_snps_ld_pruned"
+        output_prefix = "results/{project}/filtered_data/{project}.biallelic_ld_pruned"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         plink2 --bfile {params.pruned_prefix} \
@@ -129,7 +129,7 @@ rule ld_prune_compress:
     input:
         vcf = rules.ld_prune_convert_to_vcf.output.vcf
     output:
-        vcf = "results/{project}/filtered_data/{project}.biallelic_snps_ld_pruned.vcf.gz"
+        vcf = temporary("results/{project}/filtered_data/{project}.biallelic_ld_pruned.vcf.gz")
     log:
         "logs/{project}/ld_prune_compress.log"
     benchmark:
@@ -138,8 +138,8 @@ rule ld_prune_compress:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         set -euo pipefail

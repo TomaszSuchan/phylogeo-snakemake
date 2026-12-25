@@ -1,3 +1,7 @@
+def _roh_min_length_mb(wildcards):
+    return config["projects"][wildcards.project]["parameters"]["roh"]["min_length_mb"]
+
+
 # Rule to index subset VCF
 rule bcftools_roh:
     input:
@@ -10,10 +14,10 @@ rule bcftools_roh:
         "benchmarks/{project}/bcftools_roh.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "roh", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     shell:
         """
         set -euo pipefail
@@ -37,8 +41,8 @@ rule roh_snp_density:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     shell:
         """
         set -euo pipefail
@@ -86,10 +90,16 @@ rule roh_snp_density:
             roh_markers += $3 + 0
             next
         }}
-        function median_of(a, n,    i, copy) {{
+        function median_of(a, n,    i, j, gap, v, copy) {{
             if (n <= 0) return "NA"
             for (i = 1; i <= n; i++) copy[i] = a[i]
-            asort(copy)
+            # Shell sort: asort() exists only in GNU awk.
+            for (gap = int(n / 2); gap > 0; gap = int(gap / 2))
+                for (i = gap + 1; i <= n; i++) {{
+                    v = copy[i]
+                    for (j = i; j > gap && copy[j - gap] > v; j -= gap) copy[j] = copy[j - gap]
+                    copy[j] = v
+                }}
             if (n % 2) return copy[(n + 1) / 2]
             return (copy[n / 2] + copy[n / 2 + 1]) / 2
         }}
@@ -186,12 +196,16 @@ rule roh_snp_density:
 rule roh_summary:
     input:
         roh=rules.bcftools_roh.output.roh,
+        vcf=rules.subset_vcf_after_relatedness.output.vcf,
         indpopdata=rules.generate_popdata.output.indpopdata
     output:
         summary="results/{project}/roh/{project}.roh_summary.txt",
         per_ind="results/{project}/roh/{project}.roh_per_ind.txt",
-        stats="results/{project}/roh/{project}.roh_stats_comparisons.txt"
+        stats="results/{project}/roh/{project}.roh_stats_comparisons.txt",
+        segments="results/{project}/roh/{project}.roh_segments.txt"
     params:
+        min_length_mb = _roh_min_length_mb,
+        id_pattern = lambda wildcards: config["projects"][wildcards.project]["parameters"]["vcf_thinning"]["id_pattern"],
         group_by = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("roh", {}).get("group_by", ["Site"])
     log:
         "logs/{project}/{project}.roh_summary.log"
@@ -201,15 +215,15 @@ rule roh_summary:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     script:
         "../scripts/roh_summary.R"
 
 
 rule roh_plots:
     input:
-        roh=rules.bcftools_roh.output.roh,
+        segments=rules.roh_summary.output.segments,
         per_ind=rules.roh_summary.output.per_ind
     output:
         froh_histogram="results/{project}/roh/plots/{project}.froh_histogram.pdf",
@@ -232,11 +246,13 @@ rule roh_plots:
         froh_vs_nroh_rds="results/{project}/roh/plots/{project}.froh_vs_nroh.rds"
     params:
         group_col=None,
-        width=lambda wildcards: _roh_plot_style_params(wildcards)["width"],
-        height=lambda wildcards: _roh_plot_style_params(wildcards)["height"],
-        axis_title_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_text_size"],
-        point_size=lambda wildcards: _roh_plot_style_params(wildcards)["point_size"],
+        min_length_mb=_roh_min_length_mb,
+        width=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_text_size"),
+        point_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "point_size"),
     log:
         "logs/{project}/{project}.roh_plots.log"
     benchmark:
@@ -245,8 +261,8 @@ rule roh_plots:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     script:
         "../scripts/roh_plots.R"
 
@@ -265,17 +281,21 @@ rule roh_group_plots:
         nroh_classes_rds="results/{project}/roh/plots/{project}.nroh_by_{group_col}_classes.rds"
     params:
         group_col=lambda wildcards: wildcards.group_col,
-        group_colors=lambda wildcards: _roh_group_setting(
+        min_length_mb=_roh_min_length_mb,
+        group_colors=lambda wildcards: _group_setting(
+            "roh",
             wildcards.project, wildcards.group_col, "colors"
         ),
-        group_sort_by=lambda wildcards: _roh_group_setting(
+        group_sort_by=lambda wildcards: _group_setting(
+            "roh",
             wildcards.project, wildcards.group_col, "sort_by"
         ),
-        width=lambda wildcards: _roh_plot_style_params(wildcards)["width"],
-        height=lambda wildcards: _roh_plot_style_params(wildcards)["height"],
-        axis_title_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_text_size"],
-        point_size=lambda wildcards: _roh_plot_style_params(wildcards)["point_size"],
+        width=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_text_size"),
+        point_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "point_size"),
     log:
         "logs/{project}/roh_group_plots.{group_col}.log"
     benchmark:
@@ -284,8 +304,8 @@ rule roh_group_plots:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     script:
         "../scripts/roh_plots.R"
 
@@ -301,11 +321,11 @@ rule roh_comparison_plots:
         rds="results/{project}/roh/plots/{project}.roh_comparisons_by_{group_col}.rds"
     params:
         group_col=lambda wildcards: wildcards.group_col,
-        width=lambda wildcards: _roh_plot_style_params(wildcards)["width"],
-        height=lambda wildcards: _roh_plot_style_params(wildcards)["height"],
-        axis_title_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size=lambda wildcards: _roh_plot_style_params(wildcards)["axis_text_size"],
-        dpi=lambda wildcards: _roh_setting(wildcards.project, "dpi", 300)
+        width=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "height"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "axis_text_size"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "roh.plot", "dpi")
     log:
         "logs/{project}/roh_comparison_plots.{group_col}.log"
     benchmark:
@@ -314,8 +334,8 @@ rule roh_comparison_plots:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     script:
         "../scripts/plot_roh_comparisons.R"
 
@@ -336,7 +356,7 @@ rule plot_froh_map:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["roh"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "roh", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "roh", "runtime")
     script:
         "../scripts/plot_froh_map.R"

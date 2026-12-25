@@ -17,9 +17,9 @@ def _barplot_facet_plot_params(wildcards, method_label):
     facet = config["projects"][wildcards.project]["parameters"].get("barplot_facet_plot", {})
     return {
         "method_label": method_label,
-        "label_width": _fig_cm_to_in(facet.get("label_width"), 1.016),
+        "label_width": facet["label_width"] / _CM_PER_INCH,
         "panel_gap": facet.get("panel_gap", 8),
-        "legend_pad": _fig_cm_to_in(facet.get("legend_pad"), 1.016),
+        "legend_pad": facet["legend_pad"] / _CM_PER_INCH,
         "flip_axis": mm.get("flip_axis", False),
     }
 

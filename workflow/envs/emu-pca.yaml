@@ -2,5 +2,5 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - emu-pca
+  - emu-pca=1.6.0
   - mkl=2025.*

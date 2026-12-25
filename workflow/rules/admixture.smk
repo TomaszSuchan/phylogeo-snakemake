@@ -5,21 +5,21 @@ rule admixture:
         bim = rules.vcf_to_plink.output.bim,
         fam = rules.vcf_to_plink.output.fam
     output:
-        Q = "results/{project}/admixture/{project}.biallelic_snps_thinned.{k}.Q",
-        P = "results/{project}/admixture/{project}.biallelic_snps_thinned.{k}.P"
+        Q = "results/{project}/admixture/{project}.analysis_snps.{k}.Q",
+        P = "results/{project}/admixture/{project}.analysis_snps.{k}.P"
     log:
         "logs/{project}/admixture.{k}.log"
     benchmark:
         "benchmarks/{project}/admixture.K{k}.txt"
     params:
         output_dir = "results/{project}/admixture/",
-        prefix = lambda wildcards: f"{wildcards.project}.biallelic_snps_thinned"
+        prefix = lambda wildcards: f"{wildcards.project}.analysis_snps"
     conda:
         "../envs/admixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["admixture"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "admixture", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["admixture"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["admixture"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "admixture", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "admixture", "runtime")
     shell:
         """
         mkdir -p {params.output_dir}
@@ -60,14 +60,14 @@ rule plot_admixture_cv:
         "logs/{project}/plot_admixture_cv.log"
     params:
         ylab = "Cross-validation error",
-        width = lambda wildcards: _choose_k_plot_param(wildcards, "width", 25.4),
-        height = lambda wildcards: _choose_k_plot_param(wildcards, "height", 12.7),
-        dpi = lambda wildcards: _choose_k_plot_param(wildcards, "dpi", 300)
+        width = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "dpi")
     conda:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_choose_k_score.R"

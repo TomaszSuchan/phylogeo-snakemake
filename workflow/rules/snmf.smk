@@ -16,11 +16,11 @@ rule snmf_genotypes:
     Stream the analysis VCF to an LEA/sNMF .geno file via bcftools (no full VCF load).
 
     .geno: one row per SNP, one digit per individual (0/1/2 alt copies, 9 = missing),
-    no separators. Sample order matches VCF / indpopdata. With snmf.ploidy=1,
+    no separators. Sample order matches VCF / indpopdata. With ploidy: 1,
     diploid-encoded haploid/pseudohaploid calls (0/0, 1/1) are collapsed to 0/1.
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf = rules.analysis_snps.output.vcf,
         indpopdata = rules.generate_popdata.output.indpopdata
     output:
         geno = "results/{project}/filtered_data/{project}.snmf.geno",
@@ -30,13 +30,13 @@ rule snmf_genotypes:
     benchmark:
         "benchmarks/{project}/snmf_genotypes.txt"
     params:
-        ploidy = lambda wildcards: int(_snmf_params(wildcards).get("ploidy", 2))
+        ploidy = lambda wildcards: _ploidy(wildcards.project)
     conda:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         r"""
         set -euo pipefail
@@ -83,8 +83,8 @@ rule snmf_genotypes:
                     d = (dosage > 0) ? 1 : 0
                 }} else {{
                     d = dosage
-                    if (d > ploidy) {{
-                        printf("Genotype dosages exceed configured ploidy (%d). GT=%s dosage=%d\n", ploidy, gt, d) > "/dev/stderr"
+                    if (nalleles != ploidy) {{
+                        printf("Genotype %s does not have %d allele copies. This analysis needs the same ploidy (parameters.ploidy) in all samples.\n", gt, ploidy) > "/dev/stderr"
                         exit 1
                     }}
                 }}
@@ -135,15 +135,15 @@ rule snmf_choose_k:
         alpha = lambda wildcards: _snmf_params(wildcards).get("alpha", 10),
         tolerance = lambda wildcards: _snmf_params(wildcards).get("tolerance", 1e-05),
         iterations = lambda wildcards: _snmf_params(wildcards).get("iterations", 200),
-        ploidy = lambda wildcards: _snmf_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         percentage = lambda wildcards: _snmf_params(wildcards).get("percentage", 0.05),
         seed = lambda wildcards: _snmf_params(wildcards).get("seed", 42)
     conda:
         "../envs/snmf.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "snmf", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "snmf", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "snmf", "runtime")
     script:
         "../scripts/snmf_choose_k.R"
 
@@ -162,15 +162,15 @@ rule plot_snmf_cv:
     params:
         ylab = "Cross-entropy",
         crossentropy = True,
-        width = lambda wildcards: _choose_k_plot_param(wildcards, "width", 25.4),
-        height = lambda wildcards: _choose_k_plot_param(wildcards, "height", 12.7),
-        dpi = lambda wildcards: _choose_k_plot_param(wildcards, "dpi", 300)
+        width = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "dpi")
     conda:
         "../envs/snmf.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_choose_k_score.R"
 
@@ -196,15 +196,15 @@ rule snmf_analysis:
         alpha = lambda wildcards: _snmf_params(wildcards).get("alpha", 10),
         tolerance = lambda wildcards: _snmf_params(wildcards).get("tolerance", 1e-05),
         iterations = lambda wildcards: _snmf_params(wildcards).get("iterations", 200),
-        ploidy = lambda wildcards: _snmf_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         percentage = lambda wildcards: _snmf_params(wildcards).get("percentage", 0.05),
         seed = lambda wildcards: _snmf_params(wildcards).get("seed", 42)
     conda:
         "../envs/snmf.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "snmf", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["snmf"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "snmf", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "snmf", "runtime")
     script:
         "../scripts/snmf_analysis.R"
 
@@ -232,9 +232,9 @@ rule barplot_snmf:
         "benchmarks/{project}/snmf_barplot.K{k}.txt"
     conda:
         "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_structure_barplots.R"

@@ -166,7 +166,8 @@ p <- p +
     colour = "Method",
     fill = "Method"
   ) +
-  theme_bw(base_size = 11) +
+  theme_bw() +
+  axis_size_theme() +
   theme(legend.position = "bottom")
 
 ggsave_pdf(snakemake@output[["pdf"]], plot = p, width = width, height = height)

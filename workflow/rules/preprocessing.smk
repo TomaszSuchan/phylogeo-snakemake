@@ -14,64 +14,27 @@ def _vcf_filtering(wildcards):
     return config["projects"][wildcards.project]["parameters"].get("vcf_filtering", {})
 
 
-def biallelic_snp_include_expr(wildcards):
-    """Stacked MAC + optional MAF expression for bcftools -i (biallelic SNP stage)."""
+def allele_count_expr(wildcards):
+    """bcftools expression for vcf_filtering mac and maf, for any ploidy and number of alleles.
+
+    Minor copies are all copies that are not the most common allele. They are counted from
+    both sides because AC leaves out the reference allele. For biallelic SNPs this is the MAC.
+    """
     vf = _vcf_filtering(wildcards)
-    mac = int(vf.get("mac", 1))
-    maf = float(vf.get("maf", 0) or 0)
-    parts = [f"MAC > {mac}"]
-    if maf > 0:
-        parts.append(f"AF[0] >= {maf} && AF[0] <= 1-{maf}")
+    parts = [f"SUM(INFO/AC) >= {int(vf['mac'])} && INFO/AN-MAX(INFO/AC) >= {int(vf['mac'])}"]
+    if float(vf["maf"] or 0) > 0:
+        parts.append(
+            f"SUM(INFO/AC)/INFO/AN >= {vf['maf']} && (INFO/AN-MAX(INFO/AC))/INFO/AN >= {vf['maf']}"
+        )
     return " && ".join(parts)
 
 
-def samples_after_ind_missing_path(wildcards):
-    return (
-        f"results/{wildcards.project}/filtered_data/"
-        f"{wildcards.project}.samples_after_ind_missing.txt"
-    )
+def variant_filter_expr(wildcards):
+    """Site filters of filtered.vcf.gz: f_missing, then mac and maf."""
+    f_missing = float(_vcf_filtering(wildcards)["f_missing"])
+    missing = f"F_MISSING <= {f_missing} && " if f_missing < 1 else ""
+    return missing + allele_count_expr(wildcards)
 
-
-# Helper function to get thinning strategy for a project
-def get_thinning_strategy(wildcards):
-    """Get thinning strategy for a project, default to 'thinning'."""
-    return config["projects"][wildcards.project]["parameters"].get("thinning_strategy", "thinning")
-
-# Helper function to get output filename suffix based on thinning strategy
-def get_thinning_output_suffix(wildcards):
-    """Get output filename suffix based on thinning strategy."""
-    strategy = get_thinning_strategy(wildcards)
-    if strategy == "thinning":
-        return "thinned"
-    elif strategy == "ld_pruning":
-        return "ld_pruned"
-    elif strategy == "none":
-        return "all_snps"
-    else:
-        raise ValueError(f"Unknown thinning strategy: {strategy}")
-
-# Helper function to get the filtered VCF output file based on thinning strategy
-def get_filtered_vcf_output(wildcards):
-    """Get the filtered VCF output file based on thinning strategy."""
-    suffix = get_thinning_output_suffix(wildcards)
-    return f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps_{suffix}.vcf.gz"
-
-# Helper function to get PLINK bfile prefix based on thinning strategy
-def get_plink_bfile_prefix(wildcards):
-    """Get the PLINK bfile prefix based on thinning strategy."""
-    suffix = get_thinning_output_suffix(wildcards)
-    return f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps_{suffix}"
-
-# Helper function to get conda environment based on thinning strategy
-def get_thinning_conda_env(wildcards):
-    """Get conda environment based on thinning strategy."""
-    strategy = get_thinning_strategy(wildcards)
-    if strategy == "thinning":
-        return "../envs/python.yaml"
-    elif strategy == "ld_pruning":
-        return "../envs/plink.yaml"
-    else:  # none
-        return "../envs/bcftools.yaml"  # for copying/compressing VCF
 
 # Helper function to get samples list for a project
 def get_samples(wildcards):
@@ -100,10 +63,10 @@ rule sort_vcf:
         "benchmarks/{project}/sort_vcf.txt"
     conda:
         "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         set -euo pipefail
@@ -138,10 +101,10 @@ rule index_vcf:
         original=lambda wildcards: ipyrad_original_vcf(wildcards),
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         set -euo pipefail
@@ -176,7 +139,6 @@ rule create_samples_file:
     benchmark:
         "benchmarks/{project}/create_samples_file.txt"
     params:
-        samples=lambda wildcards: get_samples(wildcards),
         has_samples=lambda wildcards: "1" if get_samples(wildcards) else "0",
         samples_repr=lambda wildcards: repr(get_samples(wildcards))
     conda:
@@ -188,8 +150,9 @@ rule create_samples_file:
         bcftools query -l {input.vcf} > {output.samples_file}.all 2> {log}
         if [ "{params.has_samples}" = "1" ]; then
             python -c "samples = {params.samples_repr}; [print(s) for s in samples]" > {output.samples_file}.tmp
-            grep -F -f {output.samples_file}.tmp {output.samples_file}.all > {output.samples_file} \
-                || (rm -f {output.samples_file}.tmp {output.samples_file}.all && exit 1)
+            missing="$(grep -Fxv -f {output.samples_file}.all {output.samples_file}.tmp || true)"
+            if [ -n "$missing" ]; then echo "samples not in VCF: $missing" | tee -a {log} >&2; exit 1; fi
+            grep -Fx -f {output.samples_file}.tmp {output.samples_file}.all > {output.samples_file}
             rm -f {output.samples_file}.tmp {output.samples_file}.all
         else
             mv {output.samples_file}.all {output.samples_file}
@@ -211,20 +174,20 @@ rule subset_vcf:
     benchmark:
         "benchmarks/{project}/subset_vcf.txt"
     params:
-        samples=lambda wildcards: get_samples(wildcards),
         has_samples=lambda wildcards: "1" if get_samples(wildcards) else "0"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         set -euo pipefail
         if [ "{params.has_samples}" = "1" ]; then
             bcftools view -S {input.samples_file} -Ou {input.vcf} | \
-            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
+            bcftools annotate -x INFO/AF -Ou - | \
+            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS >> {log} 2>&1 || exit 1
         else
             src="$(readlink -f {input.vcf})"
             if ln -f "$src" {output.vcf} 2>/dev/null; then
@@ -252,10 +215,10 @@ rule index_subset_vcf:
         original=lambda wildcards: ipyrad_original_vcf(wildcards),
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         set -euo pipefail
@@ -296,10 +259,10 @@ rule create_samples_list_when_disabled:
         "benchmarks/{project}/create_samples_list_when_disabled.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         case "{input.vcf}" in
@@ -322,14 +285,14 @@ rule convert_vcf_to_plink_for_king:
     benchmark:
         "benchmarks/{project}/convert_vcf_to_plink_for_king.txt"
     params:
-        mac_threshold=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_filtering", {}).get("mac_threshold", 2),
+        mac=lambda wildcards: int(config["projects"][wildcards.project]["parameters"]["relatedness_filtering"]["mac"]),
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("threads", 4)
+    threads: lambda wildcards: _res(wildcards, "relatedness_filtering", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("mem_mb", 16000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("runtime", 120)
+        mem_mb = lambda wildcards: _res(wildcards, "relatedness_filtering", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "relatedness_filtering", "runtime")
     shell:
         """
         plink2 --vcf {input.vcf} \
@@ -337,7 +300,7 @@ rule convert_vcf_to_plink_for_king:
                --out {params.plink_prefix} \
                --allow-extra-chr 0 \
                --double-id \
-               --mac {params.mac_threshold} >> {log} 2>&1 || exit 1
+               --mac {params.mac} >> {log} 2>&1 || exit 1
         """
 
 # Rule to generate KING table (only runs when filtering is enabled)
@@ -356,10 +319,10 @@ rule generate_king_table:
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("threads", 4)
+    threads: lambda wildcards: _res(wildcards, "relatedness_filtering", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("mem_mb", 16000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("runtime", 120)
+        mem_mb = lambda wildcards: _res(wildcards, "relatedness_filtering", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "relatedness_filtering", "runtime")
     shell:
         """
         plink2 --pfile {params.plink_prefix} \
@@ -397,10 +360,10 @@ rule filter_related_with_king:
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("threads", 4)
+    threads: lambda wildcards: _res(wildcards, "relatedness_filtering", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("mem_mb", 16000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("relatedness_filtering", {}).get("runtime", 120)
+        mem_mb = lambda wildcards: _res(wildcards, "relatedness_filtering", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "relatedness_filtering", "runtime")
     shell:
         """
         plink2 --pfile {params.plink_prefix} \
@@ -421,10 +384,10 @@ rule extract_samples_to_keep:
         "benchmarks/{project}/extract_samples_to_keep.txt"
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     params:
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     shell:
@@ -487,8 +450,8 @@ rule categorize_removed_individuals:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         if [ "{params.enabled}" = "True" ] || [ "{params.enabled}" = "true" ]; then
@@ -529,8 +492,8 @@ rule filter_individuals_by_missingness:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         python workflow/scripts/filter_individuals_by_missingness.py \
@@ -570,6 +533,7 @@ rule compile_samples_removed:
 rule plot_removed_individuals_barplot:
     input:
         removed_individuals=rules.categorize_removed_individuals.output.categorized,
+        removed_missing="results/{project}/stats_samples/{project}.samples_removed_imiss.txt",
         # Use indpopdata_all.txt which includes all individuals before filtering
         # (so removed individuals can be matched to their Site/Region)
         popdata="results/{project}/indpopdata_all.txt"
@@ -581,18 +545,22 @@ rule plot_removed_individuals_barplot:
     wildcard_constraints:
         group_by="(?!sorted-)(?!grouped-).*"  # Exclude values starting with "sorted-" or "grouped-"
     params:
-        enabled=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_filtering", {}).get("enabled", False),
-        group_by=lambda wildcards: wildcards.group_by if wildcards.group_by != "none" else None
+        group_by=lambda wildcards: wildcards.group_by if wildcards.group_by != "none" else None,
+        width=lambda wildcards: _plot_param(wildcards.project, "relatedness_filtering.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "relatedness_filtering.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "relatedness_filtering.plot", "dpi"),
     conda:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_removed_individuals_barplot.R"
 
 # Subset to post-relatedness / post-imiss samples, then optional per-site f_missing.
+# view -S updates AC and AN at any ploidy. +fill-tags would count alleles as if all samples were
+# diploid, so it only adds NS. The old INFO/AF is removed because it refers to all original samples.
 rule subset_vcf_after_relatedness:
     input:
         vcf=rules.subset_vcf.output.vcf,
@@ -605,24 +573,19 @@ rule subset_vcf_after_relatedness:
     benchmark:
         "benchmarks/{project}/subset_vcf_after_relatedness.txt"
     params:
-        missing_threshold=lambda wildcards: _vcf_filtering(wildcards).get("f_missing", 1),
-        skip_missing_filter=lambda wildcards: "1" if float(_vcf_filtering(wildcards).get("f_missing", 1)) >= 1 else "0"
+        include_expr=variant_filter_expr,
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
-        if [ "{params.skip_missing_filter}" = "1" ]; then
-            bcftools view -S {input.samples_file} -Ou {input.vcf} | \
-            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
-        else
-            bcftools view -S {input.samples_file} -Ou {input.vcf} | \
-            bcftools filter -e 'F_MISSING > {params.missing_threshold}' -Ou - | \
-            bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS,AC,AN,AF >> {log} 2>&1 || exit 1
-        fi
+        bcftools view -S {input.samples_file} -Ou {input.vcf} 2> {log} | \
+        bcftools view -i '{params.include_expr}' -Ou - 2>> {log} | \
+        bcftools annotate -x INFO/AF -Ou - 2>> {log} | \
+        bcftools +fill-tags - -Oz -o {output.vcf} -- -t NS 2>> {log}
         """
 # Rule to index VCF after relatedness filtering
 rule index_vcf_after_relatedness:
@@ -636,47 +599,42 @@ rule index_vcf_after_relatedness:
         "benchmarks/{project}/index_vcf_after_relatedness.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         bcftools index -f {input.vcf} &> {log}
         """
 
-## Rules to filter VCF for biallelic unlinked markers
-# Stacked MAC (> mac, default 1) and optional MAF from vcf_filtering.
-rule select_biallelic_snps:
+# Biallelic SNPs, for tools that cannot use more alleles. MAC and MAF are applied before this.
+rule select_biallelic:
     input:
         vcf=rules.subset_vcf_after_relatedness.output.vcf,
         index=rules.index_vcf_after_relatedness.output.index
     output:
-        biallelic_vcf = "results/{project}/filtered_data/{project}.biallelic_snps.vcf.gz"
+        biallelic_vcf = "results/{project}/filtered_data/{project}.biallelic.vcf.gz"
     log:
-        "logs/{project}/select_biallelic_snps.log"
+        "logs/{project}/select_biallelic.log"
     benchmark:
-        "benchmarks/{project}/select_biallelic_snps.txt"
-    params:
-        include_expr=biallelic_snp_include_expr,
+        "benchmarks/{project}/select_biallelic.txt"
     conda:
         "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
-        bcftools view -i '{params.include_expr}' -m2 -M2 \
-        -v snps {input.vcf} \
-        -Oz -o {output.biallelic_vcf} &> {log}
+        bcftools view -m2 -M2 -v snps {input.vcf} -Oz -o {output.biallelic_vcf} &> {log}
         """
 # Rule to thin VCF using Python script (strategy: "thinning")
 rule thin_vcf:
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf
+        vcf = rules.select_biallelic.output.biallelic_vcf
     output:
-        vcf = "results/{project}/filtered_data/{project}.biallelic_snps_thinned.vcf.gz"
+        vcf = temporary("results/{project}/filtered_data/{project}.biallelic_thinned.vcf.gz")
     log:
         "logs/{project}/thin_vcf.log"
     benchmark:
@@ -690,10 +648,10 @@ rule thin_vcf:
         seed = lambda wildcards: config["projects"][wildcards.project]["parameters"]["vcf_thinning"].get("seed", 42)
     conda:
         "../envs/python.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default-long", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
         """
         python workflow/scripts/thin_ipyrad_vcf.py \
@@ -705,29 +663,4 @@ rule thin_vcf:
             --ns-tag {params.ns_tag} \
             --id-pattern '{params.id_pattern}' \
             --seed {params.seed} &> {log}
-        """
-
-# LD pruning rules are now in preprocessing_ld_pruning.smk
-# The final output rule is ld_prune_compress (defined there)
-
-# Rule to pass through all SNPs without filtering (strategy: "none")
-rule pass_through_vcf:
-    input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf
-    output:
-        vcf = "results/{project}/filtered_data/{project}.biallelic_snps_all.vcf.gz"
-    log:
-        "logs/{project}/pass_through_vcf.log"
-    benchmark:
-        "benchmarks/{project}/pass_through_vcf.txt"
-    conda:
-        "../envs/bcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["threads"]
-    resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default-long"]["runtime"]
-    shell:
-        """
-        # Just copy the biallelic VCF (it's already compressed)
-        cp {input.vcf} {output.vcf} || exit 1
         """

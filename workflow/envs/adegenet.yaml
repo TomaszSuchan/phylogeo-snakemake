@@ -6,8 +6,8 @@ dependencies:
   - r-adegenet=2.1.11
   - r-adespatial
   - r-vcfr
-  - r-poppr
+  - r-poppr=2.9.8
+  - r-splancs  # needed by the sPCA axis plots
   - r-geosphere
   - r-ggplot2
   - bcftools=1.22
-  # conStruct is installed from CRAN in workflow/scripts/construct_analysis.R if not available.

@@ -52,13 +52,13 @@ def _missing_rates(vcf: Path, samples: list[str], samples_file: Path) -> dict[st
         # PSC, id, sample, nRefHom, nNonRefHom, nHets, nTs, nTv, nIndels,
         # average_depth, nSingletons, nMissing, ...
         parts = line.split("\t")
-        if len(parts) < 12:
+        if len(parts) < 14:
             continue
         sample = parts[2]
         n_ref = int(parts[3])
         n_alt = int(parts[4])
         n_het = int(parts[5])
-        n_miss = int(parts[11])
+        n_miss = int(parts[13])
         called = n_ref + n_alt + n_het
         total = called + n_miss
         rates[sample] = (n_miss / total) if total > 0 else 1.0

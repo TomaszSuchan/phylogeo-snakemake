@@ -86,7 +86,7 @@ spread_duplicate_xy <- function(xy, radius, seed = NULL) {
       radius * cos(angles),
       radius * sin(angles)
     )
-    xy_out[idx, ] <- center + offsets
+    xy_out[idx, ] <- sweep(offsets, 2, center, "+")
     n_adjusted <- n_adjusted + length(idx)
   }
 
@@ -169,7 +169,8 @@ if (any(is.na(indpopdata$Lat) | is.na(indpopdata$Lon))) {
 
 cat("Loading VCF...\n")
 vcf <- read.vcfR(snakemake@input[["vcf"]], verbose = FALSE)
-gen <- vcfR2genind(vcf, sep = "/")
+source("workflow/scripts/vcf_to_genind.R")
+gen <- vcf_to_genind(vcf)
 cat("genind:", nInd(gen), "individuals,", nLoc(gen), "loci\n")
 
 common <- intersect(indNames(gen), indpopdata$Ind)
@@ -242,7 +243,8 @@ spca_obj <- tryCatch(
   error = function(e) stop("spca() failed: ", conditionMessage(e))
 )
 
-gen_tab <- tab(gen, freq = FALSE)
+# As inside spca(): allele frequencies, with missing genotypes set to the mean
+gen_tab <- tab(gen, freq = TRUE, NA.method = "mean")
 if (!is.matrix(gen_tab)) gen_tab <- as.matrix(gen_tab)
 
 nfnega_fit <- as.integer(spca_obj$nfnega)

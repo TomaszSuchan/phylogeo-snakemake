@@ -76,10 +76,10 @@ rule currentne2_run:
         "benchmarks/{project}/currentne2_run_{grouping}_{stratum}.txt"
     conda:
         "../envs/currentne2.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("currentne2", {}).get("threads", config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("threads", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"])),
+    threads: lambda wildcards: _res(wildcards, "currentne2", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("currentne2", {}).get("mem_mb", config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("mem_mb", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"])),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("currentne2", {}).get("runtime", config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("runtime", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"])),
+        mem_mb=lambda wildcards: _res(wildcards, "currentne2", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "currentne2", "runtime"),
     shell:
         """
         mkdir -p "$(dirname {output.result})"
@@ -93,38 +93,31 @@ rule currentne2_plot_ne_combined:
         unpack(_currentne2_ne_inputs),
         populations=lambda wildcards: checkpoints.gone2_currentne2_common_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.populations,
+        ).output.populations,
     output:
         pdf="results/{project}/currentne2/{grouping}/plots/{project}.currentne2_ne_combined.pdf",
         rds="results/{project}/currentne2/{grouping}/plots/{project}.currentne2_ne_combined.rds",
     params:
         out_dir=lambda wildcards: f"results/{wildcards.project}/currentne2/{wildcards.grouping}",
-        width=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["currentne2"].get("plot", {}).get(
-                "combined_width",
-                config["projects"][wildcards.project]["parameters"]["currentne2"].get("plot", {}).get("width"),
-            ),
-            25.4,
-        ),
-        height=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["currentne2"].get("plot", {}).get(
-                "combined_height",
-                config["projects"][wildcards.project]["parameters"]["currentne2"].get("plot", {}).get("height"),
-            ),
-            15.24,
-        ),
+        width=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "combined_width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "combined_height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "axis_text_size"),
         legend_title=lambda wildcards: wildcards.grouping,
-        group_colors=lambda wildcards: _gone2_currentne2_common_group_setting(
+        group_colors=lambda wildcards: _group_setting(
+            "gone2_currentne2_common",
             wildcards.project,
             wildcards.grouping,
             "colors",
         ),
-        group_sort_by=lambda wildcards: _gone2_currentne2_common_group_setting(
+        group_sort_by=lambda wildcards: _group_setting(
+            "gone2_currentne2_common",
             wildcards.project,
             wildcards.grouping,
             "sort_by",
         ),
-        y_log10=lambda wildcards: config["projects"][wildcards.project]["parameters"]["currentne2"].get("plot", {}).get("y_log10", True),
+        y_log10=lambda wildcards: _plot_param(wildcards.project, "currentne2.plot", "y_log10"),
     log:
         "logs/{project}/currentne2_plot_ne_combined.{grouping}.log"
     benchmark:
@@ -133,8 +126,8 @@ rule currentne2_plot_ne_combined:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_currentne2_ne_combined.R"
 
@@ -155,7 +148,7 @@ rule currentne2_collect_summary:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/currentne2_collect_summary.py"

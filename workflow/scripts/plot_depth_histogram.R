@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Plot histogram of sequencing depth from vcftools .idepth or .ldepth.mean output.
+# Plot histogram of sequencing depth from .idepth or .ldepth.mean tables (vcf_qc.sh).
 
 library(ggplot2)
 
@@ -108,8 +108,7 @@ ggsave_pdf(
   filename = output_pdf,
   plot = p,
   width = plot_width,
-  height = plot_height,
-  dpi = 300
+  height = plot_height
 )
 
 dir.create(dirname(output_rds), recursive = TRUE, showWarnings = FALSE)

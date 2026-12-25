@@ -26,7 +26,7 @@ rule construct_analysis:
     for different K values (number of layers).
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf = rules.analysis_snps.output.vcf,
         indpopdata = rules.generate_popdata.output.indpopdata,
         install = rules.install_construct.output
     output:
@@ -40,14 +40,13 @@ rule construct_analysis:
     params:
         k = lambda wildcards: int(wildcards.k),
         n_chains = lambda wildcards: config["projects"][wildcards.project]["parameters"]["construct"].get("n_chains", 2),
-        n_iterations = lambda wildcards: config["projects"][wildcards.project]["parameters"]["construct"].get("n_iterations", 50000),
-        save_files = lambda wildcards: config["projects"][wildcards.project]["parameters"]["construct"].get("save.files", True)
+        n_iterations = lambda wildcards: config["projects"][wildcards.project]["parameters"]["construct"].get("n_iterations", 50000)
     conda:
         "../envs/construct.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["construct"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "construct", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["construct"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["construct"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "construct", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "construct", "runtime")
     script:
         "../scripts/construct_analysis.R"
 
@@ -76,8 +75,8 @@ rule construct_choose_k:
         "../envs/construct.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["construct"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["construct"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "construct", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "construct", "runtime")
     script:
         "../scripts/construct_choose_k.R"
 
@@ -97,15 +96,15 @@ rule plot_construct_choose_k:
     log:
         "logs/{project}/plot_construct_choose_k.log"
     params:
-        width = lambda wildcards: _choose_k_plot_param(wildcards, "width", 25.4),
-        height = lambda wildcards: _choose_k_plot_param(wildcards, "height", 12.7),
-        dpi = lambda wildcards: _choose_k_plot_param(wildcards, "dpi", 300)
+        width = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "dpi")
     conda:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_construct_choose_k.R"
 
@@ -126,8 +125,8 @@ rule construct_qmatrix:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/construct_qmatrix.R"
 
@@ -155,10 +154,10 @@ rule barplot_construct:
         "benchmarks/{project}/construct_barplot.K{k}.txt"
     conda:
         "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_structure_barplots.R"
 

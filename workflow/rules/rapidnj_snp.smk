@@ -6,24 +6,13 @@ Runs in parallel with loci-based njtree when both analyses are enabled.
 
 
 def _rapidnj_snp_params(wildcards):
-    params = config["projects"][wildcards.project]["parameters"]
-    nj = params.get("njtree", {})
-    snp = params.get("rapidnj_snp", {})
-    return {
-        "distance_model": snp.get("distance_model", nj.get("distance_model", "kim")),
-        "bootstraps": int(snp.get("bootstraps", nj.get("bootstraps", 1000))),
-        "support_threshold": snp.get("support_threshold", nj.get("support_threshold", 70)),
-    }
-
-
-def _rapidnj_snp_resources(wildcards):
-    return config["projects"][wildcards.project]["parameters"]["resources"].get("rapidnj_snp", {})
+    return config["projects"][wildcards.project]["parameters"]["rapidnj_snp"]
 
 
 rule vcf_to_snp_alignment:
     """Encode biallelic SNP genotypes from the analysis VCF as FASTA/PHYLIP."""
     input:
-        vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf=rules.analysis_snps.output.vcf,
     output:
         fasta="results/{project}/rapidnj-snp/{project}.snp.fasta",
         phy="results/{project}/rapidnj-snp/{project}.snp.phy",
@@ -36,8 +25,8 @@ rule vcf_to_snp_alignment:
         "../envs/python.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: _rapidnj_snp_resources(wildcards).get("mem_mb", 16000),
-        runtime=lambda wildcards: _rapidnj_snp_resources(wildcards).get("convert_runtime", 120),
+        mem_mb=lambda wildcards: _res(wildcards, "rapidnj_snp", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default-long", "runtime"),
     script:
         "../scripts/vcf_to_snp_alignment.py"
 
@@ -61,15 +50,19 @@ rule rapidnj_snp:
         ),
     conda:
         "../envs/rapidnj.yaml",
-    threads: lambda wildcards: _rapidnj_snp_resources(wildcards).get("threads", 12),
+    threads: lambda wildcards: _res(wildcards, "rapidnj_snp", "threads"),
     resources:
-        mem_mb=lambda wildcards: _rapidnj_snp_resources(wildcards).get("mem_mb", 16000),
-        runtime=lambda wildcards: _rapidnj_snp_resources(wildcards).get("runtime", 720),
+        mem_mb=lambda wildcards: _res(wildcards, "rapidnj_snp", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "rapidnj_snp", "runtime"),
     shell:
         """
         # -a is the sequence distance model (jc/kim). Do not use -d here: that is HDD cache dir.
-        rapidnj {input.fasta} -i fa -a {params.distance_model} -c {threads} \
+        # rapidNJ counts N and IUPAC codes as differences, but skips gaps.
+        masked="$(mktemp)"
+        sed '/^>/!s/[^ACGTacgt]/-/g' {input.fasta} > "$masked"
+        rapidnj "$masked" -i fa -a {params.distance_model} -c {threads} \
             -x {output.treefile} {params.bootstrap_flag} > {log} 2>&1
+        rm -f "$masked"
         """
 
 
@@ -88,7 +81,7 @@ rule plot_rapidnj_snp:
         "../envs/r-ggtree.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("mem_mb", 8000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("default", {}).get("runtime", 10),
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_nj_tree.R"

@@ -44,7 +44,6 @@ log_file <- snakemake@output[['log_file']]
 k <- as.integer(snakemake@params[['k']])
 n_chains <- as.integer(snakemake@params[['n_chains']])
 n_iterations <- as.integer(snakemake@params[['n_iterations']])
-save.files <- as.logical(snakemake@params[['save_files']])
 
 # Debug output
 cat("=== conStruct Analysis Script ===\n")
@@ -94,7 +93,8 @@ cat("Reading VCF file...\n")
 vcf <- read.vcfR(vcf_file)
 
 cat("Converting VCF to genind object...\n")
-genind_obj <- vcfR2genind(vcf)
+source("workflow/scripts/vcf_to_genind.R")
+genind_obj <- vcf_to_genind(vcf)
 
 # Get individual names from genind
 ind_names <- indNames(genind_obj)
@@ -131,28 +131,11 @@ cat("Coordinates matched with VCF individuals\n")
 
 cat("Calculating allele frequencies...\n")
 
-# Extract genotype matrix (allele counts: 0, 1, 2)
-gen_matrix <- tab(genind_obj, NA.method = "mean")
-
-# Convert to allele frequency format for conStruct
-# conStruct expects allele frequencies (proportion of allele 1)
-# For each locus, we need the frequency of the alternate allele
-
-# Get number of loci and individuals
-n_loci <- ncol(gen_matrix)
-n_inds <- nrow(gen_matrix)
-
-cat("Number of loci:", n_loci, "\n")
-cat("Number of individuals:", n_inds, "\n")
-
-# Convert genotype matrix (0, 1, 2) to allele frequencies
-# Each value represents the count of alternate alleles (0=hom ref, 1=het, 2=hom alt)
-# Divide by 2 to get frequency of alternate allele
-allele_freqs <- gen_matrix / 2
-
-# Ensure values are between 0 and 1
-allele_freqs[allele_freqs < 0] <- 0
-allele_freqs[allele_freqs > 1] <- 1
+# Frequency of one allele per SNP within each individual (tab() has one column per allele)
+allele_freqs <- tab(genind_obj, freq = TRUE, NA.method = "mean")
+allele_freqs <- allele_freqs[, !duplicated(as.character(locFac(genind_obj))), drop = FALSE]
+n_loci <- ncol(allele_freqs)
+n_inds <- nrow(allele_freqs)
 
 cat("Allele frequency matrix prepared:", nrow(allele_freqs), "individuals x", ncol(allele_freqs), "loci\n")
 
@@ -222,16 +205,17 @@ output_prefix <- file.path(output_dir, paste0(basename(tools::file_path_sans_ext
 
 # Run conStruct analysis
 # conStruct returns a list with results
-# Note: save.files is not a valid parameter for conStruct; allele frequencies
-# are always computed from the genotype data and provided directly below.
 construct_results <- conStruct::conStruct(
   spatial = TRUE,
   K = k,
   freqs = allele.frequencies,
   coords = coords_matrix,
   geoDist = geoDist,
+  n.chains = n_chains,
   n.iter = n_iterations,
-  prefix = output_prefix
+  prefix = output_prefix,
+  cores = min(n_chains, snakemake@threads),
+  seed = 1  # the same data give the same result
 )
 
 cat("conStruct analysis complete\n")
@@ -258,6 +242,12 @@ if (length(chains) == 0) {
     paste(names(construct_results), collapse = ", ")
   )
 }
+
+# Put the chain with the highest posterior first; the plots and choose-K use the first chain.
+lpd <- vapply(chains, function(chain) as.numeric(construct_results[[chain]]$MAP$lpd), numeric(1))
+cat("Log posterior of the chains:", paste(chains, round(lpd, 1), collapse = ", "), "\n")
+chains <- chains[order(lpd, decreasing = TRUE)]
+construct_results <- construct_results[chains]
 
 layer_props <- construct_results[[chains[1]]]$MAP$admix.proportions
 if (is.null(layer_props) || (!is.matrix(layer_props) && !is.data.frame(layer_props))) {
@@ -312,7 +302,7 @@ data_block <- if (!is.na(data_block_file)) {
   cat("Loading saved data.block from:", data_block_file, "\n")
   load_construct_robj(data_block_file)
 } else {
-  cat("WARNING: data.block file not found; choose-K summaries may require re-running with save.files = TRUE\n")
+  cat("WARNING: data.block file not found\n")
   NULL
 }
 saveRDS(

@@ -44,10 +44,10 @@ checkpoint relatedness_prepare_samples:
 
 rule relatedness_subset_vcf:
     input:
-        vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf=rules.analysis_snps.output.vcf,
         samples=lambda wildcards: checkpoints.relatedness_prepare_samples.get(
             project=wildcards.project
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         vcf="results/{project}/relatedness_by_pop/vcf/{project}.{stratum}.vcf.gz",
         index="results/{project}/relatedness_by_pop/vcf/{project}.{stratum}.vcf.gz.csi",
@@ -69,7 +69,9 @@ rule relatedness_subset_vcf:
     shell:
         r"""
         set -euo pipefail
-        bcftools view -S {params.samples_file} -Oz -o {output.vcf} {input.vcf} &> {log}
+        # SNPs without variation in this population would raise PI_HAT of unrelated pairs to about 0.5
+        bcftools view -S {params.samples_file} -Ou {input.vcf} 2> {log} |
+            bcftools view -c 1:minor -Oz -o {output.vcf} - 2>> {log}
         bcftools index --csi {output.vcf} &>> {log}
         """
 
@@ -311,26 +313,6 @@ def _relatedness_network_pairwise(wildcards):
     return summary_rule.output.summary.format(project=wildcards.project)
 
 
-def _relatedness_network_plot_params(wildcards):
-    base = _RELATEDNESS_NETWORK_PLOT_PARAMS[wildcards.rel_estimator]
-    return {
-        "color_by": wildcards.color_by,
-        "group_colors": _relatedness_plot_group_colors(
-            wildcards.project, wildcards.color_by
-        ),
-        "plot_all": config["projects"][wildcards.project]["parameters"]
-        .get("relatedness_plot", {})
-        .get("plot_all", False),
-        "width": _project_param_inches(
-            wildcards.project, ("relatedness_plot", "width"), 30.48
-        ),
-        "height": _project_param_inches(
-            wildcards.project, ("relatedness_plot", "height"), 25.4
-        ),
-        **base,
-    }
-
-
 rule plot_relatedness_network:
     input:
         pairwise=_relatedness_network_pairwise,
@@ -343,7 +325,15 @@ rule plot_relatedness_network:
     log:
         "logs/{project}/plot_{rel_estimator}_network-{color_by}.log",
     params:
-        lambda wildcards: _relatedness_network_plot_params(wildcards),
+        color_by=lambda wildcards: wildcards.color_by,
+        group_colors=lambda wildcards: _relatedness_plot_group_colors(
+            wildcards.project, wildcards.color_by
+        ),
+        plot_all=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "plot_all"),
+        width=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "height"),
+        threshold_profile=lambda wildcards: _RELATEDNESS_NETWORK_PLOT_PARAMS[wildcards.rel_estimator]["threshold_profile"],
+        weight_column=lambda wildcards: _RELATEDNESS_NETWORK_PLOT_PARAMS[wildcards.rel_estimator]["weight_column"],
     conda:
         "../envs/r-plot.yaml",
     threads: 1,

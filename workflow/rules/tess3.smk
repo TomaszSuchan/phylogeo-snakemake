@@ -32,7 +32,7 @@ rule tess3_genotypes:
     Convert the analysis VCF to a tess3r-compatible genotype dosage matrix.
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf = rules.analysis_snps.output.vcf,
         indpopdata = rules.generate_popdata.output.indpopdata,
         install = rules.install_tess3.output
     output:
@@ -42,15 +42,14 @@ rule tess3_genotypes:
     benchmark:
         "benchmarks/{project}/tess3_genotypes.txt"
     params:
-        ploidy = lambda wildcards: _tess3_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         method_label = "tess3r",
-        ploidy_param = "tess3",
     conda:
         "../envs/tess3.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "tess3", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "tess3", "runtime")
     script:
         "../scripts/vcf_genotype_dosage_matrix.R"
 
@@ -77,16 +76,16 @@ rule tess3_choose_k:
         replicates = lambda wildcards: _tess3_params(wildcards).get("replicates", 1),
         max_iteration = lambda wildcards: _tess3_params(wildcards).get("max_iteration", 200),
         tolerance = lambda wildcards: _tess3_params(wildcards).get("tolerance", 1e-05),
-        ploidy = lambda wildcards: _tess3_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         mask = lambda wildcards: _tess3_params(wildcards).get("mask", 0),
         crossvalid = lambda wildcards: _tess3_params(wildcards).get("crossvalid", False),
         crossentropy = lambda wildcards: _tess3_params(wildcards).get("crossentropy", False)
     conda:
         "../envs/tess3.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "tess3", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "tess3", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "tess3", "runtime")
     script:
         "../scripts/tess3_choose_k.R"
 
@@ -105,15 +104,15 @@ rule plot_tess3_cv:
     params:
         crossvalid = lambda wildcards: _tess3_params(wildcards).get("crossvalid", False),
         crossentropy = lambda wildcards: _tess3_params(wildcards).get("crossentropy", False),
-        width = lambda wildcards: _choose_k_plot_param(wildcards, "width", 25.4),
-        height = lambda wildcards: _choose_k_plot_param(wildcards, "height", 12.7),
-        dpi = lambda wildcards: _choose_k_plot_param(wildcards, "dpi", 300)
+        width = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "dpi")
     conda:
         "../envs/tess3.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_choose_k_score.R"
 
@@ -141,19 +140,19 @@ rule tess3_analysis:
         replicates = lambda wildcards: _tess3_params(wildcards).get("replicates", 1),
         max_iteration = lambda wildcards: _tess3_params(wildcards).get("max_iteration", 200),
         tolerance = lambda wildcards: _tess3_params(wildcards).get("tolerance", 1e-05),
-        ploidy = lambda wildcards: _tess3_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         map_method = lambda wildcards: _tess3_params(wildcards).get("map_method", "map.max"),
         map_resolution = lambda wildcards: _tess3_map_resolution(wildcards),
         interpolation_knots = lambda wildcards: _tess3_params(wildcards).get("interpolation_knots", 10),
-        width = lambda wildcards: _map_bg_inches(wildcards.project, "width", 25.4),
-        height = lambda wildcards: _map_bg_inches(wildcards.project, "height", 20.32),
-        dpi = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("dpi", 300),
+        width = lambda wildcards: _plot_param(wildcards.project, "map_background", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "map_background", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "map_background", "dpi"),
     conda:
         "../envs/tess3.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "tess3", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["tess3"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "tess3", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "tess3", "runtime")
     script:
         "../scripts/tess3_analysis.R"
 
@@ -177,8 +176,8 @@ rule plot_tess3_ggmap:
         "../envs/tess3.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_tess3_ggmap.R"
 
@@ -188,7 +187,8 @@ rule plot_tess3_interpolation:
     Interpolated ancestry map using tess3r native plotting (FieldsKrigModel).
     """
     input:
-        results_rds = rules.tess3_analysis.output.results_rds
+        results_rds = rules.tess3_analysis.output.results_rds,
+        qmatrix = lambda wildcards: _ancestry_aligned_q("tess3", wildcards.project, wildcards.k)
     output:
         pdf = "results/{project}/tess3/plots/{project}.tess3.K{k}.interpolation.pdf"
     wildcard_constraints:
@@ -200,16 +200,15 @@ rule plot_tess3_interpolation:
         map_method = lambda wildcards: _tess3_params(wildcards).get("map_method", "map.max"),
         map_resolution = lambda wildcards: _tess3_map_resolution(wildcards),
         interpolation_knots = lambda wildcards: _tess3_params(wildcards).get("interpolation_knots", 10),
-        width = lambda wildcards: _map_bg_inches(wildcards.project, "width", 25.4),
-        height = lambda wildcards: _map_bg_inches(wildcards.project, "height", 20.32),
-        dpi = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("dpi", 300),
+        width = lambda wildcards: _plot_param(wildcards.project, "map_background", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "map_background", "height"),
         structure_colors = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("mapmixture", {}).get("structure_colors", _DEFAULT_STRUCTURE_COLORS)
     conda:
         "../envs/tess3.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_tess3_interpolation.R"
 
@@ -237,9 +236,9 @@ rule barplot_tess3:
         "benchmarks/{project}/tess3_barplot.K{k}.txt"
     conda:
         "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_structure_barplots.R"

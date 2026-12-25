@@ -76,9 +76,9 @@ group_levels <- function(data, col, sort_by = NULL, sort_order = NULL) {
 # site_order, when set, is the full label list and wins.
 # Otherwise the first label column with sort_order is used (matching the label
 # itself, or ordering labels by that column's values). sort_by on that column,
-# then fallback_sort_by, then alphabetical order, are the later options.
+# then alphabetical order, are the later options.
 order_group_labels <- function(label_df, label_columns, column_settings = NULL,
-                               fallback_sort_by = NULL, label_col = "Site") {
+                               label_col = "Site") {
   sites <- unique(as.character(label_df[[label_col]]))
   for (col in label_columns) {
     sort_order <- group_sort_by(column_setting(column_settings, col, "sort_order"))
@@ -103,7 +103,7 @@ order_group_labels <- function(label_df, label_columns, column_settings = NULL,
     }
   }
 
-  group_levels(label_df, label_col, sort_by = fallback_sort_by)
+  group_levels(label_df, label_col)
 }
 
 # Build one metadata row per population for ordering pixy barplot x-axis labels.

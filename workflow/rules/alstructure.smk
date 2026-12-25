@@ -40,7 +40,7 @@ rule alstructure_genotypes:
     Convert the analysis VCF to an ALStructure-compatible genotype dosage matrix.
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf = rules.analysis_snps.output.vcf,
         indpopdata = rules.generate_popdata.output.indpopdata
     output:
         geno_rds = "results/{project}/filtered_data/{project}.alstructure.genotypes.rds"
@@ -49,15 +49,14 @@ rule alstructure_genotypes:
     benchmark:
         "benchmarks/{project}/alstructure_genotypes.txt"
     params:
-        ploidy = lambda wildcards: _alstructure_params(wildcards).get("ploidy", 2),
+        ploidy = lambda wildcards: _ploidy(wildcards.project),
         method_label = "ALStructure",
-        ploidy_param = "alstructure",
     conda:
         "../envs/alstructure.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "alstructure", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "alstructure", "runtime")
     script:
         "../scripts/vcf_genotype_dosage_matrix.R"
 
@@ -81,10 +80,10 @@ rule alstructure_estimate_d:
         k_values = lambda wildcards: config["projects"][wildcards.project]["parameters"]["k_values"]
     conda:
         "../envs/alstructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "alstructure", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "alstructure", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "alstructure", "runtime")
     script:
         "../scripts/alstructure_estimate_d.R"
 
@@ -103,15 +102,15 @@ rule plot_alstructure_eigenvalues:
         "logs/{project}/plot_alstructure_eigenvalues.log"
     params:
         ylab = "Latent-subspace eigenvalue",
-        width = lambda wildcards: _choose_k_plot_param(wildcards, "width", 25.4),
-        height = lambda wildcards: _choose_k_plot_param(wildcards, "height", 12.7),
-        dpi = lambda wildcards: _choose_k_plot_param(wildcards, "dpi", 300)
+        width = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "dpi")
     conda:
         "../envs/alstructure.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_choose_k_score.R"
 
@@ -139,10 +138,10 @@ rule alstructure_analysis:
         seed = lambda wildcards: _alstructure_params(wildcards).get("seed", 42)
     conda:
         "../envs/alstructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "alstructure", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["alstructure"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "alstructure", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "alstructure", "runtime")
     script:
         "../scripts/alstructure_analysis.R"
 
@@ -170,9 +169,9 @@ rule barplot_alstructure:
         "benchmarks/{project}/alstructure_barplot.K{k}.txt"
     conda:
         "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_structure_barplots.R"

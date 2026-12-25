@@ -12,7 +12,7 @@ rule stairwayplot2_install:
     output:
         stairbuilder=".snakemake/stairwayplot2/stairway_plot_es/Stairbuilder.class",
     params:
-        url="https://github.com/xiaoming-liu/stairway-plot-v2/raw/master/stairway_plot_v2.2.zip",
+        url="https://raw.githubusercontent.com/xiaoming-liu/stairway-plot-v2/master/stairway_plot_v2.2.zip",
     log:
         "logs/stairwayplot2_install.log"
     conda:
@@ -36,7 +36,7 @@ rule stairwayplot2_blueprint:
         L=rules.easysfs_count_L.output.L,
         samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         blueprint="results/{project}/stairwayplot2/{grouping}/work/{project}.{stratum}/{project}.{stratum}.blueprint",
         stats="results/{project}/stairwayplot2/{grouping}/{project}.{stratum}.sfs_stats.tsv",
@@ -58,8 +58,8 @@ rule stairwayplot2_blueprint:
         "../envs/stairwayplot2.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/stairwayplot2_blueprint.py"
 
@@ -79,10 +79,10 @@ rule stairwayplot2_run:
         "benchmarks/{project}/stairwayplot2_run_{grouping}_{stratum}.txt"
     conda:
         "../envs/stairwayplot2.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("threads", 8),
+    threads: lambda wildcards: _res(wildcards, "stairwayplot2", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("mem_mb", 16000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("runtime", 2880),
+        mem_mb=lambda wildcards: _res(wildcards, "stairwayplot2", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "stairwayplot2", "runtime"),
     shell:
         r"""
         set -euo pipefail
@@ -111,8 +111,8 @@ rule stairwayplot2_parse_summary:
         "../envs/stairwayplot2.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/stairwayplot2_parse_summary.py"
 
@@ -128,8 +128,11 @@ rule stairwayplot2_plot_ne:
         pdf_xlinear_ylog="results/{project}/stairwayplot2/{grouping}/plots/{project}.{stratum}.stairwayplot2_ne_xlinear_ylog.pdf",
         rds_xlinear_ylog="results/{project}/stairwayplot2/{grouping}/plots/{project}.{stratum}.stairwayplot2_ne_xlinear_ylog.rds",
     params:
-        width=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get("width"), 20.32),
-        height=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get("height"), 12.7),
+        width=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "axis_text_size"),
     log:
         "logs/{project}/stairwayplot2_plot_ne.{grouping}.{stratum}.log"
     benchmark:
@@ -138,8 +141,8 @@ rule stairwayplot2_plot_ne:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_stairwayplot2_ne.R"
 
@@ -149,7 +152,7 @@ rule stairwayplot2_plot_ne_combined:
         ne=_stairwayplot2_ne_files,
         populations=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.populations,
+        ).output.populations,
     output:
         pdf="results/{project}/stairwayplot2/{grouping}/plots/{project}.stairwayplot2_ne_combined.pdf",
         rds="results/{project}/stairwayplot2/{grouping}/plots/{project}.stairwayplot2_ne_combined.rds",
@@ -159,27 +162,20 @@ rule stairwayplot2_plot_ne_combined:
         rds_xlinear_ylog="results/{project}/stairwayplot2/{grouping}/plots/{project}.stairwayplot2_ne_combined_xlinear_ylog.rds",
     params:
         out_dir=lambda wildcards: f"results/{wildcards.project}/stairwayplot2/{wildcards.grouping}",
-        width=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get(
-                "combined_width",
-                config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get("width"),
-            ),
-            25.4,
-        ),
-        height=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get(
-                "combined_height",
-                config["projects"][wildcards.project]["parameters"]["stairwayplot2"].get("plot", {}).get("height"),
-            ),
-            15.24,
-        ),
+        width=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "combined_width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "combined_height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "stairwayplot2.plot", "axis_text_size"),
         legend_title=lambda wildcards: wildcards.grouping,
-        group_colors=lambda wildcards: _stairwayplot2_group_setting(
+        group_colors=lambda wildcards: _group_setting(
+            "stairwayplot2",
             wildcards.project,
             wildcards.grouping,
             "colors",
         ),
-        group_sort_by=lambda wildcards: _stairwayplot2_group_setting(
+        group_sort_by=lambda wildcards: _group_setting(
+            "stairwayplot2",
             wildcards.project,
             wildcards.grouping,
             "sort_by",
@@ -192,8 +188,8 @@ rule stairwayplot2_plot_ne_combined:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_stairwayplot2_ne_combined.R"
 
@@ -217,8 +213,8 @@ rule stairwayplot2_collect_summary:
         "../envs/stairwayplot2.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
         r"""
         set -euo pipefail

@@ -97,7 +97,8 @@ p <- ggplot(ne_df, aes(x = .data$population, y = .data$ne, fill = .data$populati
     x = legend_title,
     y = expression(N[e])
   ) +
-  theme_bw(base_size = 11) +
+  theme_bw() +
+  axis_size_theme() +
   theme(
     legend.position = "none",
     axis.text.x = element_text(angle = 35, hjust = 1),

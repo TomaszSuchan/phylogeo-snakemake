@@ -146,6 +146,11 @@ if (bic_only) {
 
 cat("Performing DAPC...\n")
 n_pca_dapc <- ifelse(n_pca == "retained", n_pca_used, as.numeric(n_pca))
+# With too many axes any clusters separate perfectly. adegenet advises at most N/3.
+if (n_pca_dapc > nInd(x) / 3) {
+  n_pca_dapc <- max(1, floor(nInd(x) / 3))
+  cat("n_pca lowered to", n_pca_dapc, "(a third of the individuals)\n")
+}
 n_da_dapc <- ifelse(n_da == "all", k - 1, as.numeric(n_da))
 dapc_result <- dapc(
   x,

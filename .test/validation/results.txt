@@ -1,0 +1,267 @@
+Output of the validation scripts. The program versions are those in workflow/envs.
+
+=== check_structure.py
+diploid
+  filters                     removed as relatives: 3 of 48; all removed: Dolina-B-06, Hora_D-02, Hora_D-04, Dolina-A-06
+  structure                   K = 2: 44/44 individuals in the right region; K = 3: 44/44 individuals in the right region
+  faststructure               K = 2: 44/44 individuals in the right region; K = 3: 44/44 individuals in the right region
+  admixture                   K = 2: 44/44 individuals in the right region; K = 3: 44/44 individuals in the right region
+  snmf                        K = 2: 44/44 individuals in the right region; K = 3: 44/44 individuals in the right region
+  alstructure                 K = 2: 44/44 individuals in the right region; K = 3: 44/44 individuals in the right region
+  tess3                       K = 2: 44/44 individuals in the right region; K = 3: 44/44 individuals in the right region
+  construct                   K = 2: 22/44 individuals in the right region; K = 3: 44/44 individuals in the right region
+  dapc                        K = 2: 44/44 individuals in the right region; K = 3: 44/44 individuals in the right region
+  evalAdmix, structure        residual correlation within site / region / between regions, K = 1: 0.250 / 0.154 / -0.175; K = 2: 0.083 / -0.035 / 0.001; K = 3: 0.081 / -0.034 / 0.001
+  evalAdmix, faststructure    residual correlation within site / region / between regions, K = 1: 0.250 / 0.154 / -0.175; K = 2: 0.083 / -0.035 / 0.001; K = 3: 0.078 / -0.033 / 0.001
+  evalAdmix, admixture        residual correlation within site / region / between regions, K = 1: 0.250 / 0.154 / -0.175; K = 2: 0.083 / -0.035 / 0.001; K = 3: 0.062 / -0.026 / 0.001
+  evalAdmix, pcaone           residual correlation within site / region / between regions, K = 1: 0.250 / 0.154 / -0.175; K = 2: 0.083 / -0.035 / 0.000; K = 3: 0.058 / -0.024 / 0.001
+  PCAone                      variance of axis 1 between regions: 1.00; of axes 2-5 between sites: 0.97, 0.98, 0.97, 0.97
+  PCAone, EMU mode            variance of axis 1 between regions: 1.00; of axes 2-5 between sites: 0.95, 0.97, 0.96, 0.92
+  EMU                         variance of axis 1 between regions: 1.00; of axes 2-5 between sites: 0.98, 0.97, 0.97, 0.97
+  PCoA                        variance of axis 1 between regions: 1.00; of axes 2-5 between sites: 0.97, 0.98, 0.97, 0.98
+  sPCA                        variance of axis 1 between regions: 0.88; of axes 2-5 between sites: 0.75, 0.03, 0.01
+  WinPCA                      regions separated on PC1 in 117 of 117 windows
+  Kosman distance             nearest neighbour from the same site: 44/44; mean within site / region / between regions: 0.149 / 0.164 / 0.211
+  MAPI                        mean cell value between the regions 92.4, elsewhere 84.8
+  IQ-TREE                     sites forming one branch: 6/6 (support 100, 100, 97, 87, 100, 98); split between the regions: yes, support 100
+  NJ tree, sequences          sites forming one branch: 6/6 (support 100, 100, 100, 100, 100, 100); split between the regions: yes, support 100
+  NJ tree, SNPs               sites forming one branch: 6/6 (support 100, 89, 90, 81, 96, 86); split between the regions: yes, support 100
+  OrientAGraph/TreeMix        split between the regions: yes; no migration was simulated: m = 1 improves ln L by 0.03; m = 2 improves ln L by 0.04
+  fineRADstructure            groups found: 6, identical to a site: 6/6; coancestry within site / region / between regions: 130 / 112 / 81
+  pixy, pi                    expected 0.0050; sites 0.0047 to 0.0048, mean 0.0048
+  pixy, watterson_theta       expected 0.0050; sites 0.0047 to 0.0048, mean 0.0048
+  pixy, tajima_d              expected 0.0000; sites -0.0300 to 0.0150, mean -0.0110
+  pixy, dxy                   within regions expected 0.0053, found 0.0051; between regions expected 0.0062, found 0.0060
+  pixy, wc_fst                within regions expected 0.0566, found 0.0541; between regions expected 0.2000, found 0.2002
+  hierfstat, pairwise FST     within regions expected 0.057, found 0.058; between regions expected 0.200, found 0.212
+  hierfstat, FIS              expected 0 (random mating); sites -0.007 to 0.016
+  genome scan                 dXY expected 0.0062, found 0.0060; FST weighted by SNPs 0.141
+  AMOVA                       % of variance between regions / between sites / within sites: expected 25.3 / 8.0 / 66.7, found 25.4 / 7.6 / 66.9
+  ROH                         nobody is inbred; F_ROH mean 0.000, highest 0.017
+  Stairway Plot 2             Ne expected 5000; found 4712 to 5001 for generations 100-1000, 4676 to 4844 for generations 1000-10000
+  GONE2                       Ne expected 5000; found 2202 to 6696 with only 6-8 individuals per site
+  currentNe2                  Ne expected 5000; found 284 to 806 with only 6-8 individuals per site
+relatives
+  filters                     removed as relatives: 0 of 48; all removed: Dolina-A-06
+  KING                        clones, parent-offspring, siblings, other pairs of a site: expected 0.5, 0.25, 0.25, 0; found 0.50, 0.25, 0.26, -0.02
+  PC-Relate                   clones, parent-offspring, siblings, other pairs of a site: expected 0.5, 0.25, 0.25, 0; found 0.55, 0.30, 0.32, 0.04
+  vcftools, KING kinship      clones, parent-offspring, siblings, other pairs of a site: expected 0.5, 0.25, 0.25, 0; found 0.47, 0.23, 0.24, -0.00
+  vcftools, Ajk               clones, parent-offspring, siblings, other pairs of a site: expected 1, 0.5, 0.5, 0; found 0.65, 0.16, 0.11, -0.16
+  PLINK, PI_HAT               clones, parent-offspring, siblings, other pairs of a site: expected 1, 0.5, 0.5, 0; found 1.00, 0.50, 0.50, 0.02
+  related, Queller-Goodnight  clones, parent-offspring, siblings, other pairs of a site: expected 1, 0.5, 0.5, 0; found 1.00, 0.29, 0.27, -0.18
+six_clusters
+  filters                     removed as relatives: 3 of 48; all removed: Dolina-B-06, Hora_D-02, Hora_D-04, Dolina-A-06
+  admixture                   K = 2: 44/44 individuals in the right region; K = 3: 44/44 individuals in the right region
+  evalAdmix, admixture        residual correlation within site / region / between regions, K = 1: 0.250 / 0.154 / -0.175; K = 2: 0.083 / -0.035 / 0.001; K = 3: 0.062 / -0.026 / 0.001; K = 4: 0.041 / -0.017 / 0.001; K = 5: 0.022 / -0.008 / 0.001; K = 6: -0.001 / 0.002 / 0.001; K = 7: -0.000 / 0.002 / 0.001
+tetraploid
+  filters                     removed as relatives: 0 of 48; all removed: Dolina-A-06
+  structure                   K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  snmf                        K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  alstructure                 K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  tess3                       K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  construct                   K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  dapc                        K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  PCoA                        variance of axis 1 between regions: 0.99; of axes 2-5 between sites: 0.94, 0.92, 0.93, 0.94
+  sPCA                        variance of axis 1 between regions: 0.84; of axes 2-5 between sites: 0.72, 0.01, 0.02
+  Kosman distance             nearest neighbour from the same site: 47/47; mean within site / region / between regions: 0.088 / 0.104 / 0.147
+  MAPI                        mean cell value between the regions 24.1, elsewhere 21.0
+  NJ tree, sequences          sites forming one branch: 0/6 (support ); split between the regions: yes, support 100
+  OrientAGraph/TreeMix        split between the regions: yes; no migration was simulated: m = 1 improves ln L by 0.07
+  AMOVA                       % of variance between regions / between sites / within sites: expected 38.0 / 12.0 / 50.0, found 37.7 / 12.0 / 50.4
+mixed
+  filters                     removed as relatives: 0 of 48; all removed: Dolina-A-06
+  structure                   K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  construct                   K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  PCoA                        variance of axis 1 between regions: 0.99; of axes 2-5 between sites: 0.81, 0.87, 0.87, 0.75
+  sPCA                        variance of axis 1 between regions: 0.84; of axes 2-5 between sites: 0.75, 0.01, 0.02
+  Kosman distance             nearest neighbour from the same site: 47/47; mean within site / region / between regions: 0.116 / 0.130 / 0.169
+  MAPI                        mean cell value between the regions 26.6, elsewhere 24.1
+  NJ tree, sequences          sites forming one branch: 2/6 (support 27, 12); split between the regions: yes, support 100
+  OrientAGraph/TreeMix        split between the regions: yes; no migration was simulated: m = 1 improves ln L by 0.09
+  AMOVA                       % of variance between regions / between sites / within sites: 28.2 / 9.9 / 61.9
+  structure, K = 3            highest correlation of a cluster with ploidy: 0.02
+  construct, K = 3            highest correlation of a cluster with ploidy: 0.08
+  Kosman distance             within sites 2x-2x / 2x-4x / 4x-4x: 0.125 / 0.120 / 0.098
+  PCoA                        variance between ploidies on axes 1-4: 0.00, 0.00, 0.00, 0.00
+tetraploid_ipyrad
+  filters                     removed as relatives: 0 of 48; all removed: Dolina-A-06
+  structure                   K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  faststructure               K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  admixture                   K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  snmf                        K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  alstructure                 K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  tess3                       K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  construct                   K = 2: 24/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  dapc                        K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  PCAone                      variance of axis 1 between regions: 0.99; of axes 2-5 between sites: 0.90, 0.93, 0.92, 0.74
+  PCoA                        variance of axis 1 between regions: 1.00; of axes 2-5 between sites: 0.88, 0.95, 0.95, 0.89
+  sPCA                        variance of axis 1 between regions: 0.84; of axes 2-5 between sites: 0.73, 0.02, 0.01
+  Kosman distance             nearest neighbour from the same site: 47/47; mean within site / region / between regions: 0.098 / 0.117 / 0.172
+  MAPI                        mean cell value between the regions 27.2, elsewhere 24.2
+  NJ tree, sequences          sites forming one branch: 0/6 (support ); split between the regions: yes, support 100
+  OrientAGraph/TreeMix        split between the regions: yes; no migration was simulated: m = 1 improves ln L by 0.17
+  hierfstat, pairwise FST     within regions expected 0.057, found 0.055; between regions expected 0.200, found 0.189
+  hierfstat, FIS              expected 0 (random mating); sites -0.459 to -0.439
+  AMOVA                       % of variance between regions / between sites / within sites: 32.4 / 11.0 / 56.6
+mixed_ipyrad
+  filters                     removed as relatives: 0 of 48; all removed: Dolina-A-06
+  structure                   K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  faststructure               K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  admixture                   K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  snmf                        K = 2: 47/47 individuals in the right region; K = 3: 39/47 individuals in the right region
+  alstructure                 K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  tess3                       K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  construct                   K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  dapc                        K = 2: 47/47 individuals in the right region; K = 3: 47/47 individuals in the right region
+  PCAone                      variance of axis 1 between regions: 0.98; of axes 2-5 between sites: 0.87, 0.80, 0.78, 0.81
+  PCoA                        variance of axis 1 between regions: 0.99; of axes 2-5 between sites: 0.90, 0.88, 0.92, 0.76
+  sPCA                        variance of axis 1 between regions: 0.84; of axes 2-5 between sites: 0.76, 0.02, 0.02
+  Kosman distance             nearest neighbour from the same site: 47/47; mean within site / region / between regions: 0.125 / 0.140 / 0.184
+  MAPI                        mean cell value between the regions 28.1, elsewhere 25.7
+  NJ tree, sequences          sites forming one branch: 2/6 (support 27, 12); split between the regions: yes, support 100
+  OrientAGraph/TreeMix        split between the regions: yes; no migration was simulated: m = 1 improves ln L by 0.16
+  hierfstat, pairwise FST     within regions expected 0.057, found 0.053; between regions expected 0.200, found 0.184
+  hierfstat, FIS              expected 0 (random mating); sites -0.243 to -0.215
+  AMOVA                       % of variance between regions / between sites / within sites: 26.0 / 8.8 / 65.2
+  structure, K = 3            highest correlation of a cluster with ploidy: 0.38
+  snmf, K = 3                 highest correlation of a cluster with ploidy: 0.97
+  admixture, K = 3            highest correlation of a cluster with ploidy: 0.05
+  faststructure, K = 3        highest correlation of a cluster with ploidy: 0.21
+  alstructure, K = 3          highest correlation of a cluster with ploidy: 0.11
+  tess3, K = 3                highest correlation of a cluster with ploidy: 0.04
+  construct, K = 3            highest correlation of a cluster with ploidy: 0.11
+  dapc, K = 3                 highest correlation of a cluster with ploidy: 0.05
+  Kosman distance             within sites 2x-2x / 2x-4x / 4x-4x: 0.128 / 0.129 / 0.108
+  PCoA                        variance between ploidies on axes 1-4: 0.00, 0.00, 0.00, 0.00
+king_tetraploid_ipyrad
+  filters                     removed as relatives: 46 of 48; all removed: 46 individuals
+king_mixed_ipyrad
+  filters                     removed as relatives: 23 of 48; all removed: 23 individuals
+clones_diploid
+  filters                     removed as relatives: 1 of 48; all removed: Dolina-B-06
+clones_mixed_ipyrad
+  filters                     removed as relatives: 0 of 48; all removed: nobody
+clones_tetraploid_ipyrad
+  filters                     removed as relatives: 1 of 48; all removed: Dolina-B-06
+
+=== check_neighbornet.R
+diploid: split between the regions has rank 1 of 99 (weight 0.0436); splits of sites found: 6/6 (0.0061, 0.0047, 0.0047, 0.0038, 0.0043, 0.0049); strongest other split: 0.0041 (Hora_F-02, Hora_F-08)
+tetraploid: split between the regions has rank 2 of 87 (weight 0.0369); splits of sites found: 6/6 (0.0044, 0.0042, 0.0042, 0.0049, 0.0049, 0.0048); strongest other split: 0.0415 (Dolina-B-05, Dolina-B-06)
+mixed: split between the regions has rank 1 of 92 (weight 0.0264); splits of sites found: 5/6 (0.0029, 0.0000, 0.0005, 0.0066, 0.0036, 0.0034); strongest other split: 0.0135 (Dolina-C-03, Dolina-C-07)
+tetraploid_ipyrad: split between the regions has rank 2 of 95 (weight 0.0482); splits of sites found: 6/6 (0.0053, 0.0083, 0.0029, 0.0051, 0.0063, 0.0048); strongest other split: 0.0510 (Dolina-B-05, Dolina-B-06)
+mixed_ipyrad: split between the regions has rank 1 of 92 (weight 0.0342); splits of sites found: 4/6 (0.0044, 0.0033, 0.0000, 0.0000, 0.0054, 0.0020); strongest other split: 0.0125 (Dolina-C-03, Dolina-C-07)
+
+=== check_programs.py
+bcftools +fill-tags    two tetraploids, true AC=3 AN=8: AC=2 AN=4
+bcftools view -S       two tetraploids, true AC=3 AN=8: AC=3 AN=8
+RapidNJ, alignment as it is   sites forming one branch: 0/6
+RapidNJ, N and IUPAC as gaps  sites forming one branch: 6/6
+
+=== check_roh.py
+                                                                 outbred   cousins  siblings    selfed  mean error
+true F                                                             0.000     0.073     0.444     0.574       0.000
+37 loci per Mb, all runs                                           0.088     0.162     0.494     0.610       0.078
+37 loci per Mb, runs of at least 1 Mb                              0.007     0.088     0.450     0.578       0.007
+37 loci per Mb, runs of at least 2 Mb                              0.000     0.082     0.444     0.574       0.002
+10% of heterozygotes read as homozygotes, all runs                 0.110     0.187     0.507     0.620       0.098
+10% of heterozygotes read as homozygotes, runs of at least 1 Mb     0.008     0.091     0.453     0.580       0.009
+10% of heterozygotes read as homozygotes, runs of at least 2 Mb     0.000     0.082     0.445     0.574       0.002
+0.2% of homozygotes read as heterozygotes, all runs                0.088     0.163     0.495     0.610       0.078
+0.2% of homozygotes read as heterozygotes, runs of at least 1 Mb     0.006     0.088     0.450     0.578       0.007
+0.2% of homozygotes read as heterozygotes, runs of at least 2 Mb     0.000     0.082     0.444     0.574       0.002
+both errors, all runs                                              0.108     0.187     0.507     0.620       0.097
+both errors, runs of at least 1 Mb                                 0.008     0.091     0.451     0.580       0.009
+both errors, runs of at least 2 Mb                                 0.000     0.082     0.445     0.574       0.002
+one third of the loci, 12 per Mb, all runs                         0.084     0.167     0.488     0.607       0.075
+one third of the loci, 12 per Mb, runs of at least 1 Mb            0.046     0.122     0.460     0.592       0.040
+one third of the loci, 12 per Mb, runs of at least 2 Mb            0.006     0.089     0.448     0.583       0.008
+one third of the loci, 12 per Mb, runs of at least 4 Mb            0.000     0.066     0.430     0.575       0.004
+37 loci per Mb, all runs, with the true recombination rate         0.024     0.112     0.456     0.584       0.023
+37 loci per Mb, all runs, singletons kept                          0.137     0.218     0.514     0.634       0.122
+PLINK --homozyg, runs of at least 1 Mb                             0.003     0.080     0.445     0.562       0.005
+PLINK --het                                                       -0.028     0.061     0.432     0.570       0.026
+
+=== check_ne.py
+currentNe2, 10 individuals, simulation 1: Ne expected 500, found 662 (90% interval 308-1424)
+currentNe2, 30 individuals, simulation 1: Ne expected 500, found 590 (90% interval 446-780)
+currentNe2, 10 individuals, simulation 2: Ne expected 500, found 766 (90% interval 341-1724)
+currentNe2, 30 individuals, simulation 2: Ne expected 500, found 597 (90% interval 451-791)
+currentNe2, 10 individuals, simulation 1: Ne expected 5000, found 5849 (90% interval 1075-31850)
+currentNe2, 30 individuals, simulation 1: Ne expected 5000, found 5053 (90% interval 2653-9624)
+currentNe2, 10 individuals, simulation 2: Ne expected 5000, found 3026 (90% interval 787-11631)
+currentNe2, 30 individuals, simulation 2: Ne expected 5000, found 4074 (90% interval 2252-7370)
+GONE2, 30 individuals: Ne expected 500, found 455 (generation 1), 483 (generation 20), 602 (generation 50), 609 (generation 100), 568 (generation 150)
+GONE2, 30 individuals: Ne expected 5000, found 5157 (generation 1), 4545 (generation 20), 4039 (generation 50), 4461 (generation 100), 4785 (generation 150)
+
+=== check_rare_variants.py
+no filter                  pi -1%, Watterson's theta -1%, Tajima's D 0.01
+MAC > 1                    pi -8%, Watterson's theta -22%, Tajima's D 0.77
+MAC > 1 and MAF >= 0.05    pi -14%, Watterson's theta -32%, Tajima's D 1.09
+
+=== check_haplotypes.py
+2x: more than two haplotypes at 0% of the loci of an individual
+3x: more than two haplotypes at 12% of the loci of an individual, 99.1% of them with at most two alleles at every SNP; heterozygous sites per remaining locus -22%
+4x: more than two haplotypes at 21% of the loci of an individual, 98.9% of them with at most two alleles at every SNP; heterozygous sites per remaining locus -33%
+6x: more than two haplotypes at 35% of the loci of an individual, 98.8% of them with at most two alleles at every SNP; heterozygous sites per remaining locus -45%
+
+=== check_gene_flow.py
+none0: simulated no gene flow; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 10.8: E2 = E1 + W2
+  f4    0 of 35 significant; strongest |z| 2.4: (E1, E3) (W1, W2), more shared E1-W1 or E3-W2
+  D     0 of 20 significant; strongest z 2.1: P1 E1, P2 E3, P3 W2, D 0.04, f4-ratio 0.03
+  f-branch: highest value 0.00
+none1: simulated no gene flow; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 10.0: E2 = E1 + Out
+  f4    0 of 35 significant; strongest |z| 2.5: (E1, E2) (W1, W2), more shared E1-W1 or E2-W2
+  D     0 of 20 significant; strongest z 1.5: P1 W1, P2 W2, P3 E2, D 0.02, f4-ratio 0.02
+  f-branch: highest value 0.00
+none2: simulated no gene flow; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 9.2: W1 = E2 + W2
+  f4    0 of 35 significant; strongest |z| 2.9: (E2, Out) (W1, W3), more shared E2-W1 or Out-W3
+  D     0 of 20 significant; strongest z 3.0: P1 W3, P2 W1, P3 E2, D 0.06, f4-ratio 0.05
+  f-branch: highest value 0.00
+none3: simulated no gene flow; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 10.1: E1 = E2 + Out
+  f4    0 of 35 significant; strongest |z| 1.5: (E1, E3) (W1, W2), more shared E1-W1 or E3-W2
+  D     0 of 20 significant; strongest z 1.1: P1 W3, P2 W1, P3 E2, D 0.02, f4-ratio 0.02
+  f-branch: highest value 0.00
+none4: simulated no gene flow; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 10.5: E1 = E2 + W3
+  f4    0 of 35 significant; strongest |z| 2.5: (E1, Out) (W1, W3), more shared E1-W3 or Out-W1
+  D     0 of 20 significant; strongest z 2.3: P1 W1, P2 W3, P3 E1, D 0.04, f4-ratio 0.04
+  f-branch: highest value 0.00
+pulse0: simulated E1 into W1, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 1.3: W1 = E1 + W2
+  f4   14 of 35 significant; strongest |z| 6.8: (E1, Out) (W1, W2), more shared E1-W1 or Out-W2
+  D     9 of 20 significant; strongest z 6.8: P1 W2, P2 W1, P3 E1, D 0.10, f4-ratio 0.09
+  f-branch W1 - E1: simulated 0.10, found 0.09; highest value: W1 - E1 0.09
+hybrid0: simulated W2 = W3 + E3, 50% each; branches of the tree found: 3/4
+  f3    4 of 105 significant; lowest z -36.0: W2 = E3 + W3
+  f4   15 of 35 significant; strongest |z| 14.2: (E3, W2) (W1, W3), more shared E3-W1 or W2-W3
+  D     9 of 20 significant; strongest z 28.0: P1 W3, P2 W2, P3 E3, D 0.34, f4-ratio 0.41
+  f-branch W2 - E3: simulated 0.50, found 0.42; highest value: W3 - W2 0.64
+ancestral0: simulated E3 into the ancestor of W1 and W2, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 11.7: W1 = E1 + W2
+  f4    0 of 35 significant; strongest |z| 3.2: (E1, Out) (W1, W3), more shared E1-W1 or Out-W3
+  D     0 of 20 significant; strongest z 3.0: P1 W3, P2 W1, P3 E1, D 0.06, f4-ratio 0.05
+  f-branch W1+W2 - E3: simulated 0.10, found 0.00; highest value: W1+W2 - E3 0.00
+ancestral1: simulated E3 into the ancestor of W1 and W2, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 9.7: W1 = E3 + W2
+  f4    6 of 35 significant; strongest |z| 4.0: (E3, Out) (W2, W3), more shared E3-W2 or Out-W3
+  D     6 of 20 significant; strongest z 4.2: P1 W3, P2 W2, P3 E3, D 0.07, f4-ratio 0.06
+  f-branch W1+W2 - E3: simulated 0.10, found 0.05; highest value: W1+W2 - E3 0.05
+ancestral2: simulated E3 into the ancestor of W1 and W2, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 11.2: W1 = E1 + W3
+  f4    7 of 35 significant; strongest |z| 6.6: (E3, Out) (W2, W3), more shared E3-W2 or Out-W3
+  D     7 of 20 significant; strongest z 6.5: P1 W3, P2 W2, P3 E3, D 0.10, f4-ratio 0.10
+  f-branch W1+W2 - E3: simulated 0.10, found 0.08; highest value: W1+W2 - E3 0.08
+ancestral3: simulated E3 into the ancestor of W1 and W2, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 10.3: W1 = E3 + W3
+  f4    2 of 35 significant; strongest |z| 3.5: (E3, Out) (W2, W3), more shared E3-W2 or Out-W3
+  D     4 of 20 significant; strongest z 3.5: P1 W3, P2 W2, P3 E3, D 0.06, f4-ratio 0.06
+  f-branch W1+W2 - E3: simulated 0.10, found 0.05; highest value: W1+W2 - E3 0.05
+ancestral4: simulated E3 into the ancestor of W1 and W2, 10%; branches of the tree found: 4/4
+  f3    0 of 105 significant; lowest z 9.9: E2 = E1 + Out
+  f4    4 of 35 significant; strongest |z| 3.6: (E3, Out) (W2, W3), more shared E3-W2 or Out-W3
+  D     4 of 20 significant; strongest z 3.7: P1 W3, P2 W2, P3 E3, D 0.07, f4-ratio 0.06
+  f-branch W1+W2 - E3: simulated 0.10, found 0.05; highest value: W1+W2 - E1 0.05

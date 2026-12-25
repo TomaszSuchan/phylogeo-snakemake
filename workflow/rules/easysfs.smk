@@ -4,8 +4,9 @@ Folded site frequency spectra with easySFS (https://github.com/isaacovercast/eas
 Prep for Stairway Plot 2. Outputs live under
 results/{project}/stairwayplot2/easysfs/{grouping}/.
 Config: parameters.stairwayplot2.easysfs.group_by.
-SNPs are taken from the all-sites VCF (no MAC/MAF filters from select_biallelic_snps)
-so rare variants are retained and L is counted over the same samples and loci as the SNPs.
+SNPs and L come from the same all-sites VCF. Filters set in vcf_filtering reach it: f_missing
+always, MAC/MAF only with allsites_polymorphic_filter. MAC/MAF filtering removes rare variants
+and distorts the SFS; use it here only to test that effect.
 """
 
 
@@ -42,7 +43,6 @@ checkpoint easysfs_prepare_samples:
         samples_dir=directory("results/{project}/stairwayplot2/easysfs/{grouping}/samples"),
         populations="results/{project}/stairwayplot2/easysfs/{grouping}/{project}.easysfs_populations.tsv",
     params:
-        mode="column",
         population_column=lambda wildcards: wildcards.grouping,
         min_individuals=lambda wildcards: _stairwayplot2_easysfs_cfg(wildcards.project).get("min_individuals", 10),
         project_to_n_diploids=lambda wildcards: _stairwayplot2_easysfs_cfg(wildcards.project).get("project_to_n_diploids", None),
@@ -55,20 +55,20 @@ checkpoint easysfs_prepare_samples:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/easysfs_prepare_samples.py"
 
 
 rule easysfs_subset_vcf:
-    """Per-population biallelic SNPs, unfiltered by allele frequency."""
+    """Per-population biallelic SNPs."""
     input:
         vcf=allsites_analysis_vcf,
         vcf_index=allsites_analysis_index,
         samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         vcf="results/{project}/stairwayplot2/easysfs/{grouping}/vcf/{project}.{stratum}.biallelic.vcf.gz",
         index="results/{project}/stairwayplot2/easysfs/{grouping}/vcf/{project}.{stratum}.biallelic.vcf.gz.csi",
@@ -82,8 +82,8 @@ rule easysfs_subset_vcf:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("mem_mb", 8000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("runtime", 120),
+        mem_mb=lambda wildcards: _res(wildcards, "easysfs", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "easysfs", "runtime"),
     shell:
         r"""
         set -euo pipefail
@@ -103,11 +103,12 @@ rule easysfs_count_L:
         vcf_index=allsites_analysis_index,
         samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         L="results/{project}/stairwayplot2/easysfs/{grouping}/{project}.{stratum}.L.txt",
     params:
         samples_file="results/{project}/stairwayplot2/easysfs/{grouping}/samples/{project}.{stratum}.samples.txt",
+        proj_file="results/{project}/stairwayplot2/easysfs/{grouping}/samples/{project}.{stratum}.proj.txt",
     log:
         "logs/{project}/easysfs_count_L.{grouping}.{stratum}.log"
     benchmark:
@@ -116,12 +117,13 @@ rule easysfs_count_L:
         "../envs/bcftools.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("mem_mb", 8000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("runtime", 120),
+        mem_mb=lambda wildcards: _res(wildcards, "easysfs", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "easysfs", "runtime"),
     shell:
         r"""
         set -euo pipefail
-        bcftools view -S {params.samples_file} -H {input.vcf} 2> {log} | wc -l > {output.L}
+        bcftools view -S {params.samples_file} -Ou {input.vcf} 2> {log} \
+          | bcftools view -i "AN>=$(cat {params.proj_file})" -H 2>> {log} | wc -l > {output.L}
         """
 
 
@@ -133,7 +135,7 @@ rule easysfs_run:
         L=rules.easysfs_count_L.output.L,
         samples=lambda wildcards: checkpoints.easysfs_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.samples_dir,
+        ).output.samples_dir,
     output:
         sfs_dir=directory("results/{project}/stairwayplot2/easysfs/{grouping}/sfs/{project}.{stratum}"),
     params:
@@ -147,8 +149,8 @@ rule easysfs_run:
         "../envs/easysfs.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("mem_mb", 32000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("stairwayplot2", {}).get("runtime", 120),
+        mem_mb=lambda wildcards: _res(wildcards, "easysfs", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "easysfs", "runtime"),
     shell:
         r"""
         set -euo pipefail

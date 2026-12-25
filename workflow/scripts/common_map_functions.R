@@ -492,41 +492,6 @@ create_basemap <- function(coords_df, params) {
   return(p)
 }
 
-#' Prepare coordinates dataframe from popmap and popdata
-prepare_coordinates <- function(popmap_file, popdata_file) {
-  # Read popmap to get unique populations
-  popmap <- read.table(popmap_file, header = FALSE, sep = "\t")
-  colnames(popmap) <- c("Ind", "Site")
-  unique_sites <- unique(popmap$Site)
-  
-  # Read popdata
-  popdata <- read.table(popdata_file, header = TRUE, sep = "\t")
-  
-  # Filter popdata to only include populations from popmap
-  coords_df <- popdata %>%
-    dplyr::filter(Site %in% unique_sites) %>%
-    dplyr::select(Site, Lat, Lon) %>%
-    dplyr::distinct(Site, .keep_all = TRUE) %>%
-    dplyr::mutate(Lat = as.numeric(Lat), Lon = as.numeric(Lon))
-  
-  # Check for any NA values after conversion
-  if (any(is.na(coords_df$Lat)) || any(is.na(coords_df$Lon))) {
-    warning("WARNING: Some coordinates could not be converted to numeric and will be removed.")
-    coords_df <- coords_df %>%
-      dplyr::filter(!is.na(Lat) & !is.na(Lon))
-  }
-  
-  # Check for populations in popmap but not in popdata
-  missing_sites <- setdiff(unique_sites, coords_df$Site)
-  if (length(missing_sites) > 0) {
-    warning(sprintf("WARNING: %d populations in popmap are missing from popdata:\n", length(missing_sites)))
-    warning(paste(missing_sites, collapse = ", "))
-    warning("\nThese populations will not be plotted.\n")
-  }
-  
-  return(coords_df)
-}
-
 #' Transform coordinates from WGS84 (4326) to target CRS
 #' This ensures points align with the map when using projected CRS
 transform_coordinates <- function(coords_df, target_crs) {

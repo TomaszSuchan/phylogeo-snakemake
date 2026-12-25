@@ -12,16 +12,16 @@ rule faststructure:
     benchmark:
         "benchmarks/{project}/faststructure.{k}.txt"
     params:
-        input_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.biallelic_snps_thinned",
+        input_prefix = lambda wildcards: f"results/{wildcards.project}/filtered_data/{wildcards.project}.analysis_snps",
         output_prefix = "results/{project}/faststructure/{project}.faststructure",
         tol = lambda wildcards:  config["projects"][wildcards.project]["parameters"]["faststructure"].get("tol", "10e-6"),
         prior = lambda wildcards: config["projects"][wildcards.project]["parameters"]["faststructure"].get("prior", "simple")
     conda:
         "../envs/faststructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["faststructure"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "faststructure", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["faststructure"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["faststructure"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "faststructure", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "faststructure", "runtime")
     shell:
         """
         structure.py \
@@ -47,10 +47,10 @@ rule faststructure_chooseK:
         input_prefix =  "results/{project}/faststructure/{project}.faststructure",
     conda:
         "../envs/faststructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         chooseK.py \

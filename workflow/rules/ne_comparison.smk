@@ -19,15 +19,13 @@ rule ne_comparison_plot:
         rds="results/{project}/ne_comparison/{grouping}/plots/{project}.ne_comparison.rds",
     params:
         pops=lambda wildcards: _ne_comparison_pops(wildcards),
-        width=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"].get("ne_comparison", {}).get("plot", {}).get("width"),
-            45.72,
-        ),
-        height=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"].get("ne_comparison", {}).get("plot", {}).get("height"),
-            22.86,
-        ),
-        group_sort_by=lambda wildcards: _stairwayplot2_group_setting(
+        width=lambda wildcards: _plot_param(wildcards.project, "ne_comparison.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "ne_comparison.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "ne_comparison.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "ne_comparison.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "ne_comparison.plot", "axis_text_size"),
+        group_sort_by=lambda wildcards: _group_setting(
+            "stairwayplot2",
             wildcards.project,
             wildcards.grouping,
             "sort_by",
@@ -40,7 +38,7 @@ rule ne_comparison_plot:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_ne_comparison.R"

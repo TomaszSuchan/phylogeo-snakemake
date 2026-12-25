@@ -21,10 +21,10 @@ rule emu_pca:
         bfile_prefix = lambda wildcards, input: input.bed.replace(".bed", "")
     conda:
         "../envs/emu-pca.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["emupca"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "emupca", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["emupca"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["emupca"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "emupca", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "emupca", "runtime")
     shell:
         """
         emu --bfile {params.bfile_prefix} \

@@ -13,7 +13,7 @@ def _winpca_color_flag(wildcards):
     # Prefer winpca.colors; else parameters.group_colors for winpca.color_by.
     colors = _winpca_params(wildcards).get("colors") or {}
     if not colors:
-        color_by = _winpca_params(wildcards).get("color_by", "Region")
+        color_by = _winpca_params(wildcards)["color_by"]
         colors = _metadata_group_colors(wildcards.project, color_by) or {}
     if not colors:
         return ""
@@ -31,7 +31,7 @@ def _winpca_snp_windows_flag(wildcards):
 
 
 def _winpca_read_selected_contigs(project):
-    ck = checkpoints.winpca_select_contigs.get(project=project).get()
+    ck = checkpoints.winpca_select_contigs.get(project=project)
     with open(ck.output.selected_contigs, encoding="utf-8") as handle:
         return [line.strip() for line in handle if line.strip()]
 
@@ -108,7 +108,7 @@ checkpoint winpca_select_contigs:
     Summarise SNP density per contig and select chromosome-scale contigs for WinPCA.
     """
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf
+        vcf = rules.select_biallelic.output.biallelic_vcf
     output:
         contig_snps = "results/{project}/winpca/{project}.contig_snps.tsv",
         selected_contigs = "results/{project}/winpca/{project}.selected_contigs.txt",
@@ -147,16 +147,16 @@ checkpoint winpca_select_contigs:
             -v snpwin={params.snp_windows} -v chromlist="{params.chromosome_csv}" '
         BEGIN {{
             if (chromlist != "") {{
-                n = split(chromlist, parts, ",")
-                for (i = 1; i <= n; i++) {{
+                nparts = split(chromlist, parts, ",")
+                for (i = 1; i <= nparts; i++) {{
                     c = parts[i]
-                    if (c != "") want[c] = 1
+                    if (c != "") {{ want[c] = 1; nwant++ }}
                 }}
             }}
         }}
         {{
             chrom = $1; ns = $2 + 0; fp = $3 + 0; lp = $4 + 0
-            if (length(want) && !(chrom in want)) next
+            if (nwant && !(chrom in want)) next
             if (ns < min_snps) next
             if (snpwin) {{
                 if (ns < 2 * window) next
@@ -173,10 +173,10 @@ rule winpca_pca:
     Run WinPCA in sliding windows along one chromosome (full VCF; region restricts analysis).
     """
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf,
+        vcf = rules.select_biallelic.output.biallelic_vcf,
         contig_snps = lambda wildcards: checkpoints.winpca_select_contigs.get(
             project=wildcards.project
-        ).get().output.contig_snps,
+        ).output.contig_snps,
         install = rules.install_winpca.output
     output:
         pc_1 = "results/{project}/winpca/{project}.{chrom}.pc_1.tsv.gz",
@@ -204,9 +204,8 @@ rule winpca_pca:
         r"""
         exec &> {log}
         region=$(awk -v c="{wildcards.chrom}" '$1 == c {{ print $1 ":" $3 "-" $4; exit }}' {input.contig_snps})
-        winpca pca {params.prefix} {input.vcf} "$region" -t {threads} \
-            -w {params.window_size} -i {params.increment} -m {params.min_maf} -p {params.polarize} \
-            {params.snp_windows}
+        winpca pca {params.prefix} {input.vcf} "$region" -t {threads} {params.snp_windows} \
+            -w {params.window_size} -i {params.increment} -m {params.min_maf} -p {params.polarize}
         """
 
 
@@ -220,7 +219,7 @@ rule winpca_chromplot:
         hetp = rules.winpca_pca.output.hetp,
         contig_snps = lambda wildcards: checkpoints.winpca_select_contigs.get(
             project=wildcards.project
-        ).get().output.contig_snps,
+        ).output.contig_snps,
         indpopdata = rules.generate_popdata.output.indpopdata,
         install = rules.install_winpca.output
     output:
@@ -233,7 +232,7 @@ rule winpca_chromplot:
         "benchmarks/{project}/winpca_chromplot.{chrom}.txt"
     params:
         prefix = lambda wildcards: f"results/{wildcards.project}/winpca/{wildcards.project}.{wildcards.chrom}",
-        color_by = lambda wildcards: _winpca_params(wildcards).get("color_by", "Region"),
+        color_by = lambda wildcards: _winpca_params(wildcards)["color_by"],
         color_flag = _winpca_color_flag,
         numeric_flag = _winpca_numeric_flag,
     conda:
@@ -248,19 +247,19 @@ rule winpca_chromplot:
         region=$(awk -v c="{wildcards.chrom}" '$1 == c {{ print $1 ":" $3 "-" $4; exit }}' {input.contig_snps})
         outdir=$(dirname {params.prefix})
         mkdir -p "$outdir"
-        winpca chromplot {params.prefix} "$region" -p 1 -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
-        winpca chromplot {params.prefix} "$region" -p 2 -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
-        winpca chromplot {params.prefix} "$region" -p het -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
+        winpca chromplot {params.prefix} "$region" -p 1 {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
+        winpca chromplot {params.prefix} "$region" -p 2 {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
+        winpca chromplot {params.prefix} "$region" -p het {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
         """
 
 
 rule winpca_genomeplot:
     """
     Genome-wide HTML plots combining windowed PC scores across selected chromosomes.
-    Requires at least two chromosomes (see get_all_targets / aggregate rule).
+    Requires at least two chromosomes (see _project_targets / aggregate rule).
     """
     input:
         pca_tables = _winpca_genomeplot_inputs,
@@ -277,7 +276,7 @@ rule winpca_genomeplot:
     params:
         run_prefix = lambda wildcards: f"results/{wildcards.project}/winpca/",
         run_ids = _winpca_genomeplot_ids,
-        color_by = lambda wildcards: _winpca_params(wildcards).get("color_by", "Region"),
+        color_by = lambda wildcards: _winpca_params(wildcards)["color_by"],
         color_flag = _winpca_color_flag,
         numeric_flag = _winpca_numeric_flag,
     conda:
@@ -290,12 +289,12 @@ rule winpca_genomeplot:
         r"""
         exec &> {log}
         mkdir -p {params.run_prefix}
-        winpca genomeplot {params.run_prefix} {params.run_ids} -p 1 -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
-        winpca genomeplot {params.run_prefix} {params.run_ids} -p 2 -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
-        winpca genomeplot {params.run_prefix} {params.run_ids} -p het -m {input.indpopdata} -g {params.color_by} \
-            {params.numeric_flag} {params.color_flag}
+        winpca genomeplot {params.run_prefix} {params.run_ids} -p 1 {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
+        winpca genomeplot {params.run_prefix} {params.run_ids} -p 2 {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
+        winpca genomeplot {params.run_prefix} {params.run_ids} -p het {params.numeric_flag} {params.color_flag} \
+            -m {input.indpopdata} -g {params.color_by}
         """
 
 

@@ -14,14 +14,14 @@ rule relatedness_king:
     benchmark:
         "benchmarks/{project}/relatedness_king.txt"
     params:
-        bfile_prefix="results/{project}/filtered_data/{project}.biallelic_snps_thinned",
+        bfile_prefix="results/{project}/filtered_data/{project}.analysis_snps",
         output_prefix="results/{project}/relatedness/{project}",
     conda:
         "../envs/plink.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "default", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     shell:
         """
         plink2 --bfile {params.bfile_prefix} \
@@ -44,7 +44,7 @@ rule relatedness_king:
 # PC-Relate (GENESIS): PC-AiR + PC-Relate on the full sample; ancestry PCs adjust for structure.
 rule pcrelate_analysis:
     input:
-        vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf=rules.analysis_snps.output.vcf,
     output:
         kinship="results/{project}/relatedness/{project}.pcrelate_kinship.tsv",
     params:
@@ -60,10 +60,10 @@ rule pcrelate_analysis:
         "benchmarks/{project}/pcrelate_analysis.txt",
     conda:
         "../envs/pcrelate.yaml",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcrelate"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "pcrelate", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcrelate"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["pcrelate"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "pcrelate", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "pcrelate", "runtime"),
     script:
         "../scripts/run_pcrelate.R"
 
@@ -82,17 +82,18 @@ rule plot_king_network:
         group_colors=lambda wildcards: _relatedness_plot_group_colors(
             wildcards.project, wildcards.color_by
         ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
+        plot_all=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "plot_all"),
+        width=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "dpi"),
         threshold_profile="king",
         weight_column="KINSHIP",
     conda:
         "../envs/r-plot.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_related_network.R"
 
@@ -111,16 +112,17 @@ rule plot_pcrelate_network:
         group_colors=lambda wildcards: _relatedness_plot_group_colors(
             wildcards.project, wildcards.color_by
         ),
-        plot_all=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("relatedness_plot", {}).get("plot_all", False),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "width"), 30.48),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("relatedness_plot", "height"), 25.4),
+        plot_all=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "plot_all"),
+        width=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "relatedness.plot", "dpi"),
         threshold_profile="king",
         weight_column="kin",
     conda:
         "../envs/r-plot.yaml",
     threads: 1,
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_related_network.R"

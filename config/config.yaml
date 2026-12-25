@@ -7,8 +7,18 @@ parameters: &global_params
   # popmap: "data/myproject.popmap.txt"
   # or a separator to extract population codes from individual IDs
   popseparator: "-" # e.g. "ind1-pop1", separator is "-"
-  # (if both popdata and popseparator are provided, popmap file takes precedence)
+  # (if both popmap and popseparator are provided, the popmap file takes precedence)
   
+  ## Ploidy of the samples: 2 for diploids, 4 for tetraploids, and so on.
+  # 1 for haploids, including haploids or inbred lines written as 0/0 and 1/1.
+  # Above 2, only these analyses can be used; the workflow stops if others are enabled:
+  # - samples may differ in ploidy (set the highest one): structure, construct, spca, treemix,
+  #   gen_dist, pcoa, neighbornet, mapi, amova, iqtree, iqtree_trimal, iqtree_robust, njtree
+  # - all samples must have this ploidy: snmf, tess3, alstructure, dapc
+  # The VCF must contain polyploid genotypes such as 0/0/0/1. ipyrad writes diploid genotypes
+  # for all samples, so keep 2 for its output. See "Ploidy" in the README for how reliable each analysis is.
+  ploidy: 2
+
   ## Population data file
   # This is used for analyses that incorporate geographic information,
   # such as plotting structure results on a map or coloring PCA plots by geography.
@@ -43,8 +53,8 @@ parameters: &global_params
   # 2. Optionally subset samples with projects.<project>.samples.
   # 3. Optionally remove close relatives with KING.
   # 4. Optionally drop high-missingness individuals (max_ind_missing).
-  # 5. Filter variants by site missingness (f_missing).
-  # 6. Keep biallelic SNPs with stacked MAC / optional MAF.
+  # 5. Filter variants by site missingness (f_missing), MAC (mac) and MAF (maf).
+  # 6. Keep biallelic SNPs, for tools that need them.
   # 7. Choose the downstream SNP set: one SNP per RAD locus, LD pruning, or all biallelic SNPs.
   #
   # Step 2 is project-specific:
@@ -54,25 +64,24 @@ parameters: &global_params
   # missingness and allele-frequency filters are calculated after related samples are removed.
   relatedness_filtering:
     enabled: true             # enable KING-based relatedness filtering in preprocessing
-    king_threshold: 0.0884    # 2nd-degree relatives threshold
-    mac_threshold: 2          # minimum MAC used for KING calculation
-    group_by: ["Region"]      # grouping columns for removed-individual plots
+    king_threshold: 0.0884    # 2nd-degree relatives threshold. For polyploids called as diploids (ipyrad) use 0.354 (clones only)
+    mac: 2                    # minimum minor allele count for KING, eg 1 filters out sites with no variation, 2 removes singletons
+    group_by: ["Site"]        # grouping columns for removed-individual plots
 
   # Steps 4-7: individual- then variant-level filtering before thinning/LD pruning.
   # max_ind_missing: drop individuals whose genotype missingness exceeds this fraction
   #   (computed on the post-relatedness sample set). 1.0 = keep all individuals.
   # f_missing: max allowed fraction of missing genotypes per site.
   #   1.0 = keep sites regardless of missingness; 0.5 = require data in >=50% of samples.
-  # Biallelic SNP stage stacks MAC and MAF when both apply:
-  #   MAC > mac (default mac: 1 drops singletons), and if maf > 0 also
-  #   AF[0] >= maf && AF[0] <= 1-maf.
+  # mac, maf: all allele copies other than the most common allele count as minor, at any
+  #   ploidy. A site must pass both. Whichever is stricter decides.
   vcf_filtering:
     max_ind_missing: 1.0      # max per-individual missingness; 1.0 disables
     f_missing: 1.0            # max per-site missingness; 1.0 disables
-    maf: 0.0                  # minimum MAF at biallelic SNP stage; 0 = no MAF filter
-    mac: 1                    # keep SNPs with MAC > mac (1 = drop singletons)
-    # Off by default. When true, pixy / genome scan / Stairway all-sites VCF keeps
-    # INFO/INVARIANT rows and applies stacked mac/maf filters to polymorphic rows only.
+    maf: 0.0                  # minimum minor allele frequency; 0 = no MAF filter
+    mac: 2                    # minimum minor allele count, eg 1 filters out sites with no variation, 2 removes singletons
+    # Apply mac and maf also to the all-sites VCF of pixy, genome scan and Stairway Plot 2.
+    # Off by default: without rare variants, pi, theta, Tajima's D and the SFS are biased.
     allsites_polymorphic_filter: false
 
   # Step 6: choose the final SNP set used by most downstream analyses.
@@ -99,7 +108,7 @@ parameters: &global_params
   # structure: Bayesian ancestry clustering with STRUCTURE across k_values.
   # faststructure: Fast variational ancestry clustering using PLINK input.
   # admixture: Maximum-likelihood ancestry clustering with CV error per K.
-  # evaladmix: Residual-correlation diagnostics for ancestry model fit.
+  # evaladmix: Residual-correlation diagnostics for ancestry models and pcaone (K populations = first K - 1 PCs).
   # tess3: Spatially regularized ancestry estimation with tess3r.
   # snmf: Fast IBD-robust ancestry estimation with sNMF (LEA) and cross-entropy K selection.
   # alstructure: Likelihood-free ancestry estimation (ALStructure) with native K estimation (estimate_d).
@@ -111,9 +120,9 @@ parameters: &global_params
   # emupca: Standalone EMU PCA for low-coverage or uncertain genotypes.
   # pcaone_emu: PCAone EMU mode for PCA with missing genotype modelling.
   # pcaone_miss: PCAone sensitivity runs across missing-data thresholds.
-  # gen_dist: Pairwise Euclidean, Kosman, average-squared, and p-distance matrices.
-  # pcoa: Principal coordinates analysis from the Euclidean distance matrix.
-  # neighbornet: Split network from p-distance genetic distances.
+  # gen_dist: Pairwise Kosman, Euclidean and average-squared distance matrices.
+  # pcoa: Principal coordinates analysis from the three distance matrices.
+  # neighbornet: Split network from Kosman distances.
   # pixy: Nucleotide diversity, FST, and dXY from variant/invariant sites.
   # relatedness: Whole-sample (KING, PC-Relate) and within-population relatedness (+ network plots).
   # roh: Runs of homozygosity calls and group summaries.
@@ -126,23 +135,35 @@ parameters: &global_params
   # njtree: rapidNJ neighbour-joining tree from the filtered ipyrad .loci alignment.
   # fineradstructure: RADpainter/fineRADstructure coancestry and clustering.
   # treemix: OrientAGraph historical population graph with migration edges from allele counts.
+  # fstats: Tests for gene flow: f3 and f4 for all populations; with an outgroup also D and f-branch (Dsuite).
 
   ## Shared K values for clustering methods
   # Common K values to test for population structure (STRUCTURE, fastStructure,
   # ADMIXTURE, tess3r, conStruct, and DAPC where applicable):
   k_values: [1, 2, 3]
 
+  ## Plot settings
+  # plot_defaults applies to every figure. To change one analysis, set the same key in its
+  # own plot: block, e.g. pixy.plot.width. Figure types shared by several analyses have a
+  # block of their own: choose_k_plot, qc_histogram, map_facet_plot, barplot_facet_plot,
+  # map_background, pca_plot. Widths and heights are in cm everywhere. Tree figures and
+  # the aligned STRUCTURE runs are sized from the number of samples.
+  plot_defaults:
+    width: 20.32
+    height: 15.24
+    dpi: 300
+    axis_title_size: 10
+    axis_text_size: 8
+
   ## Shared choose-K plot parameters (Evanno-style model-comparison figures)
   # Used by STRUCTURE Evanno, ADMIXTURE CV, tess3r CV, conStruct choose-K, and DAPC BIC plots.
   choose_k_plot:
-    width: 25.4                       # plot width in cm
-    height: 12.7                      # plot height in cm
-    dpi: 300                        # dots per inch (resolution)
+    width: 25.4
+    height: 12.7
 
   ## Missingness and depth histograms
   qc_histogram:
-    width: 25.4                     # plot width in cm (10 in)
-    height: 15.24                   # plot height in cm (6 in)
+    width: 25.4
 
   ## Multi-K ancestry map facet panels (structure, admixture, DAPC, etc.)
   # Tile per-K map panels (K >= 2); ncol only — page size follows map_background.
@@ -158,7 +179,10 @@ parameters: &global_params
 
   ## Shared map background parameters (used by all mapping functions)
   # This section is read by mapmixture/population_map/pixy/dapc and other map rules.
-  map_boundary: null                # optional map boundary extent e.g. c(xmin=18.5, xmax=23.4, ymin=48.8, ymax=49.8)
+  # Extent of all maps in degrees, e.g. "c(xmin=18.5, xmax=23.4, ymin=48.8, ymax=49.8)". Best set by hand:
+  # null adds 10% of the coordinates themselves, about 5 degrees at latitude 49. mapmixture.pie_size is in
+  # degrees too and has to suit the extent.
+  map_boundary: null
 
   map_background:
     width: 25.4                       # plot width in cm
@@ -176,11 +200,10 @@ parameters: &global_params
     scalebar_size: 1                # size of scale bar
     scalebar_position: "tl"         # position of scale bar (tl/tr/bl/br)
     plot_title: ""                  # title for the plot
-    axis_title_size: 10             # font size for axis titles
-    axis_text_size: 8               # font size for axis text
     basemap_border: true            # show border around basemap (true/false)
     basemap_border_col: "black"     # color of basemap border
     basemap_border_lwd: 0.1         # line width of basemap border
+    elevation_style: "grey"         # "grey" or "hypso" (coloured by altitude), for basemap "elevation"
     elevatr_z: null                 # optional elevation zoom level (null = auto)
 
 
@@ -201,7 +224,7 @@ parameters: &global_params
     flip_axis: false                # flip barplot axis
     site_labels_angle: 90           # rotation angle for site labels in barplots
     # indpopdata columns that group barplot individuals. Several columns are joined
-    # into one label ("Region | Site"). population_labels is the legacy name for this list.
+    # into one label ("Region | Site").
     group_by: ["Site"]
     # Order for each group_by column. sort_order is a list of that column's values.
     # sort_by is a second option: another indpopdata column, used only when sort_order is empty.
@@ -210,7 +233,6 @@ parameters: &global_params
     # Site:
     #   sort_order: ["SiteB", "SiteA"]
     #   sort_by: ["Region"]
-    # population_sort_by: null      # legacy column sort if no column block sets sort_order or sort_by
     structure_colors:
       - "#E41A1C"  # red
       - "#377EB8"  # blue
@@ -248,7 +270,7 @@ parameters: &global_params
     segment.color: "black"      # color of leader lines
     segment.size: 0.2            # line width of leader lines
     map_outline: true
-    color_by: ["Region"]
+    color_by: ["Site"]
     color_point_size: 2
     # Per-group colours: parameters.group_colors (or population_map.{col}.colors override).
 
@@ -286,7 +308,6 @@ parameters: &global_params
   # Genotypes are converted from VCF GT fields to alternate-allele dosages (0..ploidy;
   # same matrix layout as tess3r/lfmm; see tess3r vignette).
   tess3:
-    ploidy: 2                 # tess3() ploidy: allele dosage range 0..ploidy (required; no package default; use 1 for haploids or inbred diploids coded as haploid)
     method: "projected.ls"    # tess3() method: "projected.ls" (fast default) or "qp" (slower quadratic-programming sensitivity check)
     replicates: 1             # tess3() rep: independent algorithm starts per K
     max_iteration: 200        # tess3() max.iteration: maximum ALS/projected least-squares iterations
@@ -296,8 +317,9 @@ parameters: &global_params
     crossentropy: false       # plot.tess3 crossentropy: use cross-entropy instead of RMSE in choose-K plot
     map_method: "map.max"     # plot.tess3Q method: "map.max" (union of component surfaces) or "map.all" (all components)
     interpolation_knots: 10   # FieldsKrigModel() knots for tess3r interpolated maps (plot.tess3Q default)
-    ggmap_point_size: 0.8     # sample-point size on ggtess3Q + mapmixture basemap maps (workflow default; not a tess3r package argument)
-    ggmap_tile_alpha: 1.0     # ancestry-surface tile opacity on ggtess3Q ggplot maps (1 = opaque)
+    plot:
+      point_size: 0.8         # sample points on the ggtess3Q basemap maps
+      tile_alpha: 1.0         # opacity of the interpolated ancestry surface
   
   ## sNMF parameters (LEA package; Frichot et al. 2014)
   # Fast non-spatial ancestry estimation by sparse non-negative matrix factorisation.
@@ -309,7 +331,6 @@ parameters: &global_params
   # (alternate-allele dosage 0..ploidy, missing coded 9). Maps are only produced
   # when popdata coordinates are available; barplots are always produced.
   snmf:
-    ploidy: 2                 # snmf() ploidy: allele dosage range 0..ploidy (use 1 for haploids/inbred diploids coded as haploid)
     repetitions: 10           # snmf() repetitions: independent runs per K; the lowest-cross-entropy run is kept
     alpha: 10                 # snmf() alpha: regularisation on ancestry coefficients; increase (e.g. 100) for small/noisy SNP sets to reduce overfitting
     tolerance: 1.0e-5         # snmf() tolerance: convergence tolerance
@@ -327,7 +348,6 @@ parameters: &global_params
   # (0..ploidy); ALStructure imputes missing genotypes internally (per-locus mean).
   # Requires K >= 2 (estimate_d enforces d >= 2); K = 1 in k_values is skipped, like DAPC.
   alstructure:
-    ploidy: 2                 # allele dosage range 0..ploidy (use 1 for haploids/inbred diploids coded as haploid)
     svd_method: "base"        # alstructure() svd_method: "base" (base svd) or "truncated_svd" (svd::propack.svd, faster on large m)
     tolerance: 1.0e-5         # alstructure() tol: ALS convergence criterion on Q
     max_iters: 1000           # alstructure() max_iters: maximum ALS iterations
@@ -342,25 +362,21 @@ parameters: &global_params
   construct:
     n_chains: 2        # independent MCMC chains; >=2 is required to assess convergence across chains (1 cannot)
     n_iterations: 50000  # MCMC iterations per chain; a safer minimum than 10000. Increase for final runs and verify convergence from trace plots
-    save.files: true   # whether to save intermediate files
     crs: 4326          # coordinate reference system for plotting (4326 = WGS84)
   
   ## DAPC parameters
   # Discriminant analysis of principal components for genotype-based clustering.
   # K range is driven by the top-level k_values list (K >= 2; K=1 is skipped as DAPC requires at least 2 clusters)
   dapc:
-    ploidy: 2            # max allele dosage in the analysis VCF (1 for haploid/pseudohaploid)
-    n_pca: 50            # number of PCA axes to retain (can be informed by PCAone outputs)
+    n_pca: 50            # number of PCA axes to retain; at most a third of the individuals is used
     n_da: 10             # number of discriminant axes to retain
-    n_rep: 30            # number of cross-validation replicates (reserved for future use)
     criterion: "diffNgroup"  # criterion for cluster selection: "diffNgroup", "min", "goesup", "smoothNgoesup", or "goodfit"
-    scatter_width: 20.32     # DAPC scatter page width in cm (8 in); the map uses map_background
-    scatter_height: 15.24    # DAPC scatter page height in cm (6 in)
 
   ## evalAdmix residual-correlation plots
   evaladmix:
-    width: 25.4              # plot width in cm (10 in)
-    height: 22.86            # plot height in cm (9 in)
+    plot:
+      width: 25.4
+      height: 22.86
 
   ## sPCA parameters
   # Spatial PCA (sPCA; adegenet 2.1.x, Jombart et al. 2008). Requires analyses.spca: true and
@@ -412,26 +428,34 @@ parameters: &global_params
     nperm: 999
     # How many highest MEM R^2 values are summed to form each test statistic (usually 1).
     rtest_k: 1
-  spca_plot:
-    # indpopdata column used to colour ggplot scatter plots of global/local scores; "none" = grey points.
-    color_by: "Region"
-    # Highest axis index used when drawing ggplot scatters (PC1 vs PC2 only; does not add more PDFs).
-    pc_max: 4
-    # Squared-loading cutoff for loadingplot allele labels; null = adegenet default (e.g. label top contributors).
-    # Numeric example: 0.95 labels alleles above the 95th percentile of squared loadings on that axis.
-    loading_threshold: null
-    # Non-map sPCA figures, in cm. Geographic plots (plot.spca, colorplot, per-axis maps)
-    # use map_background. The eigenvalue barplot keeps its fixed size.
-    scree_width: 25.4            # 10 in
-    scree_height: 17.78          # 7 in
-    composite_width: 30.48       # 12 in
-    composite_height: 25.4       # 10 in
-    rtest_width: 17.78           # 7 in
-    rtest_height: 12.7           # 5 in
-    scatter_width: 20.32         # 8 in
-    scatter_height: 15.24        # 6 in
-    loading_width: 30.48         # 12 in
-    loading_height: 15.24        # 6 in
+    plot:
+      # indpopdata column used to colour ggplot scatter plots of global/local scores; "none" = grey points.
+      color_by: "Site"
+      # Highest axis index used when drawing ggplot scatters (PC1 vs PC2 only; does not add more PDFs).
+      pc_max: 4
+      # Alleles above this quantile of the squared loadings are labelled.
+      loading_threshold: 0.999
+      # Non-map sPCA figures, in cm. Geographic plots (plot.spca, colorplot, per-axis maps)
+      # use map_background. The eigenvalue barplot keeps its fixed size.
+      scree_width: 25.4            # 10 in
+      scree_height: 17.78          # 7 in
+      composite_width: 30.48       # 12 in
+      composite_height: 25.4       # 10 in
+      rtest_width: 17.78           # 7 in
+      rtest_height: 12.7           # 5 in
+      scatter_width: 20.32         # 8 in
+      scatter_height: 15.24        # 6 in
+      loading_width: 30.48         # 12 in
+      loading_height: 15.24        # 6 in
+    map:
+      # Repo-style maps of retained sPCA scores on the same basemap used by STRUCTURE/ADMIXTURE maps.
+      # Each retained global/local axis gets a separate map; points are individual samples colored by score.
+      point_size: 2.5
+      point_alpha: 0.9
+      # Diverging palette for negative/zero/positive scores.
+      low_colour: "#2166AC"
+      mid_colour: "white"
+      high_colour: "#B2182B"
 
   ## WinPCA parameters
   # Windowed PCA along chromosomes (WinPCA 1.3). Requires a reference-mapped assembly
@@ -445,20 +469,11 @@ parameters: &global_params
     min_maf: 0.01
     polarize: global
     snp_windows: false
-    color_by: Region
+    color_by: "Site"
     numeric: false
     # Empty → use parameters.group_colors for color_by; or set an explicit map here.
     colors: {}
 
-  spca_map:
-    # Repo-style maps of retained sPCA scores on the same basemap used by STRUCTURE/ADMIXTURE maps.
-    # Each retained global/local axis gets a separate map; points are individual samples colored by score.
-    point_size: 2.5
-    point_alpha: 0.9
-    # Diverging palette for negative/zero/positive scores.
-    low_colour: "#2166AC"
-    mid_colour: "white"
-    high_colour: "#B2182B"
   
   ## PCAone parameters
   # Fast PCA from the final PLINK SNP dataset.
@@ -478,29 +493,30 @@ parameters: &global_params
     PCnum: 10     # number of principal components to compute
   # Standalone EMU PCA for low-coverage or uncertain genotypes.
   EMU:
-    eig: 2        # first principal component to output (EMU --eig)
-    eig_out: 10   # number of principal components to output (EMU --eig-out)
+    eig: 2        # components used to estimate missing genotypes (--eig), about K - 1
+    eig_out: 10   # components in the output (--eig-out)
   # PCA plot params:
   pca_plot:
     width: 15.24             # single-plot width in cm (~6 in); facet panels use this per panel
     height: 12.7             # single-plot height in cm (~5 in); facet panels use this per panel
     manhattan_width: 30.48   # loadings manhattan width in cm (~12 in)
     manhattan_height: 14.0   # loadings manhattan height in cm (~5.5 in)
-    axis_title_size: 10
-    axis_text_size: 8
     point_size: 3
+    manhattan_pcs: 2         # number of PCs drawn in the loadings manhattan plot
+    manhattan_point_size: 0.6
     pc_max: 4  # maximum PC axis number - will generate all combinations up to this value
                # e.g., pc_max=4 generates: 1/2, 2/3, 3/4, 1/3, 2/4, 1/4
-    color_by: ["Region"]  # columns in indpopdata to color points by (must match your column names!)
+    color_by: ["Site"]  # columns in indpopdata to color points by (must match your column names!)
     # Numeric columns (e.g. Lon, Lat) use a continuous viridis fill scale automatically.
     # Categorical colours: parameters.group_colors (or pca_plot.{col}.colors override).
   # Pairwise kinship/IBD network plot settings for the relatedness analysis.
-  relatedness_plot:
-    color_by: ["none"]          # columns in indpopdata used to color network nodes; "none" disables node coloring
-    plot_all: false             # when true, include unrelated individuals as isolated nodes in network plots
-    width: 30.48                # network plot width in cm (12 in)
-    height: 25.4                # network plot height in cm (10 in)
-    # Node colours: parameters.group_colors (or relatedness_plot.{col}.colors override).
+  relatedness:
+    plot:
+      color_by: ["none"]          # columns in indpopdata used to color network nodes; "none" disables node coloring
+      plot_all: false             # when true, include unrelated individuals as isolated nodes in network plots
+      width: 30.48
+      height: 25.4
+      # Node colours: parameters.group_colors (or relatedness.plot.{col}.colors override).
 
   # Shared population stratification for vcftools, PLINK --genome, and R related.
   # Not used by KING or PC-Relate (full-sample estimators).
@@ -538,25 +554,18 @@ parameters: &global_params
   ## Pixy parameters
   # Nucleotide diversity, FST, and dXY from variant and invariant sites.
   pixy:
-    width: 20.32             # barplot/heatmap width in cm (~8 in); barplots may widen with #pops
-    height: 15.24            # barplot/heatmap height in cm (~6 in)
-    axis_title_size: 10
-    axis_text_size: 8
     stats: ["pi"] # statistics to compute, options: pi, fst, dxy, watterson_theta, tajima_d
-    # FST estimators when stats includes fst. Pixy 2.1: wc (Weir-Cockerham, default), hudson.
+    # FST estimators when stats includes fst. pixy supports wc (Weir-Cockerham, default), hudson.
     # List one or both, e.g. ["wc", "hudson"]. Nei is not implemented in pixy.
     fst_types: ["wc"]
     window_size: 10000  # size of the sliding window in bp
     bootstrap_replicates: 1000  # number of bootstrap replicates for confidence intervals
-    group_by: ["Region", "Region2"]  # columns in indpopdata/popdata defining hierarchical groupings for pixy
-                          # The first entry is used as the default grouping column to build the pixy popmap
-                          # (i.e. the populations that pixy uses internally).
-                          # The full list is used to define which groupings are available for pixy plots.
-                          # Include "Site" in this list to run per-site pixy π and build the geographic π map
-                          # (e.g. ["Site", "Region", "Region2"]).
-    # Map-specific parameters for pixy PI maps
-    point_size: 3        # size of points on genetic diversity maps
-    map_outline: true    # add point outlines (true/false, default: true)
+    group_by: ["Site"]    # columns in indpopdata defining the populations pixy compares
+                          # One full set of pixy results per column, e.g. ["Site", "Region"].
+                          # The geographic π map needs "Site" in this list.
+    plot:
+      point_size: 3      # points on genetic diversity maps
+      map_outline: true  # outline these points
     # One block per group_by column. Omit a column for grey bars and alphabetical order.
     # sort_order / sort_by: order levels; colours come from parameters.group_colors
     # (or pixy.{col}.colors override).
@@ -565,11 +574,7 @@ parameters: &global_params
     #   sort_by: ["Site"]
 
   popgenstats:
-    width: 20.32              # plot width in cm
-    height: 15.24             # plot height in cm
-    axis_title_size: 10
-    axis_text_size: 8
-    group_by: ["Region", "Region2"]
+    group_by: ["Site"]
     min_individuals: 2
     # Bootstrap replicates for pairwise WC Fst confidence intervals (boot.ppfst)
     nboot: 1000
@@ -583,7 +588,8 @@ parameters: &global_params
       # One Stairway/easySFS tree per grouping column (like pixy.group_by).
       group_by: ["Site"]
       min_individuals: 5
-      project_to_n_diploids: null   # null = min(n_individuals, max_project_diploids)
+      project_to_n_diploids: null   # null = min(n_individuals, max_project_diploids). With missing data, set about 70-80% of n:
+                                    # SNPs with fewer called individuals than this are dropped from the SFS.
       max_project_diploids: 40
     # Optional sort_by per group_by column; colours from parameters.group_colors.
     # Site:
@@ -604,10 +610,11 @@ parameters: &global_params
   ## AMOVA parameters
   # AMOVA variance partitioning across metadata strata.
   amova:
-    strata: ["Region", "Site"]           # e.g. ["Region", "Site"]
+    strata: ["Site"]     # broad to fine, e.g. ["Region", "Site"]
     nperm: 999           # number of permutations
-    width: 12.7          # variance-component plot width in cm (5 in)
-    height: 7.62         # variance-component plot height in cm (3 in)
+    plot:
+      width: 12.7
+      height: 7.62
 
   ## ROH parameters
   # Runs of homozygosity calls and group summaries.
@@ -615,28 +622,28 @@ parameters: &global_params
   # G = 100/(2 × cM), assuming 1 cM/Mb: >5 Mb (<10 gen), 1-5 Mb (10-50 gen),
   # <1 Mb (>50 gen).
   roh:
-    width: 20.32             # summary/group plot width in cm (~8 in)
-    height: 15.24            # summary/group plot height in cm (~6 in)
-    axis_title_size: 10
-    axis_text_size: 8
+    # Only runs of at least this length are used in F_ROH, plots and tests; 0 = all runs.
+    # Shorter runs arise by chance between sparse RAD loci. A run should contain at least 50 loci:
+    # 2 Mb suits 25 or more loci per Mb, sparser data need longer runs. The summary table shows the
+    # median number of loci per run, and roh_segments.txt lists all runs.
+    min_length_mb: 2
     group_by: ["Site"]   # columns in indpopdata to summarize/compare ROH
-    # Map-specific parameters for mean F_ROH per Site maps (when popdata coordinates exist)
-    point_size: 1        # size of points on F_ROH maps and ROH scatter/jitter points
-    map_outline: true    # add point outlines (true/false, default: true)
+    plot:
+      point_size: 1      # points on F_ROH maps and ROH scatter/jitter plots
+      map_outline: true  # outline points on F_ROH maps
     # Optional sort_by / sort_order per group_by column; colours from parameters.group_colors
     # (or roh.{col}.colors override).
     # Site:
     #   sort_by: ["Region"]
 
   ## Genome scan parameters
-  # Sliding-window FST, pi, and dXY between two metadata groups.
+  # FST, pi, and dXY in windows between two metadata groups.
   genome_scan:
-    width: 30.48             # combined FST/π/dXY plot width in cm (~12 in)
-    height: 25.4             # combined plot height in cm (~10 in)
-    axis_title_size: 10
-    axis_text_size: 8
-    point_size: 0.5          # FST genome-scan point size
-    population_column: "Region"   # indpopdata column used to define comparison groups
+    plot:
+      width: 30.48
+      height: 25.4
+      point_size: 0.5
+    population_column: "Site"   # indpopdata column used to define comparison groups
     pop1: ""                     # first population value from population_column
     pop2: ""                     # second population value from population_column
     fst_type: wc                 # pixy FST estimator for the scan: wc (default) or hudson
@@ -645,17 +652,17 @@ parameters: &global_params
     window_size_dxy: 1000000     # window size for dxy
 
   ## NeighborNet parameters
-  # Split network from p-distance genetic distances (fastnntr).
+  # Split network from Kosman distances (fastnntr).
   neighbornet:
-    color_by: ["Region"]   # columns in indpopdata used to color tips
+    color_by: ["Site"]   # columns in indpopdata used to color tips
     ordering_method: "closest-pair"  # multiway | closest-pair (SplitsTree6-style: multiway)
     inference_method: "active-set"     # active-set | cg (SplitsTree4-style: cg)
-    width: 30.48            # plot width in cm
-    height: 30.48           # plot height in cm
-    dpi: 300             # plot dpi
-    linewidth: 0.5       # split-network edge width (ggplot units; phangorn scaled to match)
-    tip_label_size: 2.2  # tip label font size (ggplot geom_text mm; phangorn cex = size/3.5)
-    legend_size: 10      # legend title size in pt (legend text is 0.9× this)
+    plot:
+      width: 30.48
+      height: 30.48
+      linewidth: 0.5       # split-network edge width (ggplot units; phangorn scaled to match)
+      tip_label_size: 2.2  # tip label font size (ggplot geom_text mm; phangorn cex = size/3.5)
+      legend_size: 10      # legend title size in pt (legend text is 0.9× this)
     # Tip colours: parameters.group_colors (or neighbornet.{col}.colors override).
 
   ## fineRADstructure parameters
@@ -686,7 +693,7 @@ parameters: &global_params
   # The input converter follows the vcf2treemix.sh convention of writing ref,alt allele
   # counts per population, but groups samples from a chosen indpopdata column.
   treemix:
-    population_column: "Region"       # indpopdata column defining OrientAGraph populations
+    population_column: "Site"       # indpopdata column defining OrientAGraph populations
     migration_edges: [0, 1, 2, 3, 4, 5]   # values passed to orientagraph -m; Evanno OptM needs m > 3
     k: 1000                         # SNP block size passed to orientagraph -k
     # Strongly recommended for OrientAGraph/TreeMix: set to a TreeMix population label
@@ -709,8 +716,21 @@ parameters: &global_params
       height: 17.78                   # graph/residual plot height in cm
       likelihood_width: 17.78         # likelihood plot width in cm
       likelihood_height: 12.7         # likelihood plot height in cm
-      dpi: 300                      # plot resolution
       migration_arrow_length: 0.15  # arrow head size for migration edges (TreeMix default 0.05)
+
+  ## Tests for gene flow
+  # f3 and f4 (ADMIXTOOLS 2) need no outgroup. With an outgroup, D, f4-ratio and f-branch (Dsuite) are added.
+  fstats:
+    population_column: "Site"   # populations; at least 3 for f3, 4 for f4 or with an outgroup
+    outgroup: ""                # population that split off before all others and exchanged no genes with them
+    tree: ""                    # rooted Newick file with the population names, for D and f-branch;
+                                # empty = neighbour-joining tree of f2 distances, rooted with the outgroup
+    min_individuals: 2          # smaller populations are left out
+    n_blocks: 50                # jackknife blocks. Each has to be longer than the linkage between SNPs
+    alpha: 0.05                 # significance after correction for the number of tests (false discovery rate)
+    plot:
+      width: 20
+      height: 16
 
   ## Shared LD-Ne prep (GONE2 + currentNe2)
   # Per-population sample lists and filtered VCFs used by both tools.
@@ -720,7 +740,7 @@ parameters: &global_params
     recombination_rate_cM_per_Mb: 2.5        # -r for both tools (constant cM/Mb)
     min_chromosome_cM: 20                    # drop chroms with SNP-span genetic length <= this
     f_missing: 1.0                         # per-pop locus filter; 1.0 disables missingness filtering
-    mac_threshold: 1                         # per-pop MAC > threshold; input is biallelic SNPs before global MAC/MAF
+    mac: 2                                   # minimum minor allele count within each population, in addition to vcf_filtering
     min_individuals: 10
     min_snps: 1000
     # Optional sort_by per group_by column; colours from parameters.group_colors.
@@ -748,6 +768,13 @@ parameters: &global_params
     plot:
       width: 20.32                    # plot width in cm
       height: 12.7                     # plot height in cm
+      y_log10: true                   # logarithmic Ne axis
+
+  ## GONE2 and Stairway Plot 2 in one figure (made when both analyses are enabled)
+  ne_comparison:
+    plot:
+      width: 45.72
+      height: 22.86
 
   ## Trimal parameters for alignment trimming before phylogenetic inference
   # trimAl removes gappy alignment sites before optional IQ-TREE inference.
@@ -770,10 +797,17 @@ parameters: &global_params
   ## rapidNJ neighbour-joining parameters
   # Alignment-based NJ from the filtered .loci concatenation (same keep-list as IQ-TREE).
   # rapidNJ supports Kimura and Jukes-Cantor distance models plus bootstrap replicates.
+  # Heterozygous positions are treated as missing, because rapidNJ would count them as differences.
   njtree:
     distance_model: kim    # jc (Jukes-Cantor) or kim (Kimura 2-parameter)
     bootstraps: 1000       # bootstrap replicates; set 0 to skip
     support_threshold: 70  # minimum bootstrap support value to display on tree (0-100)
+
+  # The same for the tree from the analysis SNPs only.
+  rapidnj_snp:
+    distance_model: kim
+    bootstraps: 1000
+    support_threshold: 70
 
   ## Analysis resources
   #
@@ -849,6 +883,10 @@ parameters: &global_params
       threads: 12
       mem_mb: 8000
       runtime: 120
+    rapidnj_snp:
+      threads: 12
+      mem_mb: 16000
+      runtime: 720
     mapi:
       threads: 4
       mem_mb: 16000
@@ -897,6 +935,10 @@ parameters: &global_params
       threads: 4
       mem_mb: 16000
       runtime: 240
+    fstats:
+      threads: 4
+      mem_mb: 16000
+      runtime: 240
     roh:
       threads: 4
       mem_mb: 8000
@@ -917,6 +959,14 @@ parameters: &global_params
       threads: 8
       mem_mb: 16000
       runtime: 480
+    easysfs:
+      threads: 1
+      mem_mb: 32000
+      runtime: 120
+    stairwayplot2:
+      threads: 8
+      mem_mb: 16000
+      runtime: 2880
     related:
       threads: 1
       mem_mb: 16000
@@ -935,7 +985,7 @@ parameters: &global_params
 ##############################
 projects:
   test:
-    ipyrad_prefix: ".test/data/test"
+    ipyrad_prefix: ".test/data/Doc_WestCarp"
     # Optional comma-separated sample subset. Leave unset/empty to use all samples in the input VCF.
     # samples: "sample_001,sample_002,sample_003"
     ## Analysis selection - set to true/false to enable/disable
@@ -946,9 +996,9 @@ projects:
       tess3: false            # Spatially regularized ancestry estimation with tess3r.
       snmf: false             # Fast IBD-robust ancestry estimation with sNMF (LEA), cross-entropy K selection.
       alstructure: false     # Likelihood-free ancestry estimation (ALStructure) with native K estimation (estimate_d).
-      gen_dist: false         # Pairwise Euclidean and p-distance matrices from SNP genotypes.
+      gen_dist: false         # Pairwise Kosman, Euclidean and average-squared distance matrices.
       pcoa: false             # Principal coordinates analysis from the Euclidean distance matrix.
-      neighbornet: false      # Split network from p-distance genetic distances.
+      neighbornet: false      # Split network from Kosman distances.
       mapi: false             # Spatial MAPI maps of unusually high/low genetic distances.
       pcaone: false           # Fast PCA from the final PLINK SNP dataset.
       emupca: false           # Standalone EMU PCA for low-coverage or uncertain genotypes.
@@ -959,8 +1009,8 @@ projects:
       relatedness: false      # Whole-sample (KING, PC-Relate) and within-population relatedness (+ network plots).
       roh: false              # Runs of homozygosity calls and group summaries.
       amova: false            # AMOVA variance partitioning across metadata strata.
-      genome_scan: false      # Sliding-window FST, pi, and dXY between two metadata groups.
-      evaladmix: false        # Residual-correlation diagnostics for ancestry model fit.
+      genome_scan: false      # FST, pi, and dXY in windows between two metadata groups.
+      evaladmix: false        # Residual-correlation diagnostics for ancestry models and pcaone.
       iqtree: false           # Maximum-likelihood phylogeny from the filtered ipyrad .loci alignment.
       iqtree_trimal: false    # trimAl alignment trimming followed by IQ-TREE inference.
       iqtree_robust: false    # Robust IQ-TREE output selection based on support threshold.
@@ -968,6 +1018,7 @@ projects:
       rapidnj_snp: false      # rapidNJ neighbour-joining tree from variable sites in the filtered VCF.
       fineradstructure: false # RADpainter/fineRADstructure coancestry and clustering.
       treemix: false          # OrientAGraph historical population graph with migration edges.
+      fstats: false           # Tests for gene flow: f3, f4 and, with an outgroup, D and f-branch.
       construct: false        # Spatial population structure model with conStruct.
       dapc: false             # Discriminant analysis of principal components clustering.
       spca: false              # Spatial PCA combining genetic variance and spatial autocorrelation.
@@ -979,6 +1030,8 @@ projects:
       <<: *global_params
       popmap: ".test/data/popmap.txt"
       popdata: ".test/data/popdata.txt"
+      map_boundary: "c(xmin=18.6, xmax=21.0, ymin=48.9, ymax=49.7)"
+      mapmixture: {pie_size: 0.15}  # in degrees, for the small map
 
   # -------------------------------------------------------------------------
   # Example study template
@@ -996,11 +1049,11 @@ projects:
   #   samples: "ind001,ind002,ind003"
   #
   #   analyses:
-  #     # Population structure / ancestry. `evaladmix` needs at least one ancestry method.
+  #     # Population structure / ancestry. `evaladmix` needs at least one ancestry method or `pcaone`.
   #     structure: false        # Bayesian ancestry clustering with STRUCTURE across k_values.
   #     faststructure: true     # Fast variational ancestry clustering using PLINK input.
   #     admixture: true         # Maximum-likelihood ancestry clustering with CV error per K.
-  #     evaladmix: true         # Residual-correlation diagnostics for ancestry model fit.
+  #     evaladmix: true         # Residual-correlation diagnostics for ancestry models and pcaone.
   #     tess3: false            # Spatially regularized ancestry estimation with tess3r.
   #     snmf: false             # Fast IBD-robust ancestry estimation with sNMF (LEA), cross-entropy K selection.
   #     alstructure: false      # Likelihood-free ancestry estimation (ALStructure) with native K estimation (estimate_d).
@@ -1014,9 +1067,9 @@ projects:
   #     emupca: false           # Standalone EMU PCA for low-coverage or uncertain genotypes.
   #     pcaone_emu: false       # PCAone EMU mode for PCA with missing genotype modelling.
   #     pcaone_miss: false      # PCAone sensitivity runs across missing-data thresholds.
-  #     gen_dist: true          # Pairwise Euclidean and p-distance matrices from SNP genotypes.
+  #     gen_dist: true          # Pairwise Kosman, Euclidean and average-squared distance matrices.
   #     pcoa: true              # Principal coordinates analysis from the Euclidean distance matrix.
-  #     neighbornet: true       # Split network from p-distance genetic distances.
+  #     neighbornet: true       # Split network from Kosman distances.
   #
   #     # Diversity, relatedness, spatial, and phylogenetic analyses.
   #     pixy: true              # Nucleotide diversity, FST, and dXY from variant/invariant sites.
@@ -1024,12 +1077,13 @@ projects:
   #     roh: false              # Runs of homozygosity calls and group summaries.
   #     amova: true             # AMOVA variance partitioning across metadata strata.
   #     mapi: false             # Spatial MAPI maps of unusually high/low genetic distances.
-  #     genome_scan: false      # Sliding-window FST, pi, and dXY between two metadata groups.
+  #     genome_scan: false      # FST, pi, and dXY in windows between two metadata groups.
   #     iqtree: false           # Maximum-likelihood phylogeny from the filtered ipyrad .loci alignment.
   #     iqtree_trimal: false    # trimAl alignment trimming followed by IQ-TREE inference.
   #     iqtree_robust: false    # Robust IQ-TREE output selection based on support threshold.
   #     fineradstructure: false # RADpainter/fineRADstructure coancestry and clustering.
   #     treemix: false          # OrientAGraph historical population graph with migration edges.
+  #     fstats: false           # Tests for gene flow: f3, f4 and, with an outgroup, D and f-branch.
   #
   #   parameters:
   #     <<: *global_params
@@ -1046,10 +1100,10 @@ projects:
   #     relatedness_filtering:
   #       enabled: false
   #       king_threshold: 0.0884
-  #       mac_threshold: 2
+  #       mac: 2
   #       group_by: ["Region"]
   #
-  #     # 3. Variant missingness, then biallelic SNP + MAF filtering.
+  #     # 3. Variant missingness, MAC and MAF.
   #     vcf_filtering:
   #       f_missing: 0.5
   #       maf: 0.01

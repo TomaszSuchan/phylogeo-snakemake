@@ -10,7 +10,7 @@ Groupings reuse generate_pixy_popmap so labels match pixy when columns overlap.
 
 rule popgenstats_stats:
     input:
-        vcf = rules.select_biallelic_snps.output.biallelic_vcf,
+        vcf = rules.select_biallelic.output.biallelic_vcf,
         popmap = rules.generate_pixy_popmap.output.popmap
     output:
         stats = "results/{project}/popgenstats/{project}.{grouping}.popgenstats_stats.tsv"
@@ -27,8 +27,8 @@ rule popgenstats_stats:
         "../envs/popgenstats.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["popgenstats"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["popgenstats"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "popgenstats", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "popgenstats", "runtime")
     script:
         "../scripts/popgenstats_stats.R"
 
@@ -62,8 +62,8 @@ rule popgenstats_wc:
         "../envs/popgenstats.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["popgenstats"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["popgenstats"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "popgenstats", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "popgenstats", "runtime")
     script:
         "../scripts/popgenstats_wc.R"
 
@@ -81,16 +81,19 @@ rule plot_popgenstats_barplot:
     params:
         stat = lambda wildcards: wildcards.stat,
         grouping = lambda wildcards: wildcards.grouping,
-        group_colors = lambda wildcards: _popgenstats_group_setting(
+        group_colors = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "colors"
         ),
-        population_sort_by = lambda wildcards: _popgenstats_group_setting(
+        population_sort_by = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
-        width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _popgenstats_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "dpi"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_text_size"),
     wildcard_constraints:
         stat="Ho|Hs|Fis|Fst"
     log:
@@ -101,8 +104,8 @@ rule plot_popgenstats_barplot:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_popgenstats_barplot.R"
 
@@ -120,16 +123,19 @@ rule plot_popgenstats_wc_barplot:
     params:
         stat = lambda wildcards: wildcards.stat,
         grouping = lambda wildcards: wildcards.grouping,
-        group_colors = lambda wildcards: _popgenstats_group_setting(
+        group_colors = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "colors"
         ),
-        population_sort_by = lambda wildcards: _popgenstats_group_setting(
+        population_sort_by = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
-        width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _popgenstats_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "dpi"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_text_size"),
     wildcard_constraints:
         stat="Ar|private_alleles"
     log:
@@ -140,8 +146,8 @@ rule plot_popgenstats_wc_barplot:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_popgenstats_barplot.R"
 
@@ -158,16 +164,19 @@ rule plot_popgenstats_stats:
         rds = "results/{project}/popgenstats/plots/{project}.{grouping}.popgenstats_stats.rds"
     params:
         grouping = lambda wildcards: wildcards.grouping,
-        group_colors = lambda wildcards: _popgenstats_group_setting(
+        group_colors = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "colors"
         ),
-        population_sort_by = lambda wildcards: _popgenstats_group_setting(
+        population_sort_by = lambda wildcards: _group_setting(
+            "popgenstats",
             wildcards.project, wildcards.grouping, "sort_by"
         ),
-        width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _popgenstats_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "dpi"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_text_size"),
     log:
         "logs/{project}/plot_popgenstats_stats.{grouping}.log"
     benchmark:
@@ -176,8 +185,8 @@ rule plot_popgenstats_stats:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_popgenstats_stats.R"
 
@@ -192,10 +201,10 @@ rule plot_popgenstats_pairwise_fst_heatmap:
         pdf = "results/{project}/popgenstats/plots/{project}.{grouping}.popgenstats_wc_pairwise_fst_heatmap.pdf",
         rds = "results/{project}/popgenstats/plots/{project}.{grouping}.popgenstats_wc_pairwise_fst_heatmap.rds"
     params:
-        width = lambda wildcards: _popgenstats_plot_style_params(wildcards)["width"],
-        height = lambda wildcards: _popgenstats_plot_style_params(wildcards)["height"],
-        axis_title_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_title_size"],
-        axis_text_size = lambda wildcards: _popgenstats_plot_style_params(wildcards)["axis_text_size"],
+        width = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "height"),
+        axis_title_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_title_size"),
+        axis_text_size = lambda wildcards: _plot_param(wildcards.project, "popgenstats.plot", "axis_text_size"),
     log:
         "logs/{project}/plot_popgenstats_pairwise_fst_heatmap.{grouping}.log"
     benchmark:
@@ -204,7 +213,7 @@ rule plot_popgenstats_pairwise_fst_heatmap:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_popgenstats_pairwise_fst_heatmap.R"

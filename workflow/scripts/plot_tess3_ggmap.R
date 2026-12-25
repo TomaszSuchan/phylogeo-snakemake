@@ -150,9 +150,9 @@ map_params$width <- as.numeric(params[["width"]])
 map_params$dpi <- as.numeric(params[["dpi"]])
 
 results <- readRDS(results_rds)
-tess3_obj <- results$tess3
 coords <- results$coordinates
-qmat <- qmatrix(tess3_obj, K = k)
+# Clusters in the same order, and so the same colours, as in the other plots
+qmat <- as.qmatrix(as.matrix(read.table(snakemake@input[["qmatrix"]])))
 n_clusters <- ncol(as.matrix(qmat))
 
 indpopdata <- read.table(
@@ -187,6 +187,14 @@ if (!(length(boundary) == 0 || is.null(boundary) || boundary == "NULL")) {
 
 map_polygon <- tess3_map_polygon()
 palette <- tess3_cluster_palette(structure_colors, n_clusters)
+
+if (nrow(unique(coords)) < 5) {
+  p <- ggplot() + theme_void() +
+    annotate("text", x = 0, y = 0, label = "The interpolated map needs at least 5 different coordinates")
+  ggsave(output_pdf, p, width = 8, height = 6)
+  saveRDS(p, output_rds)
+  quit(status = 0)
+}
 
 cat("Building mapmixture basemap...\n")
 base_plt <- create_basemap(coords_df, map_params)

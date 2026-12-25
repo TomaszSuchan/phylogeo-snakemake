@@ -44,7 +44,12 @@ if ("group_by" %in% names(snakemake@params)) {
 }
 
 message("\n=== READING REMOVED INDIVIDUALS ===\n")
-removed_df <- read.table(removed_file, header = TRUE, sep = "\t", stringsAsFactors = FALSE)
+removed_df <- read.table(removed_file, header = TRUE, sep = "\t", stringsAsFactors = FALSE)[, c("individual", "category")]
+missing_df <- read.table(snakemake@input[["removed_missing"]], header = TRUE, sep = "\t", stringsAsFactors = FALSE)
+removed_df <- rbind(
+  removed_df,
+  data.frame(individual = missing_df$sample, category = rep("missing", nrow(missing_df)))
+)
 message(sprintf("Loaded %d removed individuals\n", nrow(removed_df)))
 
 # If no removed individuals, create empty plot
@@ -58,9 +63,8 @@ if (nrow(removed_df) == 0 || (nrow(removed_df) == 1 && removed_df$individual[1] 
   ggsave_pdf(
     filename = output_pdf,
     plot = p,
-    width = 8,
-    height = 6,
-    dpi = 300,
+    width = as.numeric(snakemake@params[["width"]]),
+    height = as.numeric(snakemake@params[["height"]]),
     limitsize = FALSE
   )
   
@@ -141,7 +145,7 @@ colnames(kept_count_df)[3] <- "count"
 count_df <- rbind(removed_count_df, kept_count_df)
 
 # Order categories (kept should be last so it appears on top when stacked)
-category_order <- c("clone", "1st-degree", "2nd-degree", "other", "kept")
+category_order <- c("clone", "1st-degree", "2nd-degree", "other", "missing", "kept")
 count_df$category <- factor(count_df$category, levels = category_order)
 
 # Order sites by total individuals (descending) - use total_count_df which has all individuals
@@ -187,10 +191,11 @@ if (!is.null(group_by_name) && group_by_name %in% colnames(popdata) && group_by_
                  "1st-degree" = "gray20",
                  "2nd-degree" = "gray50",
                  "other" = "gray85",
+                 "missing" = "tomato3",
                  "kept" = "white"),
       breaks = category_order,
       labels = c("clone" = "Clone", "1st-degree" = "1st-degree", 
-                 "2nd-degree" = "2nd-degree", "other" = "Other", "kept" = "Kept")
+                 "2nd-degree" = "2nd-degree", "other" = "Other", "missing" = "Missing data", "kept" = "Kept")
     ) +
     theme_bw() +
     theme(
@@ -218,10 +223,11 @@ if (!is.null(group_by_name) && group_by_name %in% colnames(popdata) && group_by_
                  "1st-degree" = "gray30",
                  "2nd-degree" = "gray60",
                  "other" = "gray85",
+                 "missing" = "tomato3",
                  "kept" = "white"),
       breaks = category_order,
       labels = c("clone" = "Clone", "1st-degree" = "1st-degree", 
-                 "2nd-degree" = "2nd-degree", "other" = "Other", "kept" = "Kept")
+                 "2nd-degree" = "2nd-degree", "other" = "Other", "missing" = "Missing data", "kept" = "Kept")
     ) +
     theme_bw() +
     theme(
@@ -240,9 +246,8 @@ dir.create(dirname(output_pdf), recursive = TRUE, showWarnings = FALSE)
 ggsave_pdf(
   filename = output_pdf,
   plot = p,
-  width = max(12, length(unique(count_df$Site)) * 0.4),
-  height = 6,
-  dpi = 300,
+  width = max(as.numeric(snakemake@params[["width"]]), length(unique(count_df$Site)) * 0.4),
+  height = as.numeric(snakemake@params[["height"]]),
   limitsize = FALSE
 )
 

@@ -57,6 +57,46 @@ cat("\n")
 roh_data$Length_bp <- as.numeric(roh_data$Length_bp)
 roh_data$Length_Mb <- roh_data$Length_bp / 1e6
 
+# Genome size, for F_ROH (fraction of the genome in ROH)
+# This requires genome size - we'll estimate from the ROH data
+# Sum of all unique chromosome lengths covered by ROH
+genome_size <- roh_data %>%
+  group_by(Chromosome) %>%
+  summarise(
+    chr_length = max(End, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  summarise(total_genome_size = sum(chr_length, na.rm = TRUE)) %>%
+  pull(total_genome_size)
+
+cat("  Estimated genome size (from ROH data):", genome_size / 1e6, "Mb\n")
+
+# RAD loci in each run, from the locus number in the SNP names
+sites <- fread(
+  cmd = paste("gzip -dc", shQuote(snakemake@input[["vcf"]]), "| grep -v '^#' | cut -f1-3"),
+  col.names = c("Chromosome", "Position", "ID"), colClasses = c("character", "integer", "character")
+)
+found <- regexpr(snakemake@params[["id_pattern"]], sites$ID)
+locus <- substring(sites$ID, found, found + attr(found, "match.length") - 1)
+sites$new_locus <- found < 0 | !duplicated(paste(sites$Chromosome, locus))
+sites[, n := cumsum(new_locus), by = Chromosome]
+roh_data[, N_loci := {
+  s <- sites[Chromosome == .BY[[1]]]
+  s$n[findInterval(End, s$Position)] - s$n[findInterval(Start, s$Position)] + 1L
+}, by = Chromosome]
+roh_data[, Used := Length_Mb >= ROH_MIN_LENGTH_MB]
+write.table(
+  roh_data[, .(Sample, Chromosome, Start, End, Length_Mb, N_SNPs = N_markers, N_loci, Used)],
+  snakemake@output[["segments"]], sep = "\t", quote = FALSE, row.names = FALSE
+)
+cat("Runs of at least", ROH_MIN_LENGTH_MB, "Mb:", sum(roh_data$Used), "of", nrow(roh_data), "\n")
+roh_data <- roh_data[Used == TRUE]
+median_loci <- if (nrow(roh_data)) median(roh_data$N_loci) else NA
+few_loci <- mean(roh_data$N_loci < 50)
+if (isTRUE(few_loci > 0.1)) {
+  cat(sprintf("WARNING: %.0f%% of the runs contain fewer than 50 RAD loci and may arise by chance. Consider a larger roh.min_length_mb.\n", 100 * few_loci))
+}
+
 # Read indpopdata if available
 indpopdata <- NULL
 if (file.exists(indpopdata_file)) {
@@ -97,22 +137,12 @@ per_ind <- roh_data %>%
 # Add population information if available
 if (!is.null(indpopdata)) {
   ind_col <- if ("Ind" %in% colnames(indpopdata)) "Ind" else "Sample"
-  per_ind <- merge(per_ind, indpopdata, by.x = "Sample", by.y = ind_col, all.x = TRUE)
+  per_ind <- merge(per_ind, indpopdata, by.x = "Sample", by.y = ind_col, all = TRUE)
 }
-
-# Calculate F_ROH (fraction of genome in ROH)
-# This requires genome size - we'll estimate from the ROH data
-# Sum of all unique chromosome lengths covered by ROH
-genome_size <- roh_data %>%
-  group_by(Chromosome) %>%
-  summarise(
-    chr_length = max(End, na.rm = TRUE),
-    .groups = "drop"
-  ) %>%
-  summarise(total_genome_size = sum(chr_length, na.rm = TRUE)) %>%
-  pull(total_genome_size)
-
-cat("  Estimated genome size (from ROH data):", genome_size / 1e6, "Mb\n")
+# Individuals without any ROH count as zero, not as missing
+for (col in c("N_ROH_segments", "Total_ROH_length_bp", "Total_ROH_length_Mb")) {
+  per_ind[[col]][is.na(per_ind[[col]])] <- 0
+}
 
 per_ind$F_ROH <- per_ind$Total_ROH_length_bp / genome_size
 
@@ -132,7 +162,8 @@ roh_by_class <- roh_data %>%
     id_cols = Sample,
     names_from = ROH_class,
     values_from = c(N_segments, Total_length_Mb),
-    values_fill = 0
+    values_fill = 0,
+    names_expand = TRUE  # keep length classes without any ROH
   )
 
 # Merge with per_ind
@@ -149,9 +180,7 @@ if (length(class_cols) > 0) {
 for (cls in ROH_CLASS_LEVELS) {
   len_col <- paste0("Total_length_Mb_", cls)
   froh_col <- paste0("F_ROH_", cls)
-  if (len_col %in% colnames(per_ind)) {
-    per_ind[[froh_col]] <- per_ind[[len_col]] * 1e6 / genome_size
-  }
+  per_ind[[froh_col]] <- per_ind[[len_col]] * 1e6 / genome_size
 }
 
 cat("  Processed", nrow(per_ind), "individuals\n")
@@ -425,6 +454,9 @@ cat("Writing output files...\n")
 # Overall summary
 summary_stats <- data.frame(
   Metric = c(
+    "Minimum_ROH_length_Mb",
+    "Median_RAD_loci_per_ROH",
+    "Fraction_of_ROH_with_fewer_than_50_loci",
     "Total_ROH_segments",
     "Unique_samples",
     "Unique_chromosomes",
@@ -436,6 +468,9 @@ summary_stats <- data.frame(
     "Genome_size_Mb"
   ),
   Value = c(
+    ROH_MIN_LENGTH_MB,
+    median_loci,
+    few_loci,
     nrow(roh_data),
     length(unique(roh_data$Sample)),
     length(unique(roh_data$Chromosome)),

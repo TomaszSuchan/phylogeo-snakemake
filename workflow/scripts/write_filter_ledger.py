@@ -34,7 +34,7 @@ def _n_records(vcf: Path) -> str:
         return "NA"
     try:
         out = subprocess.check_output(
-            ["bcftools", "index", "-n", str(vcf)],
+            ["bash", "-c", f"bcftools query -f '\n' '{vcf}' | wc -l"],
             text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
@@ -69,16 +69,16 @@ def main() -> None:
     p.add_argument("--mac", required=True)
     p.add_argument("--maf", required=True)
     p.add_argument("--thinning-strategy", required=True)
-    p.add_argument("--biallelic-expr", required=True)
+    p.add_argument("--variant-expr", required=True)
     args = p.parse_args()
 
     rows = [
         ("project", args.project, "", ""),
         ("max_ind_missing", args.max_ind_missing, "", ""),
         ("f_missing", args.f_missing, "", ""),
-        ("mac", args.mac, "", "MAC > mac at biallelic SNP stage"),
-        ("maf", args.maf, "", "stacked with MAC when maf > 0"),
-        ("biallelic_include_expr", args.biallelic_expr, "", ""),
+        ("mac", args.mac, "", "minor allele count >= mac"),
+        ("maf", args.maf, "", "0 = no MAF filter"),
+        ("variant_include_expr", args.variant_expr, "", "sites kept in filtered.vcf.gz"),
         ("thinning_strategy", args.thinning_strategy, "", ""),
         (
             "n_samples_after_relatedness",
@@ -98,7 +98,7 @@ def main() -> None:
             "",
             str(args.samples_removed),
         ),
-        ("n_sites_subset", _n_records(args.vcf_subset), _md5(args.vcf_subset), str(args.vcf_subset)),
+        ("n_sites_subset", _n_records(args.vcf_subset), "", str(args.vcf_subset)),
         ("n_sites_filtered", _n_records(args.vcf_filtered), _md5(args.vcf_filtered), str(args.vcf_filtered)),
         ("n_sites_biallelic", _n_records(args.vcf_biallelic), _md5(args.vcf_biallelic), str(args.vcf_biallelic)),
         ("n_sites_analysis", _n_records(args.vcf_analysis), _md5(args.vcf_analysis), str(args.vcf_analysis)),

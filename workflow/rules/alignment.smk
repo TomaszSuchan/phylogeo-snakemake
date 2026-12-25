@@ -20,9 +20,9 @@ rule loci_to_alignment:
         "benchmarks/{project}/loci_to_alignment.txt",
     conda:
         "../envs/python.yaml",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["loci_to_alignment"]["threads"],
+    threads: lambda wildcards: _res(wildcards, "loci_to_alignment", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["loci_to_alignment"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["loci_to_alignment"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "loci_to_alignment", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "loci_to_alignment", "runtime"),
     script:
         "../scripts/loci_to_alignment.py"

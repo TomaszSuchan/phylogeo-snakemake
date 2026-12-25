@@ -53,8 +53,8 @@ def _plot_pca_indmiss(wildcards):
     project = wildcards.project
     if miss is not None:
         return rules.calculate_missing_indv_miss.output.imiss.format(project=project, miss=miss)
-    return rules.calculate_missing_indv.output.imiss.format(
-        project=project, stage="thinned", qc_tag="biallelic_snps"
+    return rules.vcf_qc.output.imiss.format(
+        project=project, stage="analysis", qc_tag="analysis_snps"
     )
 
 
@@ -73,7 +73,8 @@ def _plot_pca_style_color_by(wildcards):
 def _plot_pca_style_group_colors(wildcards):
     if wildcards.pca_style in ("labeled", "missing"):
         return None
-    return _pca_plot_group_setting(
+    return _group_setting(
+        "pca_plot",
         wildcards.project, wildcards.pca_style, "colors"
     )
 
@@ -98,11 +99,12 @@ rule plot_pca_single:
         color_by=_plot_pca_style_color_by,
         group_colors=_plot_pca_style_group_colors,
         plot_type=_plot_pca_style_plot_type,
-        axis_title_size=lambda wildcards: _pca_plot_setting(wildcards.project, "axis_title_size", 10),
-        axis_text_size=lambda wildcards: _pca_plot_setting(wildcards.project, "axis_text_size", 8),
-        point_size=lambda wildcards: _pca_plot_setting(wildcards.project, "point_size", 3),
-        width=lambda wildcards: _fig_cm_to_in(_pca_plot_setting(wildcards.project, "width"), 15.24),
-        height=lambda wildcards: _fig_cm_to_in(_pca_plot_setting(wildcards.project, "height"), 12.7),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "axis_text_size"),
+        point_size=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "point_size"),
+        width=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "dpi"),
     threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
         mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
@@ -132,11 +134,12 @@ rule plot_pca_facet:
         group_colors=_plot_pca_style_group_colors,
         pc_max=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pca_plot", {}).get("pc_max", 2),
         plot_type=_plot_pca_style_plot_type,
-        axis_title_size=lambda wildcards: _pca_plot_setting(wildcards.project, "axis_title_size", 10),
-        axis_text_size=lambda wildcards: _pca_plot_setting(wildcards.project, "axis_text_size", 8),
-        point_size=lambda wildcards: _pca_plot_setting(wildcards.project, "point_size", 3),
-        width=lambda wildcards: _fig_cm_to_in(_pca_plot_setting(wildcards.project, "width"), 15.24),
-        height=lambda wildcards: _fig_cm_to_in(_pca_plot_setting(wildcards.project, "height"), 12.7),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "axis_text_size"),
+        point_size=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "point_size"),
+        width=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "pca_plot", "dpi"),
     threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
         mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),

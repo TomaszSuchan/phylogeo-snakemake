@@ -53,7 +53,8 @@ plot_obj <- ggplot2::ggplot(summary, ggplot2::aes(migration_edges, final_log_lik
     x = "Migration edges (m)",
     y = "Final log likelihood"
   ) +
-  ggplot2::theme_minimal(base_size = 11)
+  ggplot2::theme_minimal() +
+  axis_size_theme()
 
 dir.create(dirname(snakemake@output[["pdf"]]), recursive = TRUE, showWarnings = FALSE)
 ggsave_pdf(

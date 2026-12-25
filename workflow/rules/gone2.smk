@@ -70,10 +70,10 @@ rule gone2_run_seed:
         "benchmarks/{project}/gone2_run_seed_{grouping}_{stratum}_seed{seed}.txt"
     conda:
         "../envs/gone2.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("gone2", {}).get("threads", config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("threads", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"])),
+    threads: lambda wildcards: _res(wildcards, "gone2", "threads"),
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("gone2", {}).get("mem_mb", config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("mem_mb", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"])),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("gone2", {}).get("runtime", config["projects"][wildcards.project]["parameters"]["resources"].get("gone2_currentne2_common", {}).get("runtime", config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"])),
+        mem_mb=lambda wildcards: _res(wildcards, "gone2", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "gone2", "runtime"),
     shell:
         """
         mkdir -p "$(dirname {output.ne})"
@@ -99,8 +99,8 @@ rule gone2_aggregate_seeds:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/gone2_aggregate_seeds.py"
 
@@ -118,9 +118,12 @@ rule gone2_plot_ne:
         pdf_xlinear_ylog="results/{project}/gone2/{grouping}/plots/{project}.{stratum}.gone2_ne_xlinear_ylog.pdf",
         rds_xlinear_ylog="results/{project}/gone2/{grouping}/plots/{project}.{stratum}.gone2_ne_xlinear_ylog.rds",
     params:
-        width=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("width"), 20.32),
-        height=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("height"), 12.7),
-        show_seed_trajectories=lambda wildcards: config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("show_seed_trajectories", True),
+        width=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "axis_text_size"),
+        show_seed_trajectories=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "show_seed_trajectories"),
     log:
         "logs/{project}/gone2_plot_ne.{grouping}.{stratum}.log"
     benchmark:
@@ -129,8 +132,8 @@ rule gone2_plot_ne:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_gone2_ne.R"
 
@@ -140,7 +143,7 @@ rule gone2_plot_ne_combined:
         unpack(_gone2_ne_inputs),
         populations=lambda wildcards: checkpoints.gone2_currentne2_common_prepare_samples.get(
             project=wildcards.project, grouping=wildcards.grouping
-        ).get().output.populations,
+        ).output.populations,
     output:
         pdf="results/{project}/gone2/{grouping}/plots/{project}.gone2_ne_combined.pdf",
         rds="results/{project}/gone2/{grouping}/plots/{project}.gone2_ne_combined.rds",
@@ -150,35 +153,25 @@ rule gone2_plot_ne_combined:
         rds_xlinear_ylog="results/{project}/gone2/{grouping}/plots/{project}.gone2_ne_combined_xlinear_ylog.rds",
     params:
         out_dir=lambda wildcards: f"results/{wildcards.project}/gone2/{wildcards.grouping}",
-        width=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get(
-                "combined_width",
-                config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("width"),
-            ),
-            25.4,
-        ),
-        height=lambda wildcards: _fig_cm_to_in(
-            config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get(
-                "combined_height",
-                config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("height"),
-            ),
-            15.24,
-        ),
+        width=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "combined_width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "combined_height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "dpi"),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "axis_text_size"),
         legend_title=lambda wildcards: wildcards.grouping,
-        group_colors=lambda wildcards: _gone2_currentne2_common_group_setting(
+        group_colors=lambda wildcards: _group_setting(
+            "gone2_currentne2_common",
             wildcards.project,
             wildcards.grouping,
             "colors",
         ),
-        group_sort_by=lambda wildcards: _gone2_currentne2_common_group_setting(
+        group_sort_by=lambda wildcards: _group_setting(
+            "gone2_currentne2_common",
             wildcards.project,
             wildcards.grouping,
             "sort_by",
         ),
-        show_seed_trajectories=lambda wildcards: config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get(
-            "combined_show_seed_trajectories",
-            config["projects"][wildcards.project]["parameters"]["gone2"].get("plot", {}).get("show_seed_trajectories", True),
-        ),
+        show_seed_trajectories=lambda wildcards: _plot_param(wildcards.project, "gone2.plot", "combined_show_seed_trajectories"),
     log:
         "logs/{project}/gone2_plot_ne_combined.{grouping}.log"
     benchmark:
@@ -187,8 +180,8 @@ rule gone2_plot_ne_combined:
         "../envs/r-plot.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/plot_gone2_ne_combined.R"
 
@@ -209,8 +202,8 @@ rule gone2_collect_summary:
         "../envs/python.yaml"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/gone2_collect_summary.py"
 

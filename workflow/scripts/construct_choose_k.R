@@ -106,7 +106,7 @@ for (i in seq_along(results_files)) {
   data_block <- load_data_block(unwrapped, path, k)
 
   if (is.null(data_block)) {
-    stop("data.block not found for K = ", k, ". Re-run construct_analysis with save.files = TRUE.")
+    stop("data.block not found for K = ", k, ". Re-run construct_analysis.")
   }
 
   lpd_values <- extract_lpd(results)

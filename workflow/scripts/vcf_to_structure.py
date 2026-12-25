@@ -1,148 +1,49 @@
 #!/usr/bin/env python3
+"""Write biallelic SNPs in STRUCTURE format: one row per allele copy, PLOIDY rows per individual.
 
+Individuals with fewer copies than PLOIDY get missing values (-9) in the remaining rows, as the
+STRUCTURE manual advises for samples of different ploidy.
+"""
 import argparse
-import sys
-import gzip
-import warnings
+import re
+import subprocess
 
-try:
-    import vcfpy
-except ImportError:
-    sys.exit("Error: This script requires vcfpy. Please install with:\npip install vcfpy")
+CODES = {"A": "1", "C": "2", "T": "3", "G": "4"}
 
-def parse_arguments():
-    parser = argparse.ArgumentParser(description='Convert VCF file to Structure format.')
-    parser.add_argument('--vcf', required=True, help='Input VCF file (.vcf or .vcf.gz)')
-    parser.add_argument('--out', required=True, help='Output Structure file')
-    return parser.parse_args()
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--vcf", required=True)
+parser.add_argument("--out", required=True)
+parser.add_argument("--ploidy", type=int, required=True)
+args = parser.parse_args()
 
-def convert_to_structure(vcf_file, output_file):
-    """Convert VCF to Structure format"""
-    
-    # Structure nucleotide encoding
-    STRUCTURE = {'A': '1',
-                 'C': '2',
-                 'T': '3',
-                 'G': '4',
-                 'N': '-9',
-                 '.': '-9'
-                }
-    
-    print(f"Reading {'compressed' if vcf_file.endswith('.gz') else 'uncompressed'} VCF file...")
-    
-    # Open VCF file
-    if vcf_file.endswith('.gz'):
-        file_handle = gzip.open(vcf_file, 'rt')
-    else:
-        file_handle = open(vcf_file, 'r')
-    
-    # Store all variant data
-    variants = []
-    sample_names = []
-    
-    try:
-        with warnings.catch_warnings():
-            warnings.filterwarnings("ignore", category=vcfpy.exceptions.FieldInfoNotFound)
-            reader = vcfpy.Reader(file_handle)
-            sample_names = reader.header.samples.names
-        
-        sample_n = len(sample_names)
-        print(f"Found {sample_n} samples in VCF file.")
-        
-        # Process each variant
-        variant_count = 0
-        for record in reader:
-            variant_count += 1
-            
-            # Store genotype data for each sample
-            variant_genotypes = []
-            
-            for call in record.calls:
-                # Use gt_alleles directly instead of GT field
-                alleles = call.gt_alleles
-                
-                if alleles and len(alleles) == 2:
-                    # Convert allele indices to actual bases
-                    allele1_idx = alleles[0]
-                    allele2_idx = alleles[1]
-                    
-                    # Convert to actual bases
-                    if allele1_idx is None:
-                        allele1 = '.'
-                    elif allele1_idx == 0:
-                        allele1 = record.REF
-                    else:
-                        allele1 = record.ALT[0].value  # Only one ALT for biallelic
-                    
-                    if allele2_idx is None:
-                        allele2 = '.'
-                    elif allele2_idx == 0:
-                        allele2 = record.REF
-                    else:
-                        allele2 = record.ALT[0].value  # Only one ALT for biallelic
-                else:
-                    # Missing genotype
-                    allele1 = '.'
-                    allele2 = '.'
-                
-                variant_genotypes.append([allele1, allele2])
-            
-            variants.append(variant_genotypes)
-        
-        reader.close()
-        
-        print(f"Processed {variant_count} variants.")
-        
-    except Exception as e:
-        sys.exit(f"Error reading VCF file: {e}")
-    finally:
-        file_handle.close()
-    
-    # Write Structure format output
-    print(f"Writing Structure format to: {output_file}")
-    
-    try:
-        with open(output_file, 'w') as output:
-            # Write each sample (two lines per sample for diploid data)
-            for sample_idx, sample_name in enumerate(sample_names):
-                # First allele line
-                output.write(f"{sample_name}\t\t\t\t")
-                for variant in variants:
-                    allele1 = variant[sample_idx][0]
-                    structure_code = STRUCTURE.get(allele1, '-9')
-                    output.write(f"\t{structure_code}")
-                output.write('\n')
-                
-                # Second allele line
-                output.write(f"{sample_name}\t\t\t\t")
-                for variant in variants:
-                    allele2 = variant[sample_idx][1]
-                    structure_code = STRUCTURE.get(allele2, '-9')
-                    output.write(f"\t{structure_code}")
-                output.write('\n')
-        
-        print(f"Successfully created Structure file with {len(sample_names)} samples and {len(variants)} variants.")
-        
-    except Exception as e:
-        sys.exit(f"Error writing output file: {e}")
 
-def main():
-    args = parse_arguments()
-    
-    print(f"Converting VCF to Structure format...")
-    print(f"Input VCF: {args.vcf}")
-    print(f"Output Structure file: {args.out}")
-    
-    try:
-        convert_to_structure(args.vcf, args.out)
-        print("\nConversion completed successfully!")
-        
-    except KeyboardInterrupt:
-        print("\nInterrupted by user")
-        sys.exit(1)
-    except Exception as e:
-        print(f"\nError: {e}")
-        sys.exit(1)
+def bcftools_query(*options):
+    return subprocess.run(["bcftools", "query", *options, args.vcf], check=True, capture_output=True, text=True).stdout
 
-if __name__ == "__main__":
-    main()
+
+def copies(genotype):
+    """STRUCTURE codes of all allele copies of a genotype such as A/A/C/C."""
+    alleles = re.split(r"[/|]", genotype)
+    if args.ploidy == 1 and len(set(alleles)) == 1:
+        alleles = alleles[:1]  # haploids written as 0/0 and 1/1
+    if len(alleles) > args.ploidy and "." not in alleles:
+        raise SystemExit(f"Genotype {genotype} has more than {args.ploidy} allele copies. Check parameters.ploidy.")
+    codes = [CODES.get(allele, "-9") for allele in alleles[: args.ploidy]]
+    return codes + ["-9"] * (args.ploidy - len(codes))
+
+
+samples = bcftools_query("-l").split()
+known = {}
+columns = []
+for row in bcftools_query("-f", r"[%TGT ]\n").splitlines():
+    genotypes = row.split()
+    for genotype in set(genotypes) - known.keys():
+        known[genotype] = copies(genotype)
+    columns.append([known[genotype] for genotype in genotypes])
+
+with open(args.out, "w") as out:
+    for i, sample in enumerate(samples):
+        for copy in range(args.ploidy):
+            # The 0 fills the extra column declared in data/mainparams.
+            out.write("\t".join([sample, "0", *(site[i][copy] for site in columns)]) + "\n")
+print(f"{len(samples)} samples, {len(columns)} SNPs, {args.ploidy} rows per sample")

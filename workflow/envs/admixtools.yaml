@@ -1,0 +1,40 @@
+channels:
+  - conda-forge
+  - bioconda
+# methods_version: admixtools=2.0.10
+# ADMIXTOOLS 2 is installed from GitHub by rule install_admixtools
+dependencies:
+  - r-base
+  - r-ape
+  - r-remotes
+  - r-abind
+  - r-cli
+  - r-crayon
+  - r-cubelyr
+  - r-data.tree
+  - r-digest
+  - r-doparallel
+  - r-dplyr
+  - r-foreach
+  - r-furrr
+  - r-future
+  - r-ggplot2
+  - r-igraph
+  - r-jsonlite
+  - r-lobstr
+  - r-magrittr
+  - r-parallelly
+  - r-quadprog
+  - r-pgenlibr
+  - r-purrr
+  - r-rcpp
+  - r-rcpparmadillo
+  - r-readr
+  - r-rlang
+  - r-stringi
+  - r-stringr
+  - r-tibble
+  - r-tidyr
+  - git
+  - make
+  - cxx-compiler

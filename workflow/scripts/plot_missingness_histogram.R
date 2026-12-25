@@ -156,8 +156,7 @@ ggsave_pdf(
   filename = output_pdf,
   plot = p,
   width = plot_width,
-  height = plot_height,
-  dpi = 300
+  height = plot_height
 )
 
 dir.create(dirname(output_rds), recursive = TRUE, showWarnings = FALSE)

@@ -11,7 +11,7 @@ rule amova:
     Stratification levels are specified in config (e.g., ["Region", "Site"]).
     """
     input:
-        vcf=lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf=rules.subset_vcf_after_relatedness.output.vcf,
         popdata=rules.generate_popdata.output.indpopdata
     output:
         amova="results/{project}/amova/{project}.amova_results.txt",
@@ -20,8 +20,9 @@ rule amova:
     params:
         strata=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("amova", {}).get("strata", []),
         nperm=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("amova", {}).get("nperm", 999),
-        width=lambda wildcards: _project_param_inches(wildcards.project, ("amova", "width"), 12.7),
-        height=lambda wildcards: _project_param_inches(wildcards.project, ("amova", "height"), 7.62),
+        width=lambda wildcards: _plot_param(wildcards.project, "amova.plot", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "amova.plot", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "amova.plot", "dpi"),
     conda:
         "../envs/adegenet.yaml"
     log:
@@ -30,8 +31,8 @@ rule amova:
         "benchmarks/{project}/amova.txt"
     threads: 1
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("amova", {}).get("mem_mb", 16000),
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"].get("amova", {}).get("runtime", 120)
+        mem_mb=lambda wildcards: _res(wildcards, "amova", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "amova", "runtime")
     script:
         "../scripts/perform_amova.R"
 

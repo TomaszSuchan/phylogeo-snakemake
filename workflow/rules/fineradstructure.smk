@@ -2,9 +2,7 @@
 
 rule fineradstructure_prepare_input:
     input:
-        # Use the missingness-filtered variant set (no MAC/MAF filter, un-thinned, multiallelic
-        # SNPs retained). fineRADstructure's recent-coancestry signal is dominated by rare alleles,
-        # so singletons must be kept; the biallelic_snps set (MAC>1, -m2 -M2) would remove them.
+        # Not thinned and not restricted to biallelic SNPs, so haplotypes keep all SNPs of a locus.
         vcf = rules.subset_vcf_after_relatedness.output.vcf
     output:
         finestr_input = "results/{project}/fineradstructure/{project}.input"
@@ -14,10 +12,10 @@ rule fineradstructure_prepare_input:
         "benchmarks/{project}/fineradstructure_prepare_input.txt"
     conda:
         "../envs/fineradstructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         RADpainter hapsFromVCF {input.vcf} > {output.finestr_input} 2> {log}
@@ -34,10 +32,10 @@ rule fineradstructure_paint:
         "benchmarks/{project}/fineradstructure_paint.txt"
     conda:
         "../envs/fineradstructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "fineradstructure", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "fineradstructure", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "fineradstructure", "runtime")
     shell:
         """
         set -euo pipefail
@@ -62,10 +60,10 @@ rule fineradstructure_cluster:
         "benchmarks/{project}/fineradstructure_cluster.txt"
     conda:
         "../envs/fineradstructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "fineradstructure", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["fineradstructure"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "fineradstructure", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "fineradstructure", "runtime")
     shell:
         """
         set -euo pipefail
@@ -88,10 +86,10 @@ rule fineradstructure_tree:
         "benchmarks/{project}/fineradstructure_tree.txt"
     conda:
         "../envs/fineradstructure.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
         """
         finestructure -Y -m T -x {params.mcmc_iterations} {input.finestr_chunks} {input.finestr_mcmc} {output.finestr_mcmcTree} &> {log}
@@ -113,17 +111,17 @@ rule fineradstructure_plot:
         labeled_pdf = "results/{project}/fineradstructure/plots/{project}.PopAveragedCoancestryLabeled.pdf",
         rds = "results/{project}/fineradstructure/plots/{project}.fineradstructure_plots.rds"
     params:
-        max_indv = lambda wildcards: config["projects"][wildcards.project]["parameters"]["fineradstructure"].get("plot", {}).get("max_indv", 10000),
-        max_pop = lambda wildcards: config["projects"][wildcards.project]["parameters"]["fineradstructure"].get("plot", {}).get("max_pop", 10000),
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("fineradstructure", "plot", "width"), 63.5),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("fineradstructure", "plot", "height"), 63.5),
-        popavg_width = lambda wildcards: _project_param_inches(wildcards.project, ("fineradstructure", "plot", "popavg_width"), 50.8),
-        popavg_height = lambda wildcards: _project_param_inches(wildcards.project, ("fineradstructure", "plot", "popavg_height"), 50.8),
-        labeled_width = lambda wildcards: _project_param_inches(wildcards.project, ("fineradstructure", "plot", "labeled_width"), 63.5),
-        labeled_height = lambda wildcards: _project_param_inches(wildcards.project, ("fineradstructure", "plot", "labeled_height"), 63.5),
+        max_indv = lambda wildcards: _plot_param(wildcards.project, "fineradstructure.plot", "max_indv"),
+        max_pop = lambda wildcards: _plot_param(wildcards.project, "fineradstructure.plot", "max_pop"),
+        width = lambda wildcards: _plot_param(wildcards.project, "fineradstructure.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "fineradstructure.plot", "height"),
+        popavg_width = lambda wildcards: _plot_param(wildcards.project, "fineradstructure.plot", "popavg_width"),
+        popavg_height = lambda wildcards: _plot_param(wildcards.project, "fineradstructure.plot", "popavg_height"),
+        labeled_width = lambda wildcards: _plot_param(wildcards.project, "fineradstructure.plot", "labeled_width"),
+        labeled_height = lambda wildcards: _plot_param(wildcards.project, "fineradstructure.plot", "labeled_height"),
         population_columns = lambda wildcards: config["projects"][wildcards.project]["parameters"]["fineradstructure"].get("plot", {}).get("population_columns", ["Site"]),
         population_colors = lambda wildcards: {
-            col: _fineradstructure_plot_setting(wildcards.project, col, "colors")
+            col: _group_setting("fineradstructure.plot", wildcards.project, col, "colors")
             for col in (
                 config["projects"][wildcards.project]["parameters"]["fineradstructure"]
                 .get("plot", {}).get("population_columns") or []
@@ -137,8 +135,8 @@ rule fineradstructure_plot:
         "../envs/fineradstructure_plot.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/fineradstructure_plot.R"
 

@@ -33,7 +33,8 @@ cat("Reading VCF file...\n")
 vcf <- read.vcfR(vcf_file)
 
 cat("Converting VCF to genind object...\n")
-genind_obj <- vcfR2genind(vcf)
+source("workflow/scripts/vcf_to_genind.R")
+genind_obj <- vcf_to_genind(vcf)
 
 # Get individual names
 ind_names <- indNames(genind_obj)
@@ -121,45 +122,15 @@ cat("Hierarchical formula:", hier_formula_str, "\n")
 # Calculate genetic distance with mean imputation
 cat("Calculating genetic distance matrix (with mean imputation of missing data)...\n")
 
-# Extract genotype matrix with mean imputation
-gen_matrix <- tab(genind_obj, NA.method = "mean")
+# Allele frequencies within individuals, with mean imputation
+gen_matrix <- tab(genind_obj, freq = TRUE, NA.method = "mean")
 
-# Check for missing data and calculate statistics
-has_missing <- any(is.na(genind_obj@tab))
-if (has_missing) {
-  tab_raw <- genind_obj@tab
-  ploidy <- genind_obj@ploidy[1]
-  n_alleles_per_locus <- ncol(tab_raw) / n_loci_before
-  
-  # Count loci with missing data
-  loci_with_missing <- logical(n_loci_before)
-  for (i in 1:n_loci_before) {
-    start_col <- (i - 1) * n_alleles_per_locus + 1
-    end_col <- i * n_alleles_per_locus
-    locus_cols <- start_col:end_col
-    loci_with_missing[i] <- any(is.na(tab_raw[, locus_cols, drop = FALSE]))
-  }
-  n_loci_with_missing <- sum(loci_with_missing)
-  cat("Found", n_loci_with_missing, "loci with missing data out of", n_loci_before, "total loci\n")
-  
-  # Calculate distribution of loci among individuals (before imputation)
-  loci_per_ind <- numeric(nInd(genind_obj))
-  for (j in 1:nInd(genind_obj)) {
-    complete_loci <- 0
-    for (i in 1:n_loci_before) {
-      start_col <- (i - 1) * n_alleles_per_locus + 1
-      end_col <- i * n_alleles_per_locus
-      if (!any(is.na(tab_raw[j, start_col:end_col]))) {
-        complete_loci <- complete_loci + 1
-      }
-    }
-    loci_per_ind[j] <- complete_loci
-  }
-} else {
-  n_loci_with_missing <- 0
-  loci_per_ind <- rep(n_loci_before, nInd(genind_obj))
-  cat("All loci complete (no missing data detected)\n")
-}
+# Missing data before imputation. Loci can have different numbers of alleles.
+first_allele <- !duplicated(as.character(locFac(genind_obj)))
+is_missing <- is.na(genind_obj@tab[, first_allele, drop = FALSE])
+n_loci_with_missing <- sum(colSums(is_missing) > 0)
+loci_per_ind <- rowSums(!is_missing)
+cat("Found", n_loci_with_missing, "loci with missing data out of", n_loci_before, "total loci\n")
 
 n_loci_after <- n_loci_before
 n_loci_removed <- 0
@@ -169,7 +140,7 @@ cat("Loci per individual - Mean:", round(mean(loci_per_ind), 2),
     ", Min:", min(loci_per_ind),
     ", Max:", max(loci_per_ind), "\n")
 
-genetic_dist <- dist.binary(gen_matrix, method = 1)
+genetic_dist <- dist(gen_matrix)
 
 # Perform AMOVA
 cat("Performing AMOVA with", nperm, "permutations...\n")
@@ -198,6 +169,9 @@ amova_result <- poppr.amova(
   genind_obj,
   hier = hier_formula,
   dist = genetic_dist,
+  squared = FALSE,
+  within = FALSE,       # the distances are between individuals
+  missing = "ignore",   # already imputed in the distances
   nperm = nperm
 )
 
@@ -287,7 +261,7 @@ plot_width <- as.numeric(snakemake@params[["width"]])
 plot_height <- as.numeric(snakemake@params[["height"]])
 if (is.na(plot_width)) plot_width <- 5
 if (is.na(plot_height)) plot_height <- 3
-ggsave_pdf(output_plot, plot = p, width = plot_width, height = plot_height, dpi = 300)
+ggsave_pdf(output_plot, plot = p, width = plot_width, height = plot_height)
 
 # Save plot as ggplot object (RDS)
 saveRDS(p, file = output_plot_rds)

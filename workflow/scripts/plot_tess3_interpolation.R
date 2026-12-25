@@ -34,9 +34,9 @@ if (is.na(map_width)) map_width <- 10
 if (is.na(map_height)) map_height <- 8
 
 results <- readRDS(results_rds)
-tess3_obj <- results$tess3
 coords <- results$coordinates
-qmat <- qmatrix(tess3_obj, K = k)
+# Clusters in the same order, and so the same colours, as in the other plots
+qmat <- as.qmatrix(as.matrix(read.table(snakemake@input[["qmatrix"]])))
 
 window <- c(
   min(coords[, 1], na.rm = TRUE),

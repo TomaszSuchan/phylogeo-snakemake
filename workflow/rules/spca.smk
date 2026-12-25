@@ -5,20 +5,13 @@ def _spca_params(wildcards):
     return config["projects"][wildcards.project]["parameters"].get("spca", {})
 
 
-def _spca_n_axes(wildcards):
-    sp = _spca_params(wildcards)
-    nfposi = int(sp.get("nfposi", 2))
-    nfnega = int(sp.get("nfnega", 2))
-    return nfposi + nfnega
-
-
 rule spca_analysis:
     """
     Run Spatial PCA on the final analysis VCF and sample coordinates from indpopdata.
     Follows adegenet tutorial-spca.pdf (spca, global/local tests, summary).
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards),
+        vcf = rules.analysis_snps.output.vcf,
         indpopdata = rules.generate_popdata.output.indpopdata
     output:
         results_rds = "results/{project}/spca/{project}.spca.results.rds",
@@ -50,10 +43,10 @@ rule spca_analysis:
         rtest_k = lambda wildcards: _spca_params(wildcards).get("rtest_k", 1)
     conda:
         "../envs/adegenet.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["spca"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "spca", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["spca"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["spca"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "spca", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "spca", "runtime")
     script:
         "../scripts/spca_analysis.R"
 
@@ -88,26 +81,27 @@ rule spca_plot:
         "benchmarks/{project}/spca_plot.txt"
     params:
         type = lambda wildcards: _spca_params(wildcards).get("type", 1),
-        color_by = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("spca_plot", {}).get("color_by", "Site"),
-        pc_max = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("spca_plot", {}).get("pc_max", 4),
+        color_by = lambda wildcards: config["projects"][wildcards.project]["parameters"]["spca"]["plot"]["color_by"],
+        pc_max = lambda wildcards: config["projects"][wildcards.project]["parameters"]["spca"]["plot"]["pc_max"],
         plot_axis = 0,
         plot_loading = 0,
-        scree_width = lambda wildcards: _project_param_inches(wildcards.project, ("spca_plot", "scree_width"), 25.4),
-        scree_height = lambda wildcards: _project_param_inches(wildcards.project, ("spca_plot", "scree_height"), 17.78),
-        composite_width = lambda wildcards: _project_param_inches(wildcards.project, ("spca_plot", "composite_width"), 30.48),
-        composite_height = lambda wildcards: _project_param_inches(wildcards.project, ("spca_plot", "composite_height"), 25.4),
-        rtest_width = lambda wildcards: _project_param_inches(wildcards.project, ("spca_plot", "rtest_width"), 17.78),
-        rtest_height = lambda wildcards: _project_param_inches(wildcards.project, ("spca_plot", "rtest_height"), 12.7),
-        scatter_width = lambda wildcards: _project_param_inches(wildcards.project, ("spca_plot", "scatter_width"), 20.32),
-        scatter_height = lambda wildcards: _project_param_inches(wildcards.project, ("spca_plot", "scatter_height"), 15.24),
-        map_width = lambda wildcards: _map_bg_inches(wildcards.project, "width", 25.4),
-        map_height = lambda wildcards: _map_bg_inches(wildcards.project, "height", 20.32),
+        scree_width = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "scree_width"),
+        scree_height = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "scree_height"),
+        composite_width = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "composite_width"),
+        composite_height = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "composite_height"),
+        rtest_width = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "rtest_width"),
+        rtest_height = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "rtest_height"),
+        scatter_width = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "scatter_width"),
+        scatter_height = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "scatter_height"),
+        map_width = lambda wildcards: _plot_param(wildcards.project, "map_background", "width"),
+        map_height = lambda wildcards: _plot_param(wildcards.project, "map_background", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "dpi"),
     conda:
         "../envs/adegenet.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("mem_mb", 8000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("runtime", 30)
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/spca_plot.R"
 
@@ -135,8 +129,8 @@ rule spca_score_map:
         "../envs/mapmixture.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("mem_mb", 8000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("runtime", 30)
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/spca_score_map.R"
 
@@ -160,14 +154,15 @@ rule spca_axis_plot:
         color_by = "none",
         pc_max = 2,
         loading_threshold = None,
-        map_width = lambda wildcards: _map_bg_inches(wildcards.project, "width", 25.4),
-        map_height = lambda wildcards: _map_bg_inches(wildcards.project, "height", 20.32),
+        map_width = lambda wildcards: _plot_param(wildcards.project, "map_background", "width"),
+        map_height = lambda wildcards: _plot_param(wildcards.project, "map_background", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "map_background", "dpi"),
     conda:
         "../envs/adegenet.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("mem_mb", 4000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("runtime", 10)
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/spca_plot.R"
 
@@ -190,14 +185,15 @@ rule spca_loading_plot:
         type = lambda wildcards: _spca_params(wildcards).get("type", 1),
         color_by = "none",
         pc_max = 2,
-        loading_threshold = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("spca_plot", {}).get("loading_threshold", None),
-        loading_width = lambda wildcards: _project_param_inches(wildcards.project, ("spca_plot", "loading_width"), 30.48),
-        loading_height = lambda wildcards: _project_param_inches(wildcards.project, ("spca_plot", "loading_height"), 15.24),
+        loading_threshold = lambda wildcards: config["projects"][wildcards.project]["parameters"]["spca"]["plot"]["loading_threshold"],
+        loading_width = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "loading_width"),
+        loading_height = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "loading_height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "spca.plot", "dpi"),
     conda:
         "../envs/adegenet.yaml"
     threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("mem_mb", 4000),
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"].get("runtime", 10)
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/spca_plot.R"

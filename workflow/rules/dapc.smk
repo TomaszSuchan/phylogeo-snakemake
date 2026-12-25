@@ -14,11 +14,11 @@ rule dapc_genotypes:
     Stream the analysis VCF to a shared adegenet genlight RDS (avoids per-K vcfR loads).
     """
     input:
-        vcf = lambda wildcards: get_filtered_vcf_output(wildcards)
+        vcf = rules.analysis_snps.output.vcf
     output:
         genlight_rds = "results/{project}/dapc/{project}.dapc.genlight.rds"
     params:
-        ploidy = lambda wildcards: int(_dapc_params(wildcards).get("ploidy", 2))
+        ploidy = lambda wildcards: _ploidy(wildcards.project)
     conda:
         "../envs/adegenet.yaml"
     threads: 1
@@ -51,8 +51,8 @@ rule dapc_analysis:
         n_pca = lambda wildcards: _dapc_params(wildcards).get("n_pca", "retained"),
         n_da = lambda wildcards: _dapc_params(wildcards).get("n_da", "all"),
         criterion = lambda wildcards: _dapc_params(wildcards).get("criterion", "diffNgroup"),
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("dapc", "scatter_width"), 20.32),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("dapc", "scatter_height"), 15.24),
+        width = lambda wildcards: _plot_param(wildcards.project, "dapc.plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "dapc.plot", "height"),
     conda:
         "../envs/adegenet.yaml"
     threads: lambda wildcards: _dapc_res(wildcards, "threads")
@@ -106,16 +106,16 @@ rule dapc_bic_plot_from_log:
         plot_rds = "results/{project}/dapc/plots/{project}.dapc.criterion_plot.rds"
     conda:
         "../envs/r-plot.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     log:
         "logs/{project}/dapc_bic_plot_from_log.log"
     params:
-        width = lambda wildcards: _choose_k_plot_param(wildcards, "width", 25.4),
-        height = lambda wildcards: _choose_k_plot_param(wildcards, "height", 12.7),
-        dpi = lambda wildcards: _choose_k_plot_param(wildcards, "dpi", 300)
+        width = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "choose_k_plot", "dpi")
     script:
         "../scripts/plot_dapc_bic_from_log.R"
 
@@ -134,9 +134,9 @@ rule mapmixture_dapc:
         "logs/{project}/mapmixture_dapc.K{k}.log"
     conda:
         "../envs/mapmixture.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/plot_dapc_map.R"

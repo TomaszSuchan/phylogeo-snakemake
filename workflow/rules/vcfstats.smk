@@ -1,11 +1,11 @@
-_QC_STAGES_ALL = ("original", "filtered", "thinned", "biallelic")
-_QC_STAGES_NO_BIALLELIC = ("original", "filtered", "thinned")
+_QC_STAGES_ALL = ("original", "filtered", "analysis", "biallelic")
+_QC_STAGES_NO_BIALLELIC = ("original", "filtered", "analysis")
 
 _QC_FILE_TAG = {
     "original": "subset",
     "filtered": "filtered",
-    "thinned": "biallelic_snps",
-    "biallelic": "biallelic_snps",
+    "analysis": "analysis_snps",
+    "biallelic": "biallelic",
 }
 
 
@@ -24,10 +24,10 @@ def _qc_vcf(wildcards):
         return rules.subset_vcf.output.vcf
     if stage == "filtered":
         return rules.subset_vcf_after_relatedness.output.vcf
-    if stage == "thinned":
-        return get_filtered_vcf_output(wildcards)
+    if stage == "analysis":
+        return rules.analysis_snps.output.vcf
     if stage == "biallelic":
-        return rules.select_biallelic_snps.output.biallelic_vcf
+        return rules.select_biallelic.output.biallelic_vcf
     raise ValueError(f"Unknown QC stage {stage!r}")
 
 
@@ -39,7 +39,7 @@ def _qc_out_prefix(wildcards):
 
 def _qc_depth_individual(wildcards):
     _qc_assert_tag(wildcards)
-    return rules.calculate_depth_vcf.output.individual_depth.format(
+    return rules.vcf_qc.output.individual_depth.format(
         project=wildcards.project,
         stage=wildcards.stage,
         qc_tag=wildcards.qc_tag,
@@ -48,7 +48,7 @@ def _qc_depth_individual(wildcards):
 
 def _qc_depth_site(wildcards):
     _qc_assert_tag(wildcards)
-    return rules.calculate_depth_vcf.output.site_depth.format(
+    return rules.vcf_qc.output.site_depth.format(
         project=wildcards.project,
         stage=wildcards.stage,
         qc_tag=wildcards.qc_tag,
@@ -57,12 +57,12 @@ def _qc_depth_site(wildcards):
 
 _QC_WILDCARD_CONSTRAINTS = {
     "stage": "|".join(_QC_STAGES_ALL),
-    "qc_tag": "subset|filtered|biallelic_snps",
+    "qc_tag": "subset|filtered|analysis_snps|biallelic",
 }
 
 _QC_WILDCARD_CONSTRAINTS_NO_BIALLELIC = {
     "stage": "|".join(_QC_STAGES_NO_BIALLELIC),
-    "qc_tag": "subset|filtered|biallelic_snps",
+    "qc_tag": "subset|filtered|analysis_snps|biallelic",
 }
 
 
@@ -107,33 +107,31 @@ rule calculate_stats_vcf:
         "../scripts/calculate_vcf_stats.py"
 
 
-rule calculate_depth_vcf:
+rule vcf_qc:
+    """Missingness and mean depth per individual and per site, in one pass over the VCF."""
     input:
         vcf = _qc_vcf,
     output:
+        imiss = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.imiss",
+        lmiss = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.lmiss",
         individual_depth = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.idepth",
         site_depth = "results/{project}/stats_vcf/{stage}/{project}.{qc_tag}.ldepth.mean",
     wildcard_constraints:
         **_QC_WILDCARD_CONSTRAINTS,
     log:
-        "logs/{project}/calculate_depth_vcf_{stage}_{qc_tag}.log",
+        "logs/{project}/vcf_qc_{stage}_{qc_tag}.log",
+    benchmark:
+        "benchmarks/{project}/vcf_qc_{stage}_{qc_tag}.txt",
     params:
         out_prefix = _qc_out_prefix,
     conda:
-        "../envs/vcftools.yaml"
-    threads: lambda wildcards: _res(wildcards, "default", "threads")
+        "../envs/bcftools.yaml"
+    threads: 1
     resources:
-        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
-        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
+        mem_mb = lambda wildcards: _res(wildcards, "default-long", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default-long", "runtime")
     shell:
-        """
-        vcftools --gzvcf {input.vcf} \
-                 --depth \
-                 --out {params.out_prefix} > {log} 2>&1
-        vcftools --gzvcf {input.vcf} \
-                 --site-mean-depth \
-                 --out {params.out_prefix} >> {log} 2>&1
-        """
+        "bash workflow/scripts/vcf_qc.sh {input.vcf} {params.out_prefix} &> {log}"
 
 
 rule summarize_depth_vcf:
@@ -150,17 +148,8 @@ rule summarize_depth_vcf:
         "../envs/python.yaml"
     threads: 1
     resources:
-        # Optional resources.summarize_depth; falls back to resources.default.
-        mem_mb = lambda wildcards: (
-            config["projects"][wildcards.project]["parameters"]["resources"]
-            .get("summarize_depth", config["projects"][wildcards.project]["parameters"]["resources"]["default"])
-            ["mem_mb"]
-        ),
-        runtime = lambda wildcards: (
-            config["projects"][wildcards.project]["parameters"]["resources"]
-            .get("summarize_depth", config["projects"][wildcards.project]["parameters"]["resources"]["default"])
-            ["runtime"]
-        ),
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime"),
     script:
         "../scripts/summarize_depth_stats.py"
 
@@ -177,8 +166,9 @@ rule plot_idepth_histogram:
     log:
         "logs/{project}/plot_idepth_histogram_{stage}_{qc_tag}.log",
     params:
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
+        width = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "dpi"),
     conda:
         "../envs/r-plot.yaml"
     threads: 1
@@ -201,8 +191,9 @@ rule plot_ldepth_histogram:
     log:
         "logs/{project}/plot_ldepth_histogram_{stage}_{qc_tag}.log",
     params:
-        width = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "width"), 25.4),
-        height = lambda wildcards: _project_param_inches(wildcards.project, ("qc_histogram", "height"), 15.24),
+        width = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "width"),
+        height = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "height"),
+        dpi = lambda wildcards: _plot_param(wildcards.project, "qc_histogram", "dpi"),
     conda:
         "../envs/r-plot.yaml"
     threads: 1

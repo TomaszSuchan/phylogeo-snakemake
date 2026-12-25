@@ -14,13 +14,12 @@ _MAP_FACET_METHODS = (
 
 def _map_facet_plot_params(wildcards, method_label):
     """Layout for multi-K map facet panels (page size follows map_background)."""
-    bg = config["projects"][wildcards.project]["parameters"].get("map_background", {})
     facet = config["projects"][wildcards.project]["parameters"].get("map_facet_plot", {})
     return {
         "method_label": method_label,
         "ncol": facet.get("ncol", 2),
-        "panel_width": _fig_cm_to_in(bg.get("width"), 25.4),
-        "panel_height": _fig_cm_to_in(bg.get("height"), 20.32),
+        "panel_width": _plot_param(wildcards.project, "map_background", "width"),
+        "panel_height": _plot_param(wildcards.project, "map_background", "height"),
     }
 
 

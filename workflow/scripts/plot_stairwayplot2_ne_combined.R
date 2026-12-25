@@ -91,7 +91,8 @@ p <- ggplot(
     colour = legend_title,
     fill = legend_title
   ) +
-  theme_bw(base_size = 11) +
+  theme_bw() +
+  axis_size_theme() +
   theme(legend.position = "right")
 
 if (!is.null(palette_vals)) {

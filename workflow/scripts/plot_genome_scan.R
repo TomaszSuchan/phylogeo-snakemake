@@ -274,7 +274,7 @@ combined_plot <- grid.arrange(
 
 # Save plot
 message(sprintf("\nSaving plot to %s...", output_pdf))
-ggsave_pdf(output_pdf, combined_plot, width = plot_width, height = plot_height, dpi = 300)
+ggsave_pdf(output_pdf, combined_plot, width = plot_width, height = plot_height)
 message("Plot saved successfully")
 
 # Save RDS

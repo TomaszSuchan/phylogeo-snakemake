@@ -1,19 +1,14 @@
 name: CI
 
-on:
-  push:
-    branches:
-      - main
-      - review-round-*
-  pull_request:
-    branches:
-      - main
+on: [push, pull_request]
 
 jobs:
-  lint-dry-run:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Set up Micromamba
         uses: mamba-org/setup-micromamba@v2
@@ -21,7 +16,7 @@ jobs:
           micromamba-version: "2.3.3-0"
           environment-name: ci
           create-args: >-
-            -c conda-forge -c bioconda snakemake>=8
+            -c conda-forge -c bioconda snakemake>=8 bcftools=1.22 vcftools vcfpy pandas numpy scipy pytest
           init-shell: bash
           cache-environment: true
 
@@ -36,7 +31,6 @@ jobs:
             exit "$status"
           fi
 
-      - name: Dry-run workflow
+      - name: Run the tests
         shell: bash -l {0}
-        run: |
-          snakemake -s workflow/Snakefile -n --configfile .test/config.yaml --rerun-triggers mtime
+        run: pytest .test -v

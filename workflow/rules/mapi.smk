@@ -5,7 +5,7 @@ rule mapi_analysis:
     permutation tests to generate spatial grid results and significance tails.
     """
     input:
-        euclidean_dist=rules.euclidean_distance.output.dist,
+        euclidean_dist=rules.genetic_distances.output.euclidean,
         indpopdata=rules.generate_popdata.output.indpopdata,
     output:
         mapi_gpkg="results/{project}/mapi/{project}.mapi_results.gpkg",
@@ -17,10 +17,10 @@ rule mapi_analysis:
         "logs/{project}/mapi_analysis.log",
     benchmark:
         "benchmarks/{project}/mapi_analysis.txt",
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["mapi"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "mapi", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["mapi"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["mapi"]["runtime"],
+        mem_mb=lambda wildcards: _res(wildcards, "mapi", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "mapi", "runtime"),
     params:
         n_permutations=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("mapi", {}).get("n_permutations", 1000),
         grid_halfwidth=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("mapi", {}).get("grid_halfwidth", None),
@@ -57,17 +57,17 @@ rule mapi_plot:
         runtime=10,
     params:
         fill_var=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("mapi", {}).get("fill_var", "avg_value"),
-        width=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("width"), 25.4),
-        height=lambda wildcards: _fig_cm_to_in(config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("height"), 20.32),
-        dpi=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("dpi", 300),
+        width=lambda wildcards: _plot_param(wildcards.project, "map_background", "width"),
+        height=lambda wildcards: _plot_param(wildcards.project, "map_background", "height"),
+        dpi=lambda wildcards: _plot_param(wildcards.project, "map_background", "dpi"),
         boundary=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_boundary", "NULL"),
         crs_plot=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("crs", 4326),
         land_colour=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("land_colour", "#d9d9d9"),
         sea_colour=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("sea_colour", "#deebf7"),
         expand=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("expand", False),
         plot_title=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("plot_title", ""),
-        axis_title_size=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("axis_title_size", 10),
-        axis_text_size=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("axis_text_size", 8),
+        axis_title_size=lambda wildcards: _plot_param(wildcards.project, "map_background", "axis_title_size"),
+        axis_text_size=lambda wildcards: _plot_param(wildcards.project, "map_background", "axis_text_size"),
         basemap_border=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("basemap_border", True),
         basemap_border_col=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("basemap_border_col", "black"),
         basemap_border_lwd=lambda wildcards: config["projects"][wildcards.project]["parameters"].get("map_background", {}).get("basemap_border_lwd", 0.1),

@@ -13,10 +13,10 @@ rule generate_popdata:
         "benchmarks/{project}/generate_popdata.txt"
     conda:
         "../envs/python.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/generate_popdata.py"
 
@@ -35,10 +35,10 @@ rule generate_popdata_all:
         "benchmarks/{project}/generate_popdata_all.txt"
     conda:
         "../envs/python.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/generate_popdata.py"
 
@@ -53,38 +53,32 @@ rule create_population_summary:
         "benchmarks/{project}/create_population_summary.txt"
     conda:
         "../envs/python.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+    threads: lambda wildcards: _res(wildcards, "default", "threads")
     resources:
-        mem_mb=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime=lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb=lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime=lambda wildcards: _res(wildcards, "default", "runtime")
     script:
         "../scripts/create_population_summary.py"
 
 
 
-# Note: calculate_missing_indv has been moved to missingness.smk
-# This rule is kept for backward compatibility with calculate_missing_indv_miss
-# but the main rule is now in missingness.smk
-
 rule calculate_missing_indv_miss:
     input:
         vcf = rules.filter_missing_vcf.output.vcf
     output:
-        imiss = "results/{project}/stats_vcf/thinned/{project}.biallelic_snps_thinned_miss{miss}.imiss"
+        imiss = "results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{miss}.imiss",
+        lmiss = temporary("results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{miss}.lmiss"),
+        individual_depth = temporary("results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{miss}.idepth"),
+        site_depth = temporary("results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{miss}.ldepth.mean")
     log:
         "logs/{project}/calculate_missing_indv_miss_{miss}.log"
     params:
-        out_prefix = lambda wildcards: f"results/{wildcards.project}/stats_vcf/thinned/{wildcards.project}.biallelic_snps_thinned_miss{wildcards.miss}"
+        out_prefix = "results/{project}/stats_vcf/analysis/{project}.analysis_snps_miss{miss}"
     conda:
-        "../envs/vcftools.yaml"
-    threads: lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["threads"]
+        "../envs/bcftools.yaml"
+    threads: 1
     resources:
-        mem_mb = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["mem_mb"],
-        runtime = lambda wildcards: config["projects"][wildcards.project]["parameters"]["resources"]["default"]["runtime"]
+        mem_mb = lambda wildcards: _res(wildcards, "default", "mem_mb"),
+        runtime = lambda wildcards: _res(wildcards, "default", "runtime")
     shell:
-        """
-        mkdir -p results/{wildcards.project}/stats_vcf/thinned
-        vcftools --gzvcf {input.vcf} \
-                 --missing-indv \
-                 --out {params.out_prefix} &> {log}
-        """
+        "bash workflow/scripts/vcf_qc.sh {input.vcf} {params.out_prefix} &> {log}"

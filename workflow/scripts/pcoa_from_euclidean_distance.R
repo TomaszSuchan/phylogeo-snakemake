@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 
-# PCoA on Euclidean genetic distance matrix produced by calculate_euclidean_distance.py
+# PCoA on a genetic distance matrix from calculate_genetic_distances.py
 # Output format mirrors PCA eigvec/eigval files so it can be plotted with plot_pca_single.R:
 #   - First row: header line that will be skipped (skip = 1)
 #   - First column: sample names (also used as FID/IID)
