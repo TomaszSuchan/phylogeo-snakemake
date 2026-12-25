@@ -8,4 +8,4 @@ dependencies:
   - numpy=2.3.3
   - scipy
   - vcfpy=0.13.8
-  - bcftools=1.22
+  - bcftools=1.24

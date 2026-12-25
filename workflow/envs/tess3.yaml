@@ -4,7 +4,7 @@ channels:
   - r
 # methods_version: tess3r=1.1.0
 dependencies:
-  - r-base
+  - r-base=4.3  # r-tidyterra has no conda build for newer R
   - r-vcfr
   - r-ggplot2
   - r-maps

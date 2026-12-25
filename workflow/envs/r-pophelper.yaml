@@ -2,7 +2,7 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - r-base
+  - r-base=4.4  # pophelper has no conda build for newer R
   - r-pophelper=2.3.1
   - r-gridextra
   - r-ggplot2
