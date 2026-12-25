@@ -4,7 +4,7 @@ channels:
 # methods_version: mapmixture=1.2.0
 dependencies:
   # elevatr and mapmixture are CRAN-only; install_mapmixture installs them via install.packages().
-  - r-base
+  - r-base=4.5.3
   - r-devtools
   - r-ggplot2
   - r-ggrepel

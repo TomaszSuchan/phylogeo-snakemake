@@ -2,5 +2,5 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - r-base
+  - r-base=4.5.3
   - r-clue=0.3.68

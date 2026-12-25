@@ -2,7 +2,7 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - r-base
+  - r-base=4.5.3
   - r-adegenet=2.1.11
   - r-adespatial
   - r-vcfr
@@ -10,4 +10,4 @@ dependencies:
   - r-splancs  # needed by the sPCA axis plots
   - r-geosphere
   - r-ggplot2
-  - bcftools=1.22
+  - bcftools=1.24

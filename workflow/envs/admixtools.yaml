@@ -4,7 +4,7 @@ channels:
 # methods_version: admixtools=2.0.10
 # ADMIXTOOLS 2 is installed from GitHub by rule install_admixtools
 dependencies:
-  - r-base
+  - r-base=4.5.3
   - r-ape
   - r-remotes
   - r-abind
