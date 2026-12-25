@@ -251,7 +251,7 @@ The pipeline applies filtering steps in the following order:
   - `parameters.relatedness_filtering.enabled` <BOOLEAN>: Enable/disable relatedness filtering (default: `true`). Keep it on when close kin could bias PCA, ancestry clustering, allele frequencies, or diversity summaries.
   - `parameters.relatedness_filtering.king_threshold` <FLOAT>: KING kinship threshold for filtering (default: `0.0884`, equivalent to PI-HAT > 0.2, 2nd-degree relatives)
     - Common values: `0.354` (duplicates/twins), `0.177` (1st-degree), `0.0884` (2nd-degree), `0.0442` (3rd-degree). Lower values are stricter and remove more distant relatives.
-  - `parameters.relatedness_filtering.mac` <INTEGER>: KING uses SNPs with a minor allele count above this value (default: `1`, which drops singletons; `0` keeps them). It works like `vcf_filtering.mac`, but is a separate setting because KING runs first, on all individuals.
+  - `parameters.relatedness_filtering.mac` <INTEGER>: Minimum minor allele count of SNPs used by KING (default: `2`). `1` filters out sites with no variation, `2` also removes singletons. It works like `vcf_filtering.mac`, but is a separate setting because KING runs first, on all individuals.
   - `parameters.relatedness_filtering.group_by` <LIST[STRING]>: List of columns from popdata to group barplots by (default: `["Site"]`). If the key is missing, no grouped barplots are made. These columns must exist in `indpopdata`.
 - **Output**: Retained samples in `filtered_data/<project>.samples_to_keep.txt` plus the KING table. Relatedness-only removals are written to `stats_samples/<project>.samples_removed_relatedness.txt` and categorised in `<project>.relatedness_filtered_samples.txt`, with barplots `plots/<project>.removed_individuals_by_<group>.pdf`. The combined exclusion list (relatedness + individual missingness) is `stats_samples/<project>.samples_removed.txt` and is summarised in `methods.md`.
 
@@ -274,9 +274,24 @@ The pipeline applies filtering steps in the following order:
 - **Biallelic**: a separate step after MAC and MAF, only for tools that cannot use more than two alleles.
 - **All-sites VCF**: `pixy`, `genome_scan` and `stairwayplot2` measure rare variants, so MAC and MAF do not apply to them unless `allsites_polymorphic_filter` is on.
 - **Parameters** (from `parameters.vcf_filtering`):
-  - `parameters.vcf_filtering.mac` <INTEGER>: Keep sites with a minor allele count above this value (default: `1`, which drops singletons; `0` keeps them). In polyploids this counts allele copies, so one tetraploid can carry two. Private allele counts, allelic richness, Ho and He in `popgenstats` depend on this value, so compare them only between data sets filtered in the same way.
+  - `parameters.vcf_filtering.mac` <INTEGER>: Minimum minor allele count (default: `2`). `1` filters out sites with no variation, `2` also removes singletons. In polyploids this counts allele copies, so one tetraploid can carry two. Private allele counts, allelic richness, Ho and He in `popgenstats` depend on this value, so compare them only between data sets filtered in the same way.
   - `parameters.vcf_filtering.maf` <FLOAT>: Minimum minor allele frequency (default: `0`, i.e. no MAF filter). `0.01` is a light filter; `0.05` focuses on common variants.
   - `parameters.vcf_filtering.allsites_polymorphic_filter` <BOOLEAN>: When true, apply `mac` and `maf` to the variable sites of the all-sites VCF too. Invariant sites are always kept. Default: `false`, because these filters bias π, θ, Tajima's D and the site frequency spectrum.
+- **How minor allele count (MAC) works**: all `mac` settings keep sites with MAC >= the set value. MAC counts copies of the allele, not individuals. A diploid carries two copies:
+
+  | Allele found in | Copies | Name | `mac: 2` | `mac: 3` |
+  |---|---|---|---|---|
+  | one heterozygote (`0/1`) | 1 | singleton | removed | removed |
+  | one homozygote (`1/1`) | 2 | private doubleton | kept | removed |
+  | two heterozygotes | 2 | doubleton | kept | removed |
+  | one homozygote + one heterozygote | 3 | – | kept | kept |
+
+  In diploids, `mac: 2` therefore keeps alleles found in only one individual if it is homozygous. `mac: 3` removes them all, but also removes alleles shared by exactly two heterozygotes. The minor allele can be REF or ALT.
+- **Order of the MAC filters**: each step counts the samples present at that point.
+  1. `relatedness_filtering.mac` (default `2`): all individuals, before relatives are removed. Only affects which SNPs KING uses.
+  2. `vcf_filtering.mac` (default `2`): individuals left after the relatedness and individual missingness filters.
+  3. `gone2_currentne2_common.mac` (default `2`): each population separately, on sites that already passed `vcf_filtering.mac`.
+- **Effect of sequencing data on MAC**: missing genotypes add no copies, so a doubleton with one carrier not genotyped counts as a singleton. Allele dropout, common in RAD-seq, and low coverage can make a heterozygote look homozygous, so a true singleton can count as a private doubleton and pass `mac: 2`.
 - **Ledger**: `stats_vcf/<project>.filter_ledger.tsv` records filter settings and sample/site counts used by `methods.md`.
 
 #### 7. VCF Thinning (One SNP per RAD Fragment)
@@ -429,7 +444,7 @@ From this table the workflow derives two convenience summaries over those same `
 
 **rapidnj_snp** builds the same kind of tree from `analysis_snps.vcf.gz` instead of the whole loci. Its settings are under `parameters.rapidnj_snp`.
 
-**fineRADstructure** uses `RADpainter` and `fineRADstructure` to infer recent coancestry and hierarchical relationships among individuals from RAD-seq loci. It takes `filtered.vcf.gz` together with `indpopdata.txt`. This set is not thinned and keeps multiallelic sites, so haplotypes are built from all SNPs of a RAD locus. The default `mac: 1` removes singletons. They occur in one chromosome only, so they cannot show which individuals share ancestry. To check their effect on your data, run a second project with `parameters.vcf_filtering.mac: 0`. `parameters.fineradstructure.cluster.mcmc_iterations` controls clustering MCMC length, `parameters.fineradstructure.cluster.burnin` is discarded before summarising the chain, and `parameters.fineradstructure.cluster.thinning` controls how often samples are retained. `parameters.fineradstructure.tree.mcmc_iterations` controls tree-building MCMC. `parameters.fineradstructure.plot.max_indv` and `parameters.fineradstructure.plot.max_pop` cap heatmap size for large datasets. Final coancestry heatmaps are written under `results/<project>/fineradstructure/plots/` (`SimpleCoancestry.pdf`, `PopAveragedCoancestry.pdf`, `PopAveragedCoancestryLabeled.pdf`, plus a `.fineradstructure_plots.rds` object for replotting).
+**fineRADstructure** uses `RADpainter` and `fineRADstructure` to infer recent coancestry and hierarchical relationships among individuals from RAD-seq loci. It takes `filtered.vcf.gz` together with `indpopdata.txt`. This set is not thinned and keeps multiallelic sites, so haplotypes are built from all SNPs of a RAD locus. The default `mac: 2` removes singletons. They occur in one chromosome only, so they cannot show which individuals share ancestry. To check their effect on your data, run a second project with `parameters.vcf_filtering.mac: 1`. `parameters.fineradstructure.cluster.mcmc_iterations` controls clustering MCMC length, `parameters.fineradstructure.cluster.burnin` is discarded before summarising the chain, and `parameters.fineradstructure.cluster.thinning` controls how often samples are retained. `parameters.fineradstructure.tree.mcmc_iterations` controls tree-building MCMC. `parameters.fineradstructure.plot.max_indv` and `parameters.fineradstructure.plot.max_pop` cap heatmap size for large datasets. Final coancestry heatmaps are written under `results/<project>/fineradstructure/plots/` (`SimpleCoancestry.pdf`, `PopAveragedCoancestry.pdf`, `PopAveragedCoancestryLabeled.pdf`, plus a `.fineradstructure_plots.rds` object for replotting).
 
 ### Population metadata
 

@@ -18,7 +18,7 @@ rule write_filter_ledger:
         project=lambda wildcards: wildcards.project,
         max_ind_missing=lambda wildcards: _vcf_filtering(wildcards).get("max_ind_missing", 1.0),
         f_missing=lambda wildcards: _vcf_filtering(wildcards).get("f_missing", 1.0),
-        mac=lambda wildcards: _vcf_filtering(wildcards).get("mac", 1),
+        mac=lambda wildcards: _vcf_filtering(wildcards).get("mac", 2),
         maf=lambda wildcards: _vcf_filtering(wildcards).get("maf", 0.0),
         thinning_strategy=lambda wildcards: config["projects"][wildcards.project]["parameters"]["thinning_strategy"],
         variant_expr=variant_filter_expr,

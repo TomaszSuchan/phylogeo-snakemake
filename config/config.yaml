@@ -65,7 +65,7 @@ parameters: &global_params
   relatedness_filtering:
     enabled: true             # enable KING-based relatedness filtering in preprocessing
     king_threshold: 0.0884    # 2nd-degree relatives threshold. For polyploids called as diploids (ipyrad) use 0.354 (clones only)
-    mac: 1                    # KING uses SNPs with MAC > mac (1 = drop singletons, 0 = keep them), like vcf_filtering.mac
+    mac: 2                    # minimum minor allele count for KING, eg 1 filters out sites with no variation, 2 removes singletons
     group_by: ["Site"]        # grouping columns for removed-individual plots
 
   # Steps 4-7: individual- then variant-level filtering before thinning/LD pruning.
@@ -79,7 +79,7 @@ parameters: &global_params
     max_ind_missing: 1.0      # max per-individual missingness; 1.0 disables
     f_missing: 1.0            # max per-site missingness; 1.0 disables
     maf: 0.0                  # minimum minor allele frequency; 0 = no MAF filter
-    mac: 1                    # keep sites with a minor allele count > mac (1 = drop singletons, 0 = keep them)
+    mac: 2                    # minimum minor allele count, eg 1 filters out sites with no variation, 2 removes singletons
     # Apply mac and maf also to the all-sites VCF of pixy, genome scan and Stairway Plot 2.
     # Off by default: without rare variants, pi, theta, Tajima's D and the SFS are biased.
     allsites_polymorphic_filter: false
@@ -740,7 +740,7 @@ parameters: &global_params
     recombination_rate_cM_per_Mb: 2.5        # -r for both tools (constant cM/Mb)
     min_chromosome_cM: 20                    # drop chroms with SNP-span genetic length <= this
     f_missing: 1.0                         # per-pop locus filter; 1.0 disables missingness filtering
-    mac: 1                                   # keep SNPs with MAC > mac within each population, in addition to vcf_filtering
+    mac: 2                                   # minimum minor allele count within each population, in addition to vcf_filtering
     min_individuals: 10
     min_snps: 1000
     # Optional sort_by per group_by column; colours from parameters.group_colors.
@@ -1100,7 +1100,7 @@ projects:
   #     relatedness_filtering:
   #       enabled: false
   #       king_threshold: 0.0884
-  #       mac: 1
+  #       mac: 2
   #       group_by: ["Region"]
   #
   #     # 3. Variant missingness, MAC and MAF.

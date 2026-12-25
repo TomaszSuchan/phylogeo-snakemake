@@ -281,7 +281,7 @@ GENOTYPES = {
 
 
 @pytest.mark.parametrize(
-    "mac, maf, f_missing", [(1, 0, 1), (0, 0, 1), (1, 0.2, 1), (2, 0, 1), (1, 0, 0.5), (0, 0.1, 0.1)]
+    "mac, maf, f_missing", [(2, 0, 1), (1, 0, 1), (2, 0.2, 1), (3, 0, 1), (2, 0, 0.5), (1, 0.1, 0.1)]
 )
 def test_variant_filter_counts_alleles_at_any_ploidy(tmp_path, mac, maf, f_missing):
     vcf = tmp_path / "in.vcf"
@@ -293,7 +293,7 @@ def test_variant_filter_counts_alleles_at_any_ploidy(tmp_path, mac, maf, f_missi
         alleles = [a for call in calls for a in call if a != "."]
         minor = len(alleles) - max(alleles.count(a) for a in set(alleles))
         missing = sum("." in call for call in calls) / len(calls)
-        if minor > mac and minor / len(alleles) >= maf and missing <= f_missing:
+        if minor >= mac and minor / len(alleles) >= maf and missing <= f_missing:
             expected.add(name)
         rows.append("\t".join(["1", str(pos), name, "A", "C,G" if "2" in alleles else "C", ".", ".", ".", "GT", *genotypes.split()]))
     vcf.write_text(header + columns + "\n" + "\n".join(rows) + "\n")

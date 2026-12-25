@@ -76,7 +76,7 @@ def main() -> None:
         ("project", args.project, "", ""),
         ("max_ind_missing", args.max_ind_missing, "", ""),
         ("f_missing", args.f_missing, "", ""),
-        ("mac", args.mac, "", "minor allele count > mac"),
+        ("mac", args.mac, "", "minor allele count >= mac"),
         ("maf", args.maf, "", "0 = no MAF filter"),
         ("variant_include_expr", args.variant_expr, "", "sites kept in filtered.vcf.gz"),
         ("thinning_strategy", args.thinning_strategy, "", ""),

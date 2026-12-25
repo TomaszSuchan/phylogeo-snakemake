@@ -21,7 +21,7 @@ def allele_count_expr(wildcards):
     both sides because AC leaves out the reference allele. For biallelic SNPs this is the MAC.
     """
     vf = _vcf_filtering(wildcards)
-    parts = [f"SUM(INFO/AC) > {int(vf['mac'])} && INFO/AN-MAX(INFO/AC) > {int(vf['mac'])}"]
+    parts = [f"SUM(INFO/AC) >= {int(vf['mac'])} && INFO/AN-MAX(INFO/AC) >= {int(vf['mac'])}"]
     if float(vf["maf"] or 0) > 0:
         parts.append(
             f"SUM(INFO/AC)/INFO/AN >= {vf['maf']} && (INFO/AN-MAX(INFO/AC))/INFO/AN >= {vf['maf']}"
@@ -285,8 +285,7 @@ rule convert_vcf_to_plink_for_king:
     benchmark:
         "benchmarks/{project}/convert_vcf_to_plink_for_king.txt"
     params:
-        # plink2 --mac means "at least"; mac in the config means "more than".
-        min_mac=lambda wildcards: int(config["projects"][wildcards.project]["parameters"]["relatedness_filtering"]["mac"]) + 1,
+        mac=lambda wildcards: int(config["projects"][wildcards.project]["parameters"]["relatedness_filtering"]["mac"]),
         plink_prefix="results/{project}/filtered_data/{project}.king_temp"
     conda:
         "../envs/plink.yaml"
@@ -301,7 +300,7 @@ rule convert_vcf_to_plink_for_king:
                --out {params.plink_prefix} \
                --allow-extra-chr 0 \
                --double-id \
-               --mac {params.min_mac} >> {log} 2>&1 || exit 1
+               --mac {params.mac} >> {log} 2>&1 || exit 1
         """
 
 # Rule to generate KING table (only runs when filtering is enabled)

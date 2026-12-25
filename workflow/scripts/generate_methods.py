@@ -226,7 +226,7 @@ unlinked_text = "" if thinning == "none" else f" ({num(STATS['unlinked']['snps']
 mac, maf = int(setting("vcf_filtering.mac")), float(setting("vcf_filtering.maf"))
 f_missing = float(setting("vcf_filtering.f_missing"))
 max_ind_missing = float(setting("vcf_filtering.max_ind_missing"))
-frequency = [f"at least {mac + 1} copies of alleles other than the most common one (MAC > {mac})"] if mac else []
+frequency = [f"at least {mac} copies of alleles other than the most common one (MAC ≥ {mac})"] if mac > 1 else []
 frequency += [f"a minor allele frequency of at least {num(maf)}"] if maf else []
 
 removed = [line.split("\t") for line in Path(snakemake.input.samples_removed).read_text().splitlines()[1:]]
@@ -251,7 +251,7 @@ if setting("relatedness_filtering.enabled"):
     text.append(
         f"Close relatives were removed first, because they can form clusters of their own and bias "
         f"allele frequencies. Kinship was estimated with the KING-robust estimator ({cite('king')}) in "
-        f"PLINK 2{version('plink2')} ({cite('plink')}) from biallelic SNPs with MAC > {king_mac}, and "
+        f"PLINK 2{version('plink2')} ({cite('plink')}) from biallelic SNPs with MAC ≥ {king_mac}, and "
         f"individuals were removed until no pair had a kinship above {num(threshold)}"
         f"{f', the value for {meaning}' if meaning else ''}. {removed_text(removed_related)}"
     )
@@ -730,7 +730,7 @@ if ld_programs:
         f"({cite('gone2')}). The analysis used the biallelic SNPs of {on('all', *ld_programs)}, because it needs linked "
         f"SNPs, separately for populations given by {columns('gone2_currentne2_common.group_by')} with at least "
         f"{setting('gone2_currentne2_common.min_individuals')} individuals and "
-        f"{num(setting('gone2_currentne2_common.min_snps'))} SNPs. Within each population, SNPs had MAC > {population_mac}, "
+        f"{num(setting('gone2_currentne2_common.min_snps'))} SNPs. Within each population, SNPs had MAC ≥ {population_mac}, "
         f"because rare variants bias linkage disequilibrium. The recombination rate was {rate} cM per Mb"
         + (f", and chromosomes of up to {num(minimum)} cM were excluded." if minimum else ".")
         + (f" GONE2 was run with unphased genotypes and {plural(setting('gone2.n_seeds'), 'random seed')}; the mean and "
@@ -760,7 +760,7 @@ sections.append(("Demographic history", section))
 
 snp_filter = names(
     ([f"at most {num(100 * f_missing)}% missing genotypes"] if f_missing < 1 else [])
-    + ([f"MAC > {mac}"] if mac else []) + ([f"MAF ≥ {num(maf)}"] if maf else [])
+    + ([f"MAC ≥ {mac}"] if mac > 1 else []) + ([f"MAF ≥ {num(maf)}"] if maf else [])
     or ["no filter"]
 )
 site_filter = ([f"at most {num(100 * f_missing)}% missing genotypes"] if f_missing < 1 else [])
