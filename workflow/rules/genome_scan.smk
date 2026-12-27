@@ -124,6 +124,7 @@ rule genome_scan_fst:
         "benchmarks/{project}/genome_scan_fst.txt"
     params:
         window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"]["genome_scan"].get("window_size_fst", 100),
+        multiallelic = _pixy_multiallelic,
         fst_type = lambda wildcards: str(config["projects"][wildcards.project]["parameters"]["genome_scan"].get("fst_type", "wc")).strip().lower() or "wc",
         output_folder = "results/{project}/genome_scan/",
         output_prefix = "{project}.genome_scan"
@@ -144,7 +145,7 @@ rule genome_scan_fst:
                 ;;
         esac
         pixy --stats fst --fst_type {params.fst_type} --vcf {input.vcf} --populations {input.popmap} \
-             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
+             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 {params.multiallelic} \
              --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         """
 
@@ -160,6 +161,7 @@ rule genome_scan_pi:
         "benchmarks/{project}/genome_scan_pi.txt"
     params:
         window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"]["genome_scan"].get("window_size_pi", 1000000),
+        multiallelic = _pixy_multiallelic,
         output_folder = "results/{project}/genome_scan/",
         output_prefix = "{project}.genome_scan"
     conda:
@@ -172,7 +174,7 @@ rule genome_scan_pi:
         """
         mkdir -p {params.output_folder}
         pixy --stats pi --vcf {input.vcf} --populations {input.popmap} \
-             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
+             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 {params.multiallelic} \
              --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         """
 
@@ -188,6 +190,7 @@ rule genome_scan_dxy:
         "benchmarks/{project}/genome_scan_dxy.txt"
     params:
         window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"]["genome_scan"].get("window_size_dxy", 1000000),
+        multiallelic = _pixy_multiallelic,
         output_folder = "results/{project}/genome_scan/",
         output_prefix = "{project}.genome_scan"
     conda:
@@ -200,7 +203,7 @@ rule genome_scan_dxy:
         """
         mkdir -p {params.output_folder}
         pixy --stats dxy --vcf {input.vcf} --populations {input.popmap} \
-             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
+             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 {params.multiallelic} \
              --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         """
 

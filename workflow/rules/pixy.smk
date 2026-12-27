@@ -151,6 +151,12 @@ rule generate_pixy_popmap:
     script:
         "../scripts/generate_pixy_popmap_from_indpopdata.py"
 
+def _pixy_multiallelic(wildcards):
+    """Option for sites with more than two alleles, also used by the genome scan."""
+    pixy = config["projects"][wildcards.project]["parameters"]["pixy"]
+    return "--include_multiallelic_snps" if pixy["include_multiallelic_snps"] else ""
+
+
 _PIXY_DIVERSITY_STATS = ("pi", "watterson_theta", "tajima_d")
 
 
@@ -171,6 +177,7 @@ rule pixy_diversity:
     params:
         stats = " ".join(_PIXY_DIVERSITY_STATS),
         window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pixy", {}).get("window_size", 10000),
+        multiallelic = _pixy_multiallelic,
         output_folder = "results/{project}/pixy/",
         output_prefix = "{project}.{grouping}.pixy",
     conda:
@@ -182,7 +189,7 @@ rule pixy_diversity:
     shell:
         """
         pixy --stats {params.stats} --tajima_components --vcf {input.vcf} --populations {input.popmap} \
-             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
+             --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 {params.multiallelic} \
              --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         """
 
@@ -200,6 +207,7 @@ rule pixy_fst:
         "benchmarks/{project}/pixy_fst.{grouping}.{fst_type}.txt"
     params:
         window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pixy", {}).get("window_size", 10000),
+        multiallelic = _pixy_multiallelic,
         output_folder = "results/{project}/pixy/",
         output_prefix = "{project}.{grouping}.pixy_{fst_type}"
     conda:
@@ -231,7 +239,7 @@ rule pixy_fst:
         else
             pixy --stats fst --fst_type {wildcards.fst_type} --fst_components \
                  --vcf {input.vcf} --populations {input.popmap} \
-                 --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
+                 --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 {params.multiallelic} \
                  --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         fi
         """
@@ -250,6 +258,7 @@ rule pixy_dxy:
         "benchmarks/{project}/pixy_dxy.{grouping}.txt"
     params:
         window_size = lambda wildcards: config["projects"][wildcards.project]["parameters"].get("pixy", {}).get("window_size", 10000),
+        multiallelic = _pixy_multiallelic,
         output_folder = "results/{project}/pixy/",
         output_prefix = "{project}.{grouping}.pixy"
     conda:
@@ -266,7 +275,7 @@ rule pixy_dxy:
             printf 'pop1\tpop2\tchromosome\twindow_pos_1\twindow_pos_2\tavg_dxy\tno_sites\n' > {output.dxy}
         else
             pixy --stats dxy --vcf {input.vcf} --populations {input.popmap} \
-                 --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 \
+                 --n_cores {threads} --window_size {params.window_size} --chunk_size 5000000 {params.multiallelic} \
                  --output_folder {params.output_folder} --output_prefix {params.output_prefix} &> {log}
         fi
         """

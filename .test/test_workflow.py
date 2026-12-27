@@ -121,7 +121,8 @@ ALL_ANALYSES = list(yaml.safe_load((REPO / ".test/config_all.yaml").read_text())
 
 def test_methods_text_is_complete(tmp_path):
     """No placeholders, and the reference list has exactly the papers cited in the text."""
-    pixy = shipped_parameters()["pixy"] | {"stats": ["pi", "fst", "dxy", "watterson_theta", "tajima_d"]}
+    pixy = shipped_parameters()["pixy"] | {"stats": ["pi", "fst", "dxy", "watterson_theta", "tajima_d"],
+                                           "include_multiallelic_snps": True}
     filters = shipped_parameters()["vcf_filtering"] | {"f_missing": 0.3, "maf": 0.05, "max_ind_missing": 0.5}
     versions = [
         (ALL_ANALYSES, {}), (ALL_ANALYSES, {"thinning_strategy": "none", "ploidy": 4}), ([], {}),
@@ -187,6 +188,18 @@ def test_polyploids_stop_diploid_analyses(tmp_path, workdir):
     assert bad.returncode != 0 and "analyses.admixture" in bad.stdout + bad.stderr
     good = sh(f"snakemake -n -q --configfile {config_file(tmp_path, changes, ['snmf', 'treemix', 'structure', 'pcoa', 'amova'])}", workdir)
     assert good.returncode == 0, good.stdout + good.stderr
+
+
+def test_pixy_multiallelic_switch(tmp_path, workdir):
+    """All pixy commands get the option when it is on, and none by default."""
+    for switch in (False, True):
+        cfg = config_file(tmp_path, {"pixy": {"include_multiallelic_snps": switch, "stats": ["pi", "fst", "dxy"]}},
+                          ["pixy", "genome_scan"])
+        run = sh(f"snakemake -n -p --configfile {cfg}", workdir)
+        assert run.returncode == 0, run.stdout + run.stderr
+        commands = (run.stdout + run.stderr).count("--chunk_size 5000000")
+        assert commands >= 6
+        assert (run.stdout + run.stderr).count("--include_multiallelic_snps") == (commands if switch else 0)
 
 
 def test_fstats_runs_dsuite_only_with_an_outgroup(tmp_path, workdir):

@@ -564,11 +564,16 @@ if analyses.get("pixy"):
     label = {"pi": "nucleotide diversity (π)", "dxy": "absolute divergence (d~XY~)", "watterson_theta": "Watterson's θ",
              "tajima_d": "Tajima's D", "fst": names(fst_name(name) for name in types) if "fst" in stats else ""}
     theta = f"; {cite('pixy_theta')} for θ and D" if {"watterson_theta", "tajima_d"} & set(stats) else ""
+    sites = "it uses sites with at most two alleles"
+    if setting("pixy.include_multiallelic_snps"):
+        sites = "sites with more than two alleles were included"
+        if "fst" in stats and "wc" in types:
+            sites += f", for {fst_name('wc')} only where the analysed individuals had two alleles"
     section.append(
         f"{names(label[name] for name in stats)} were estimated with pixy{version('pixy')} ({cite('pixy')}{theta}) on "
         f"{on('sites', 'pixy')}, for populations given by {columns('pixy.group_by')}. pixy counts the genotyped "
-        f"variable and invariant sites, so that missing data do not bias the estimates; it uses sites with at most two "
-        f"alleles. Statistics were calculated in windows of {num(setting('pixy.window_size'))} bp, and genome-wide values "
+        f"variable and invariant sites, so that missing data do not bias the estimates; {sites}. "
+        f"Statistics were calculated in windows of {num(setting('pixy.window_size'))} bp, and genome-wide values "
         f"were calculated from the sums of the window components, not as means of windows. Their 95% confidence intervals "
         f"come from {num(setting('pixy.bootstrap_replicates'))} bootstrap samples of windows."
     )
@@ -589,12 +594,16 @@ if analyses.get("popgenstats"):
     )
 if analyses.get("genome_scan"):
     fst_type = str(setting("genome_scan.fst_type")).lower()
+    multiallelic = "used" if setting("pixy.include_multiallelic_snps") else "left out"
+    if multiallelic == "used" and fst_type == "wc":
+        multiallelic = f"used, for {fst_name('wc')} only where the individuals of both populations had two alleles"
     section.append(
         f"Differentiation between {setting('genome_scan.pop1')} and {setting('genome_scan.pop2')} along the genome was "
         f"calculated with pixy{version('pixy')} ({cite('pixy')}) on {on('sites', 'genome scan (pixy)')} in non-overlapping "
         f"windows: {fst_name(fst_type)} in windows of {num(setting('genome_scan.window_size_fst'))} bp, π in windows of "
         f"{num(setting('genome_scan.window_size_pi'))} bp and d~XY~ in windows of "
-        f"{num(setting('genome_scan.window_size_dxy'))} bp."
+        f"{num(setting('genome_scan.window_size_dxy'))} bp. Sites with more than two alleles were "
+        f"{multiallelic}."
     )
 if analyses.get("amova"):
     strata = setting("amova.strata")

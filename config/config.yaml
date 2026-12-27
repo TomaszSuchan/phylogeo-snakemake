@@ -558,6 +558,10 @@ parameters: &global_params
     # FST estimators when stats includes fst. pixy supports wc (Weir-Cockerham, default), hudson.
     # List one or both, e.g. ["wc", "hudson"]. Nei is not implemented in pixy.
     fst_types: ["wc"]
+    # Sites with more than two alleles: false = skipped (pixy's default), true = used for pi, dxy,
+    # theta, Tajima's D and FST. Weir-Cockerham FST uses them only if the analysed samples have
+    # just two of the alleles. Also for genome_scan.
+    include_multiallelic_snps: false
     window_size: 10000  # size of the sliding window in bp
     bootstrap_replicates: 1000  # number of bootstrap replicates for confidence intervals
     group_by: ["Site"]    # columns in indpopdata defining the populations pixy compares
